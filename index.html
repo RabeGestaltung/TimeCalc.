@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -45,6 +45,7 @@
 
   h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 2px; }
   .sub { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+  .title-in { font-size: 20px; font-weight: 700; letter-spacing: -.01em; padding: 6px 10px; margin: 0 0 6px; width: 100%; min-width: 0; }
   .hint { font-size: 12px; color: var(--muted); margin: -10px 0 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; width: 100%; text-align: left; color: var(--ink); }
   .gh { cursor: default; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -277,6 +278,8 @@
   .file-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .file-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .sheet { max-height: 84vh; overflow-y: auto; }
+  .cust-form { padding: 6px 16px 14px; margin-bottom: 14px; }
+  .cust-link { text-decoration: none; color: var(--ink); justify-content: center; }
   .kw-pad { padding: 10px 16px; }
   .kw-inline { display: block; font-size: 12px; margin-top: 2px; }
   .kw-add { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -287,6 +290,189 @@
   .kw-l { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
   .param-card { padding: 14px 16px; margin: 12px 0 0; }
   #paramArea { margin-bottom: 12px; }
+  .nav-item { min-width: 44px; padding: 0 4px; }
+  .sheet .kw-inline { display: block; }
+  .cust-av { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .cust-av-ph { background: var(--soft); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; color: var(--ink); }
+  .bottombar { align-items: flex-end; }
+  .navwrap { position: relative; pointer-events: auto; display: flex; align-items: flex-end; }
+  .nav-round { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: #000; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .nav-pop { position: absolute; bottom: 74px; left: 0; width: 220px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  .nav-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; border: none; background: transparent; padding: 10px 4px; border-radius: 14px; font-size: 12px; font-weight: 500; color: #000; cursor: pointer; }
+  .nav-opt.on { background: var(--soft); font-weight: 600; }
+  .nav-opt .nav-ico { width: auto; height: auto; }
+  .actions { height: 64px; }
+  /* ---- Untere Leiste: ganz unten, aktueller Bereich blau ---- */
+  .bottombar { bottom: 0; padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .nav-round { color: #007AFF; }
+  .nav-round svg { width: 28px; height: 28px; }
+  .nav-pop { bottom: 74px; width: 196px; gap: 4px; padding: 8px; border-radius: 20px; }
+  .nav-opt { padding: 8px 2px; font-size: 11px; gap: 3px; color: #000; }
+  .nav-opt svg { width: 22px; height: 22px; }
+  .nav-opt.on { color: #007AFF; background: #EAF3FF; font-weight: 600; }
+  .bottombar { padding: 0 12px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  /* ---- Eingabefenster: volle Höhe bis zur Leiste, ohne Rahmen, kompakter ---- */
+  .draft-host { border: none; box-shadow: none; background: transparent; border-radius: 0; max-height: none; min-height: 0; overflow: visible; margin-bottom: 0; }
+  .draft-host .m-body { padding: 0 2px; gap: 10px; }
+  .draft-host .field label { font-size: 11px; margin-bottom: 3px; }
+  .draft-host .field input[type=text], .draft-host .field input[type=time], .draft-host .field input[readonly], .draft-host .field select { padding: 7px 10px; font-size: 15px; border-radius: 9px; }
+  .draft-host .qty-wheel-wrap { height: 38px; }
+  .draft-host .qty-wheel { height: 38px; }
+  .draft-host .qty-wheel .qi { height: 36px; line-height: 36px; font-size: 14px; }
+  .draft-host .qty-lens { height: 38px; }
+  .draft-host #paramArea { margin-bottom: 0; }
+  .draft-host #paramArea:empty { display: none; }
+  #procArea { grid-column: 3 / span 2; order: 5; min-width: 0; }
+  #procArea:empty { display: none; }
+  #procArea label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  #procArea .proc-btn { width: 100%; text-align: left; background: #fff; border: 1px solid var(--line2); border-radius: 9px; padding: 7px 10px; font-size: 15px; color: #000; cursor: pointer; font-family: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .draft-host .param-card { padding: 8px 10px; margin: 0 0 6px; }
+  /* ---- Eingabefenster: Dauer halb, Projekt und Baugruppe nebeneinander unter dem Namen ---- */
+  .draft-host .m-body { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .draft-host .m-body > .field { min-width: 0; }
+  .draft-host .m-body > .field:first-child { grid-column: 1; order: 1; }
+  .draft-host .m-body > .field[data-f="name"] { grid-column: 2 / span 3; order: 1; }
+  .draft-host #paramArea { grid-column: 1 / span 4; order: 3; }
+  .draft-host .m-body > .field[data-f="project"] { grid-column: 1 / span 2; order: 4; }
+  .draft-host .m-body > .field[data-f="group"] { grid-column: 3 / span 2; order: 4; }
+  .draft-host .m-body > .field[data-f="qty"] { grid-column: 1 / span 2; order: 5; }
+  .draft-host .m-body > .field[data-f="images"] { grid-column: 1 / span 4; order: 6; }
+  .draft-host .text-input { min-width: 0; }
+  .new-row-m { display: flex; gap: 6px; align-items: center; }
+  .new-row-m .text-input { flex: 1; min-width: 0; }
+  .new-row-m .btn-ok { flex-shrink: 0; padding: 9px 14px; }
+  .draft-host .proc-btn { width: 100%; text-align: left; background: #fff; border: 1px solid var(--line2); border-radius: 9px; padding: 7px 10px; font-size: 15px; color: #000; cursor: pointer; font-family: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ---- Formular: Dauer in voller Anzeigebreite, Bilder links, Stückzahl rechts daneben ---- */
+  .draft-host .m-body > .field:first-child { grid-column: 1 / span 2; order: 1; }
+  .draft-host .m-body > .field[data-f="name"] { grid-column: 3 / span 2; order: 1; }
+  .draft-host .m-body > .field[data-f="project"] { grid-column: 1 / span 2; order: 2; }
+  .draft-host .m-body > .field[data-f="group"] { grid-column: 3 / span 2; order: 2; }
+  .draft-host #paramArea { grid-column: 1 / span 4; order: 3; }
+  .draft-host .m-body > .field[data-f="images"] { grid-column: 1 / span 2; order: 4; }
+  .draft-host .m-body > .field[data-f="qty"] { grid-column: 3 / span 2; order: 4; }
+  #procArea { grid-column: 1 / span 4; order: 5; }
+  /* ---- Formular-Raster: Dauer breit genug, Bilder links, Stückzahl rechts daneben ---- */
+  .draft-host .m-body { grid-template-columns: repeat(6, 1fr); }
+  .draft-host .m-body > .field:first-child { grid-column: span 2; order: 1; }
+  .draft-host .m-body > .field[data-f="name"] { grid-column: span 4; order: 2; }
+  .draft-host #paramArea { grid-column: span 6; order: 3; }
+  .draft-host .m-body > .field[data-f="project"] { grid-column: span 3; order: 4; }
+  .draft-host .m-body > .field[data-f="group"] { grid-column: span 3; order: 4; }
+  .draft-host .m-body > .field[data-f="images"] { grid-column: span 3; order: 5; }
+  .draft-host .m-body > .field[data-f="qty"] { grid-column: span 3; order: 6; }
+  .draft-host #procArea { grid-column: span 3; order: 7; }
+  /* ---- Dauer passt sich der Zeit an; Keyword-Felder als halbe Felder ---- */
+  .draft-host .m-body > .field:first-child input { text-align: center; padding: 7px 4px; }
+  .draft-host #procArea { grid-column: auto; order: 0; display: contents; }
+  #procArea > .kwfield { grid-column: span 3; order: 7; min-width: 0; }
+  #procArea .kwfield label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  #kwPanel { position: fixed; inset: 0; z-index: 66; background: #fff; display: none; flex-direction: column; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  #kwPanel.open { display: flex; }
+  .kp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .kp-head b { font-size: 16px; }
+  .kp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 10px; align-items: start; padding-bottom: 90px; }
+  .kp-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .kp-box label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .kp-box .qty-wheel-wrap, .kp-box .qty-wheel { height: 38px; }
+  .kp-box .qty-lens { height: 38px; }
+  .kp-box .qi { height: 36px; line-height: 36px; font-size: 14px; }
+  .kp-box .text-input { padding: 7px 10px; font-size: 15px; }
+  .kp-col .pick-head { margin: 4px 0 0; }
+  .kp-img { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .kp-img img { width: 100%; border-radius: 8px; display: block; }
+  .kp-img textarea { width: 100%; box-sizing: border-box; margin-top: 4px; font-size: 14px; padding: 6px; border: 1px solid var(--line2); border-radius: 8px; min-height: 44px; font-family: inherit; }
+  .kp-img .img-rm { position: absolute; top: 8px; right: 8px; }
+  .kp-full { grid-column: 1 / -1; }
+  .kp-check { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; border-radius: 50%; border: none; background: var(--green); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(0,0,0,.18); cursor: pointer; z-index: 67; }
+  .kp-col .upload { width: 100%; }
+  .kp-box .qty-wheel-wrap { height: 38px; }
+  /* ---- Formular in exakten Hälften; Bilder als halbe Zellen; Entfernen nach Antippen ---- */
+  .draft-host .m-body { grid-template-columns: 1fr 1fr; }
+  .draft-host .m-body > .field:first-child { grid-column: span 1; order: 1; }
+  .draft-host .m-body > .field[data-f="name"] { grid-column: span 1; order: 2; }
+  .draft-host #paramArea { grid-column: span 2; order: 3; }
+  .draft-host .m-body > .field[data-f="project"] { grid-column: span 1; order: 4; }
+  .draft-host .m-body > .field[data-f="group"] { grid-column: span 1; order: 4; }
+  .draft-host .m-body > .field[data-f="images"] { grid-column: span 2; order: 5; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .draft-host .m-body > .field[data-f="images"] > label { grid-column: 1 / -1; }
+  .draft-host .m-body > .field[data-f="images"] > .upload { width: 100%; box-sizing: border-box; }
+  .draft-host .m-body > .field[data-f="images"] > .field[data-f="qty"] { grid-column: 2; margin: 0; }
+  .draft-host .m-body > .field[data-f="images"] > #imgGrid { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .draft-host .img-row { display: block; position: relative; padding: 0; border: none; }
+  .draft-host .img-row > img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; object-fit: cover; display: block; cursor: pointer; }
+  .draft-host .img-desc { width: 100%; box-sizing: border-box; min-height: 40px; font-size: 14px; margin-top: 6px; padding: 6px 8px; }
+  .draft-host .img-rm { display: none; position: static; width: 100%; height: 34px; margin-top: 6px; border: none; border-radius: 9px; background: #E10600; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .draft-host .img-row.sel .img-rm { display: block; }
+  #procArea > .kwfield { grid-column: span 1; order: 8; }
+  /* ---- Symmetrie: zwei gleich große Spalten; Dauer nur so breit wie die Zeit; Titel füllt den Rest ---- */
+  .draft-host .m-body { display: flex; flex-wrap: wrap; gap: 10px; grid-template-columns: none; }
+  .draft-host .m-body > .field { order: 0; grid-column: auto; width: calc(50% - 5px); min-width: 0; margin: 0; }
+  .draft-host .m-body > .field:first-child { width: auto; flex: 0 0 auto; }
+  .draft-host .m-body > .field:first-child input { width: 10ch; }
+  .draft-host .m-body > .field[data-f="name"] { width: auto; flex: 1 1 0; min-width: 0; }
+  .draft-host #paramArea { width: 100%; order: 0; grid-column: auto; }
+  .draft-host .m-body > .field[data-f="images"] { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+  .draft-host .m-body > .field[data-f="images"] > .field[data-f="qty"] { width: auto; grid-column: 2; }
+  .draft-host #procArea > .kwfield { order: 0; grid-column: auto; width: calc(50% - 5px); min-width: 0; }
+  .draft-host #imgGrid .img-row > img { height: 120px; aspect-ratio: auto; }
+  /* ---- Oberste Zeile: Zeit (so breit wie nötig) und Titel nebeneinander, Titel füllt den Rest ---- */
+  .draft-host .m-body > .row-top { width: 100%; order: 0; display: flex; gap: 10px; align-items: flex-start; }
+  .draft-host .row-top > .field:first-child { flex: 0 0 auto; width: auto; }
+  .draft-host .row-top > .field:first-child input { width: 10ch; }
+  .draft-host .row-top > .field[data-f="name"] { flex: 1 1 0; width: auto; min-width: 0; }
+  /* ---- Projekt und Baugruppe nebeneinander (Zeit und Titel unverändert) ---- */
+  .draft-host .m-body > .field[data-f="project"],
+  .draft-host .m-body > .field[data-f="group"] { order: 0; width: calc(50% - 6px); min-width: 0; flex: 0 0 calc(50% - 6px); }
+  .draft-host .m-body > .field[data-f="images"] { order: 0; }
+  .draft-host #procArea > .kwfield { flex: 0 0 calc(50% - 6px); width: calc(50% - 6px); }
+  /* ---- Projekt und Baugruppe: feste Zeile, zwei gleich große Felder ---- */
+  .draft-host .m-body > .row-pg { width: 100%; order: 0; display: flex; gap: 10px; align-items: flex-start; }
+  .draft-host .row-pg > .field { flex: 1 1 0; width: auto; min-width: 0; order: 0; margin: 0; }
+  /* ---- Bilder-Knopf und Stückzahl in einer Zeile, gleiche Höhe wie das Titelfeld ---- */
+  .draft-host .m-body > .field[data-f="images"] > label:not(.qty-lbl) { grid-column: 1; }
+  .draft-host .m-body > .field[data-f="images"] > .qty-lbl { grid-column: 2; font-size: 11px; color: var(--muted); }
+  .draft-host .m-body > .field[data-f="images"] > .upload { height: 36px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: center; }
+  .draft-host .m-body > .field[data-f="images"] .qty-wheel-wrap,
+  .draft-host .m-body > .field[data-f="images"] .qty-wheel,
+  .draft-host .m-body > .field[data-f="images"] .qty-lens { height: 36px; }
+  .draft-host .m-body > .field[data-f="images"] .qty-wheel .qi { height: 34px; line-height: 34px; }
+  /* ---- Abstand Überschrift zu Feld wie bei allen anderen Feldern ---- */
+  .draft-host .m-body > .field[data-f="images"] { row-gap: 3px; }
+  .draft-host .m-body > .field[data-f="images"] > #imgGrid { margin-top: 7px; }
+  .draft-host .m-body > .field[data-f="images"] > label:not(.qty-lbl),
+  .draft-host .m-body > .field[data-f="images"] > .qty-lbl { margin-bottom: 0; line-height: 1.2; }
+  /* ---- Bilder untereinander, links unter dem Bilder-Knopf ---- */
+  .draft-host .m-body > .field[data-f="images"] > #imgGrid { grid-column: 1; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  /* ---- Parameterfelder rechts neben den Bildern, untereinander, halbe Breite ---- */
+  .draft-host .m-body > .field[data-f="images"] > #procArea > .kwfield { grid-column: 2; width: auto; flex: none; order: 0; min-width: 0; }
+  /* ---- Bilder bleiben links fest unter dem Bilder-Knopf, unabhängig von den Parameterfeldern ---- */
+  .draft-host .m-body > .field[data-f="images"] > #imgGrid { grid-row: 3; grid-column: 1; align-self: start; }
+  /* ---- Zwei getrennte Spalten: links Bilder, rechts Stückzahl und Parameter ---- */
+  .draft-host .m-body > .field[data-f="images"] { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+  .draft-host .img-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: start; }
+  .draft-host .img-col > label { display: block; font-size: 11px; color: var(--muted); margin: 0 0 3px; line-height: 1.2; }
+  .draft-host .img-col-l > .upload { width: 100%; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+  .draft-host .img-col-r .qty-wheel-wrap,
+  .draft-host .img-col-r .qty-wheel,
+  .draft-host .img-col-r .qty-lens { height: 36px; }
+  .draft-host .img-col-r .qty-wheel .qi { height: 34px; line-height: 34px; }
+  .draft-host .img-col-r .field[data-f="qty"] { margin: 0; width: auto; }
+  .draft-host .img-col-r #procArea { display: flex; flex-direction: column; gap: 10px; }
+  .draft-host #procArea > .kwfield { width: 100%; flex: none; min-width: 0; grid-column: auto; order: 0; }
+  .draft-host #imgGrid { display: flex; flex-direction: column; gap: 10px; }
+  /* ---- Parameterfenster: alle Felder in zwei gleich großen Spalten wie auf der Track-Seite ---- */
+  #kwPanel .kp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  #kwPanel .kp-box { min-width: 0; }
+  #kwPanel .kp-box .text-input { width: 100%; box-sizing: border-box; }
+  /* ---- Kein Zoomen beim Antippen: alle Eingabefelder mindestens 16 px ---- */
+  input, textarea, select { font-size: 16px !important; }
+  /* ---- Abstand Überschrift zum Feld wie bei allen anderen Feldern (3 px) ---- */
+  .draft-host .img-col-l, .draft-host .img-col-r { gap: 0; }
+  .draft-host .img-col-l > .upload { margin: 0; }
+  .draft-host .img-col-l > #imgGrid { margin-top: 10px; }
+  .draft-host .img-col-r > .field[data-f="qty"] { margin: 0; }
+  .draft-host .img-col-r > #procArea { margin-top: 10px; }
+  .draft-host .img-col > label { margin: 0 0 3px; }
 </style>
 </head>
 <body>
@@ -322,11 +508,13 @@
   <button class="drawer-item" data-act="nav" data-view="timer">Zeiterfassung</button>
   <button class="drawer-item" data-act="nav" data-view="projects">Projekte</button>
   <button class="drawer-item" data-act="nav" data-view="params">Parameter</button>
+  <button class="drawer-item" data-act="nav" data-view="customers">Kunden</button>
   <button class="drawer-item" data-act="new-project">+ Neues Projekt</button>
   <div class="drawer-foot">Daten bleiben lokal auf diesem Gerät</div>
   <button class="gear-btn" data-act="settings-open" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </aside>
 
+<div id="kwPanel"></div>
 <div class="sheet-overlay" id="sheetOverlay" data-act="sheet-close"></div>
 <div class="sheet" id="sheet"></div>
 
@@ -337,21 +525,31 @@
       <button class="m-close" data-act="modal-close" aria-label="Schließen">&times;</button>
     </div>
     <div class="m-body">
+      <div class="row-top">
       <div class="field"><label for="durationInput">Dauer</label><input type="time" step="1" id="durationInput" /></div>
-      <div class="field" data-f="name"><label for="nameInput">Name</label><input type="text" id="nameInput" placeholder="Was hast du gemacht?" autocomplete="off" /></div>
-      <div id="paramArea"></div>
-      <div class="field" data-f="qty">
-        <label>Stückzahl</label>
-        <div class="qty-wheel-wrap"><div class="qty-wheel" id="qtyWheel"></div><div class="qty-lens" data-act="qty-edit"></div></div>
-        <input type="number" id="qtyInput" inputmode="numeric" min="0" max="1000" step="1" value="1" hidden />
+      <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><input type="text" id="nameInput" placeholder="Titel eingeben" autocomplete="off" /></div>
       </div>
+      <div id="paramArea"></div>
+      <div class="row-pg">
       <div class="field" data-f="project"><label>Projekt</label><div id="projectFieldArea"></div></div>
       <div class="field" data-f="group"><label>Baugruppe</label><div id="groupFieldArea"></div></div>
+      </div>
       <div class="field" data-f="images">
-        <label>Bilder</label>
-        <button class="upload" data-act="upload">+ Bilder hinzufügen</button>
+        <div class="img-col img-col-l">
+          <label>Bilder</label>
+          <button class="upload" data-act="upload">+ Bilder hinzufügen</button>
+          <div id="imgGrid"></div>
+        </div>
+        <div class="img-col img-col-r">
+          <label class="qty-lbl">Stückzahl</label>
+          <div class="field" data-f="qty">
+            
+          <div class="qty-wheel-wrap"><div class="qty-wheel" id="qtyWheel"></div><div class="qty-lens" data-act="qty-edit"></div></div>
+          <input type="number" id="qtyInput" inputmode="numeric" min="0" max="1000" step="1" value="1" hidden />
+          </div>
+          <div id="procArea"></div>
+        </div>
         <input type="file" id="fileInput" accept="image/*" multiple />
-        <div class="img-list" id="imgGrid"></div>
       </div>
     </div>
     <div class="m-foot">
@@ -365,9 +563,62 @@
 </div>
 
 <script>
-(function () {
+// ---------- Speicher: IndexedDB (mit Übernahme aus dem bisherigen Speicher) ----------
+var DBH = null;
+var MEM = {};
+function idbOpen() {
+  return new Promise(function (res, rej) {
+    var r = indexedDB.open("zeitprotokoll", 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+}
+function idbWrite(k, v) {
+  if (!DBH) return;
+  var tx = DBH.transaction("kv", "readwrite");
+  if (v === undefined) tx.objectStore("kv").delete(k);
+  else tx.objectStore("kv").put(v, k);
+  tx.onerror = function () { console.error("IndexedDB-Fehler", tx.error); };
+}
+function loadDB() {
+  return idbOpen().then(function (db) {
+    DBH = db;
+    return new Promise(function (res) {
+      var req = db.transaction("kv", "readonly").objectStore("kv").openCursor();
+      req.onsuccess = function () {
+        var c = req.result;
+        if (c) { MEM[c.key] = c.value; c.continue(); } else res();
+      };
+      req.onerror = function () { res(); };
+    });
+  }).catch(function () { DBH = null; }).then(function () {
+    if (Object.keys(MEM).length) return;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && key.indexOf("zeit_") === 0) MEM[key] = JSON.parse(localStorage.getItem(key));
+      }
+    } catch (e) {}
+    Object.keys(MEM).forEach(function (k) { idbWrite(k, MEM[k]); });
+  });
+}
+
+function appStart() {
   "use strict";
 
+  function load(k, f) { return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : f; }
+  function save(k, v) {
+    var copy = JSON.parse(JSON.stringify(v));
+    MEM[k] = copy;
+    if (DBH) idbWrite(k, copy);
+    else { try { localStorage.setItem(k, JSON.stringify(copy)); } catch (e) { console.error(e); } }
+  }
+  function del(k) {
+    delete MEM[k];
+    if (DBH) idbWrite(k, undefined);
+    else { try { localStorage.removeItem(k); } catch (e) {} }
+  }
   var K_ENT = "zeit_entries", K_PRJ = "zeit_projects", K_GRP = "zeit_groups", K_RUN = "zeit_running", K_IMG = "zeit_images_", K_SORT = "zeit_sort";
 
   var PAL = [
@@ -388,7 +639,8 @@
   var K_PREFS = "zeit_prefs";
   var K_COV = "zeit_cover_";
   var NONE = "__none__";
-  var K_KW = "zeit_keywords";   // Parameter-Keywords   // Ordner „Ohne Baugruppe“ im Projekt   // Vollbild des Titelbilds je Datei
+  var K_KW = "zeit_keywords";
+  var K_CUST = "zeit_customers";   // Parameter-Keywords   // Ordner „Ohne Baugruppe“ im Projekt   // Vollbild des Titelbilds je Datei
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
   function pref(k) { return prefs[k] !== false; }
   var PREF_ROWS = {
@@ -407,6 +659,7 @@
   var CLOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>';
 
   var NAV = [
+    { view: "customers", label: "Kunden", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>' },
     { view: "projects", label: "Dateien", icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="3" width="10" height="2.4" rx="1.2" opacity=".45"/><rect x="5" y="6" width="14" height="2.4" rx="1.2" opacity=".7"/><rect x="3" y="9.5" width="18" height="11.5" rx="2.5"/></svg>' },
     { view: "calendar", label: "Calc", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="4.8" width="9" height="4" rx="1" fill="#FFFFFF"/><circle cx="8.6" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="18.2" r="1.1" fill="#FFFFFF"/></svg>' },
     { view: "timer", label: "Track", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><line x1="12" y1="13" x2="12" y2="9"/><line x1="10" y1="3" x2="14" y2="3"/><line x1="12" y1="5" x2="12" y2="3"/></svg>' }
@@ -440,9 +693,6 @@
     return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
   function countLabel(n, one, many) { return n + (n === 1 ? " " + one : " " + many); }
-  function load(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
-  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.error(e); } }
-  function del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
   function readFiles(list) {
     return Promise.all(Array.prototype.map.call(list, function (f) {
@@ -512,7 +762,11 @@
     keywords: (load(K_KW, null) || [{ word: "bohren", process: "Bohren", params: [{ label: "Bohrdurchmesser", unit: "mm", type: "range", min: 1, max: 30, step: 0.5 }] }]).map(normKw),
     kwDraft: null,
     kwEditId: null,
-    tmpParams: null
+    tmpParams: null,
+    customers: load(K_CUST, []),
+    custEdit: null,
+    custPrefill: null,
+    navOpen: false
   };
   var tickId = null;
 
@@ -681,7 +935,7 @@
     var empty = (!folders && !st.showNewGroup) ? '<div class="empty">Noch keine Baugruppen. Lege oben eine Baugruppe an.</div>' : "";
     return '<button class="back" data-act="back">' + ICO_L + " Projekte</button>" +
       '<div class="detail-head">' + iconBox("p", name, c.bg, c.dot, 30, true) +
-      "<div><h1>" + esc(name) + '</h1><p class="sub mono">Gesamt ' + hms(p.total) + " · " + countLabel(p.count, "Arbeitsschritt", "Arbeitsschritte") + "</p></div></div>" +
+      "<div>" + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="sub mono">Gesamt '  + hms(p.total) + " · " + countLabel(p.count, "Arbeitsschritt", "Arbeitsschritte") + "</p></div></div>" +
       '<div class="sec"><h2>Baugruppen</h2><span>' + (groups.length + (noneEntries.length ? 1 : 0)) + "</span></div>" +
       addRow + (folders ? '<div class="list">' + folders + "</div>" : "") + empty;
   }
@@ -732,6 +986,7 @@
     if (st.searchOpen && st.query.trim()) html = searchHtml();
     else if (st.entryId && st.view === st.entryView) html = entryHtml(st.entryId);
     else if (st.view === "params") html = paramsHtml();
+    else if (st.view === "customers") html = st.custEdit !== null ? custFormHtml() : customersHtml();
     else if (st.view === "settings") html = settingsHtml();
     else if (st.view === "calendar") html = "";
     else if (st.view === "timer") html = timerHtml();
@@ -753,13 +1008,15 @@
         if (dd) dd.disabled = !!st.running;
       }
     }
-    // Track ist auf der Zeitseite ausgeblendet, dort rutschen die Start-Knöpfe an seine Stelle
-    $("bottombar").innerHTML = '<div class="pill">' + NAV.filter(function (n) {
-      return !(n.view === "timer" && st.view === "timer");
-    }).map(function (n) {
-      var on = st.view === n.view;
-      return '<button class="nav-item' + (on ? " on" : "") + '" data-act="nav" data-view="' + n.view + '"><span class="nav-ico">' + n.icon + "</span><span>" + n.label + "</span></button>";
-    }).join("") + '</div><div class="pill actions" id="actions"></div>';
+    // Links nur der aktuelle Bereich als runder Knopf; Tippen klappt die Auswahl auf
+    var cur = NAV.filter(function (n) { return n.view === st.view; })[0] || NAV[0];
+    var opts = NAV;
+    var pop = st.navOpen ? '<div class="nav-pop">' + opts.map(function (n) {
+      return '<button class="nav-opt' + (n.view === st.view ? " on" : "") + '" data-act="nav" data-view="' + n.view + '"><span class="nav-ico">' + n.icon + "</span><span>" + n.label + "</span></button>";
+    }).join("") + "</div>" : "";
+    $("bottombar").innerHTML = '<div class="navwrap">' + pop +
+      '<button class="nav-round" data-act="nav-toggle" aria-label="Auswahl">' + cur.icon + "</button></div>" +
+      '<div class="pill actions" id="actions"></div>';
     renderCtrl();
     syncTopbar();
     if (st.showNew) { var i = $("npIn"); if (i) i.focus(); }
@@ -767,6 +1024,20 @@
   }
 
   // ---------- Neue Baugruppe aus dem Fenster „Zeit erfassen“ ----------
+  function openNewProjSheet() {
+    $("sheet").innerHTML =
+      '<div class="grab"></div>' +
+      '<div class="sheet-title">Neues Projekt</div>' +
+      '<input type="text" id="npmIn" class="text-input full" placeholder="Projektname" autocomplete="off">' +
+      '<div class="sheet-row">' +
+        '<button class="sheet-btn half" data-act="npm-cancel">Abbrechen</button>' +
+        '<button class="sheet-btn half ok" data-act="npm-ok">Bestätigen</button>' +
+      "</div>";
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+    var inp = $("npmIn");
+    if (inp) inp.focus();
+  }
   function openNewGroupSheet() {
     $("sheet").innerHTML =
       '<div class="grab"></div>' +
@@ -785,6 +1056,7 @@
   // ---------- Titelbild (Datei, Projekt, Baugruppe) ----------
   function coverFullKey(kind, id) { return kind === "e" ? K_COV + id : K_COV + kind + ":" + id; }
   function coverGet(kind, id) {
+    if (kind === "c") { var cu = st.customers.filter(function (x) { return x.id === id; })[0]; return (cu && cu.cover) || null; }
     if (kind === "p") return (PMETA[id] && PMETA[id].cover) || null;
     if (kind === "g") { var g = st.groups.filter(function (x) { return x.id === id; })[0]; return (g && g.cover) || null; }
     var e = st.entries.filter(function (x) { return x.id === id; })[0];
@@ -792,12 +1064,22 @@
   }
   function coverSet(kind, id, th, full) {
     save(coverFullKey(kind, id), full);
+    if (kind === "c") {
+      st.customers = st.customers.map(function (c) { return c.id === id ? Object.assign({}, c, { cover: th }) : c; });
+      save(K_CUST, st.customers);
+      return;
+    }
     if (kind === "p") { PMETA[id] = Object.assign({}, PMETA[id] || {}, { cover: th }); save(K_PMETA, PMETA); }
     else if (kind === "g") { st.groups = st.groups.map(function (g) { return g.id === id ? Object.assign({}, g, { cover: th }) : g; }); save(K_GRP, st.groups); }
     else { st.entries = st.entries.map(function (e) { return e.id === id ? Object.assign({}, e, { cover: th }) : e; }); save(K_ENT, st.entries); }
   }
   function coverRemove(kind, id) {
     del(coverFullKey(kind, id));
+    if (kind === "c") {
+      st.customers = st.customers.map(function (c) { if (c.id !== id) return c; var n = Object.assign({}, c); delete n.cover; return n; });
+      save(K_CUST, st.customers);
+      return;
+    }
     if (kind === "p") { if (PMETA[id]) { delete PMETA[id].cover; save(K_PMETA, PMETA); } }
     else if (kind === "g") {
       st.groups = st.groups.map(function (g) { if (g.id !== id) return g; var c = Object.assign({}, g); delete c.cover; return c; });
@@ -811,9 +1093,9 @@
     st.coverFor = { kind: kind, id: id };
     var has = !!coverGet(kind, id);
     $("sheet").innerHTML =
-      '<div class="grab"></div><div class="sheet-title">Titelbild</div>' +
+      '<div class="grab"></div><div class="sheet-title">' + (kind === "c" ? "Profilbild" : "Titelbild") + "</div>" +
       '<button class="sheet-btn" data-act="cover-cam">Foto aufnehmen</button>' +
-      '<button class="sheet-btn" data-act="cover-lib">Aus Galerie wählen</button>' +
+      '<button class="sheet-btn" data-act="cover-lib">Aus Mediathek wählen</button>' +
       (has ? '<button class="sheet-btn danger" data-act="cover-remove" data-kind="' + kind + '" data-id="' + esc(id) + '">Bild entfernen</button>' : "") +
       '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
@@ -860,6 +1142,7 @@
       '<div class="grab"></div>' +
       '<div class="sheet-title">' + id + "</div>" +
       '<button class="sheet-btn" data-act="p-rename" data-id="' + id + '">Umbenennen</button>' +
+      '<button class="sheet-btn" data-act="p-cust-link" data-id="' + id + '">Zu Kundenprofil hinzufügen</button>' +
       '<button class="sheet-btn" data-act="p-cover" data-id="' + id + '">Titelbild ändern</button>' +
       '<button class="sheet-btn" data-act="p-dup" data-id="' + id + '">Duplizieren</button>' +
       '<button class="sheet-btn" data-act="p-color" data-id="' + id + '">Farbe ändern</button>' +
@@ -891,6 +1174,10 @@
     if (kind === "group") {
       var g = st.groups.filter(function (x) { return x.id === id; })[0];
       cur = g ? g.name : "";
+    }
+    if (kind === "cust") {
+      var cu = st.customers.filter(function (x) { return x.id === id; })[0];
+      cur = cu ? cu.name : "";
     }
     st.renameTarget = { kind: kind, id: id };
     $("sheet").innerHTML =
@@ -1079,6 +1366,7 @@
 
   // ---------- Fenster „Zeit erfassen“ ----------
   function fillForm(e, imgs) {
+    st.groupNew = false;
     st.modal = e;
     st.imgs = imgs || [];
     st.modalNew = false;
@@ -1120,32 +1408,58 @@
     renderMain();
   }
   function renderProjField() {
-    var a = $("projectFieldArea");
-    if (st.modalNew) {
-      a.innerHTML = '<div class="new-row-m"><input type="text" id="mpIn" class="text-input" placeholder="Neues Projekt" autocomplete="off"><button class="btn-ok" data-act="mp-ok">OK</button></div>';
-      var i = $("mpIn");
-      if (i) i.focus();
-    } else {
-      var cur = st.modal.project || "";
-      var opts = st.projects.map(function (p) {
-        return '<option value="' + esc(p) + '"' + (p === cur ? " selected" : "") + ">" + esc(p) + "</option>";
-      }).join("");
-      var extra = (cur && st.projects.indexOf(cur) < 0) ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + "</option>" : "";
-      a.innerHTML = '<select id="pSel"><option value="" disabled' + (cur ? "" : " selected") + '>Projekt wählen …</option>' + extra + opts + '<option value="__new__">+ Neues Projekt …</option></select>';
-    }
+    var cur = st.modal ? (st.modal.project || "") : "";
+    $("projectFieldArea").innerHTML = '<button class="proc-btn" data-act="proj-pick">' + esc(cur || "Projekt wählen …") + " ›</button>";
+  }
+  function openProjPick() {
+    var rows = st.projects.map(function (p) {
+      return '<button class="sheet-btn' + (p === st.modal.project ? " on" : "") + '" data-act="proj-set" data-val="' + esc(p) + '">' + esc(p) + "</button>";
+    }).join("");
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Projekt wählen</div>' + rows +
+      '<button class="sheet-btn" data-act="npm-open">+ Neues Projekt</button>' +
+      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
   }
   function renderGroupField() {
-    var list = groupsOf(st.modal.project || "");
-    var opts = '<option value="">Ohne Baugruppe</option>' + list.map(function (g) {
-      return '<option value="' + esc(g.id) + '"' + (g.id === st.modal.groupId ? " selected" : "") + ">" + esc(g.name) + "</option>";
-    }).join("") + '<option value="__new_g__">+ Neue Baugruppe …</option>';
-    $("groupFieldArea").innerHTML = '<select id="gSel">' + opts + "</select>";
+    var cur = "";
+    if (st.modal && st.modal.groupId) {
+      var g = st.groups.filter(function (x) { return x.id === st.modal.groupId; })[0];
+      cur = g ? g.name : "";
+    }
+    $("groupFieldArea").innerHTML = '<button class="proc-btn" data-act="grp-pick">' + esc(cur || "Ohne Baugruppe") + " ›</button>";
+  }
+  function openGrpPick() {
+    var pr = st.modal.project || "";
+    var rows = '<button class="sheet-btn' + (!st.modal.groupId ? " on" : "") + '" data-act="grp-set" data-val="">Ohne Baugruppe</button>' +
+      groupsOf(pr).map(function (g) {
+        return '<button class="sheet-btn' + (g.id === st.modal.groupId ? " on" : "") + '" data-act="grp-set" data-val="' + esc(g.id) + '">' + esc(g.name) + "</button>";
+      }).join("");
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Baugruppe wählen</div>' + rows +
+      '<button class="sheet-btn" data-act="ngm-open">+ Neue Baugruppe</button>' +
+      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
+  function kpImgsHtml() {
+    return '<button class="upload" data-act="upload">+ Bilder</button>' +
+      st.imgs.map(function (im, i) {
+        return '<div class="kp-img"><img src="' + im.s + '" alt=""><textarea class="img-desc" data-i="' + i +
+          '" placeholder="Beschreibung">' + esc(im.d) + '</textarea>' +
+          '<button class="img-rm" data-act="img-remove" data-i="' + i + '" aria-label="Entfernen">&times;</button></div>';
+      }).join("");
+  }
+  function closeKwPanel() {
+    var kp = $("kwPanel");
+    if (kp) { kp.classList.remove("open"); kp.innerHTML = ""; }
   }
   function renderImgs() {
+    var kpi = $("kpImgs");
+    if (kpi) kpi.innerHTML = kpImgsHtml();
     $("imgGrid").innerHTML = st.imgs.map(function (im, i) {
       return '<div class="img-row"><img src="' + im.s + '" alt="">' +
         '<textarea class="img-desc" data-i="' + i + '" placeholder="Beschreibung zu diesem Bild">' + esc(im.d) + "</textarea>" +
-        '<button class="img-rm" data-act="img-remove" data-i="' + i + '" aria-label="Bild entfernen">&times;</button></div>';
+        '<button class="img-rm" data-act="img-remove" data-i="' + i + '" aria-label="Bild entfernen">Bild entfernen</button></div>';
     }).join("");
   }
   function openEdit(id) {
@@ -1203,9 +1517,11 @@
   // ---------- Aktionen (data-act) ----------
   var H = {
     "menu": function () { setDrawer(true); },
+    "nav-toggle": function () { st.navOpen = !st.navOpen; renderMain(); },
     "drawer-close": function () { setDrawer(false); },
     "nav": function (t) {
       st.view = t.getAttribute("data-view");
+      st.navOpen = false;
       st.detail = null; st.group = null; st.showNew = false; st.showNewGroup = false;
       setDrawer(false); renderMain();
     },
@@ -1346,7 +1662,10 @@
       closeSheet();
       if (tg && v) {
         if (tg.kind === "project") renameProject(tg.id, v);
-        else {
+        else if (tg.kind === "cust") {
+          st.customers = st.customers.map(function (c) { return c.id === tg.id ? Object.assign({}, c, { name: v }) : c; });
+          save(K_CUST, st.customers);
+        } else {
           var g = st.groups.filter(function (x) { return x.id === tg.id; })[0];
           if (g) { g.name = v; save(K_GRP, st.groups); }
         }
@@ -1396,6 +1715,115 @@
       st.detail = proj; st.group = v;
       closeSheet(); renderMain();
     },
+    "cust-new": function () { st.custEdit = "new"; renderMain(); },
+    "cust-open": function (t, id) { st.custEdit = id; renderMain(); },
+    "cust-back": function () { st.custEdit = null; st.custPrefill = null; renderMain(); },
+    "p-cust-new": function (t, id) {
+      closeSheet();
+      st.custEdit = "new"; st.custPrefill = id;
+      st.view = "customers"; st.detail = null; st.group = null;
+      renderMain();
+    },
+    "p-cust-link": function (t, id) { openCustLinkSheet(id); },
+    "p-cust-set": function (t, id) {
+      var cid = t.getAttribute("data-val");
+      st.customers = st.customers.map(function (c) { return c.id === cid ? Object.assign({}, c, { projectName: id }) : c; });
+      save(K_CUST, st.customers);
+      addProject(id);
+      PMETA[id] = Object.assign({}, PMETA[id] || {}, { customer: cid });
+      save(K_PMETA, PMETA);
+      closeSheet(); renderMain();
+    },
+    "cust-save": function () {
+      var name = $("cf_name").value.trim();
+      if (!name) return;
+      var pn = $("cf_proj").value.trim() || name;
+      var isNew = st.custEdit === "new";
+      var c = {
+        id: isNew ? genId() : st.custEdit, name: name, projectName: pn,
+        address: $("cf_addr").value.trim(), phone: $("cf_phone").value.trim(),
+        email: $("cf_email").value.trim(), website: $("cf_web").value.trim(), maps: $("cf_maps").value.trim()
+      };
+      st.customers = isNew ? st.customers.concat([c]) : st.customers.map(function (x) { return x.id === c.id ? c : x; });
+      save(K_CUST, st.customers);
+      if (st.projects.indexOf(pn) >= 0) {
+        PMETA[pn] = Object.assign({}, PMETA[pn] || {}, { customer: c.id });
+        save(K_PMETA, PMETA);
+      }
+      st.custEdit = null;
+      st.custPrefill = null;
+      renderMain();
+    },
+    "cust-proj": function (t, id) {
+      st.custEdit = null; st.view = "projects"; st.detail = id; st.group = null;
+      renderMain();
+    },
+    "cust-rename": function (t, id) { closeSheet(); openRename("cust", id); },
+    "cust-pic": function (t, id) { openCoverSheet("c", id); },
+    "cust-del-ask": function (t, id) { openCustDelConfirm(id); },
+    "cust-del-ok": function (t, id) {
+      closeSheet();
+      st.customers = st.customers.filter(function (x) { return x.id !== id; });
+      save(K_CUST, st.customers);
+      st.custEdit = null;
+      renderMain();
+    },
+    "cust-del": function (t, id) {
+      if (!window.confirm("Kunde löschen? Der Projektordner bleibt erhalten.")) return;
+      st.customers = st.customers.filter(function (x) { return x.id !== id; });
+      save(K_CUST, st.customers);
+      st.custEdit = null;
+      renderMain();
+    },
+    "proc-open": function (t, id) { openProcSheet(id); },
+    "kp-cancel": function () { st.procTmp = null; closeKwPanel(); },
+    "proc-confirm": function () {
+      st.modal.params = st.procTmp || [];
+      st.procTmp = null;
+      closeSheet();
+      closeKwPanel();
+      renderParamArea();
+    },
+    "proj-pick": function () { openProjPick(); },
+    "proj-set": function (t) {
+      st.modal.project = t.getAttribute("data-val");
+      st.modal.groupId = null;
+      closeSheet();
+      renderProjField();
+      renderGroupField();
+    },
+    "npm-open": function () { openNewProjSheet(); },
+    "grp-pick": function () { openGrpPick(); },
+    "grp-set": function (t) {
+      var v = t.getAttribute("data-val");
+      st.modal.groupId = v || null;
+      closeSheet();
+      renderGroupField();
+    },
+    "ngm-open": function () { openNewGroupSheet(); },
+    "npm-cancel": function () { closeSheet(); if (st.modal) renderProjField(); },
+    "npm-ok": function () {
+      var i = $("npmIn"), v = i ? i.value.trim() : "";
+      if (!v || !st.modal) return;
+      st.modal.project = v;
+      st.modal.groupId = null;
+      closeSheet();
+      renderProjField();
+      renderGroupField();
+    },
+    "ng-inline-ok": function () {
+      var i = $("ngInline"), v = i ? i.value.trim() : "";
+      if (!v || !st.modal) return;
+      var pr = (st.modal.project || "").trim() || "Ohne Projekt";
+      var g = { id: genId(), project: pr, name: v, view: "list" };
+      st.groups.push(g);
+      save(K_GRP, st.groups);
+      st.modal.project = pr;
+      st.modal.groupId = g.id;
+      st.groupNew = false;
+      renderProjField();
+      renderGroupField();
+    },
     "kw-new": function () {
       st.kwEditId = null;
       st.kwDraft = { word: "", process: "", params: [] };
@@ -1427,6 +1855,14 @@
       kwEditor();
     },
     "kw-back": function () { kwEditor(); },
+    "proc-custom": function () { openPvSheet(); },
+    "pv-ok": function () {
+      var i = $("pvIn"), v = i ? i.value.trim() : "";
+      if (!v) return;
+      st.kwDraft.process = v;
+      st.kwDraft.params = [];
+      kwEditor();
+    },
     "kw-par-add": function () { captureWord(); libMenu(); },
     "kw-lib": function (t) {
       captureWord();
@@ -1515,6 +1951,7 @@
   document.addEventListener("pointerdown", function (ev) {
     lpFired = false;
     clearTimeout(lpTimer);
+    if (ev.target.tagName === "INPUT") return;
     var t = ev.target;
     var cl = function (sel) { return t.closest ? t.closest(sel) : null; };
     var h = cl(".gh"), pc = cl('[data-act="open-project"]'), gc = cl('[data-act="open-group"]'),
@@ -1528,17 +1965,21 @@
     else if (cl(".detail-head .proj-icon") && !h && st.detail) { var pcv = st.detail; start = function () { openCoverSheet("p", pcv); }; }
     else if (hd && !h && st.group) { start = function () { openSheet(st.group); }; }
     else if (hd && !h && st.detail) { var dname = st.detail; start = function () { openProjSheet(dname); }; }
+    var cu = cl('[data-act="cust-open"]');
+    if (!start && cu) { var cuid = cu.getAttribute("data-id"); start = function () { openCustSheet(cuid); }; }
     if (start) lpTimer = setTimeout(function () { lpFired = true; start(); }, 500);
   });
   ["pointerup", "pointercancel", "pointermove"].forEach(function (type) {
     document.addEventListener(type, function () { clearTimeout(lpTimer); });
   });
   document.addEventListener("contextmenu", function (ev) {
-    if (ev.target.closest && ev.target.closest(".gh, .detail-head, .proj-icon, [data-act='open-project'], [data-act='open-group'], [data-act='open-entry'], .ent-head")) ev.preventDefault();
+    if (ev.target.closest && ev.target.closest(".gh, .detail-head, .proj-icon, [data-act='open-project'], [data-act='open-group'], [data-act='open-entry'], [data-act='cust-open'], .ent-head")) ev.preventDefault();
   });
 
   document.addEventListener("click", function (ev) {
     if (lpFired) { lpFired = false; return; }
+    var bimg = ev.target.closest ? ev.target.closest("#imgGrid .img-row > img") : null;
+    if (bimg) { bimg.parentNode.classList.toggle("sel"); return; }
     var t = ev.target.closest ? ev.target.closest("[data-act]") : null;
     if (!t) return;
     var fn = H[t.getAttribute("data-act")];
@@ -1547,6 +1988,12 @@
 
   document.addEventListener("change", function (ev) {
     var t = ev.target;
+    if (t.id === "ptitle") {
+      var nv = t.value.trim();
+      if (nv && st.detail && nv !== st.detail) renameProject(st.detail, nv);
+      renderMain();
+      return;
+    }
     if (t.id === "camInput" || t.id === "libInput") {
       setCover(t.files);
       t.value = "";
@@ -1561,7 +2008,7 @@
     } else if (t.id === "pSel") {
       if (!st.modal) return;
       st.modal.groupId = null;
-      if (t.value === "__new__") { st.modal.project = ""; st.modalNew = true; renderProjField(); }
+      if (t.value === "__new__") { openNewProjSheet(); return; }
       else st.modal.project = t.value;
       renderGroupField();
     } else if (t.id === "gSel") {
@@ -1578,6 +2025,10 @@
 
   document.addEventListener("input", function (ev) {
     var t = ev.target;
+    if (t.classList && t.classList.contains("pt-text")) {
+      setTmp(t.getAttribute("data-w"), { label: t.getAttribute("data-l"), unit: t.getAttribute("data-u") || "" }, t.value);
+      return;
+    }
     if (t.id === "nameInput") { renderParamArea(); return; }
     if (t.id === "kwWord") return;
     if (t.id === "gSearch") {
@@ -1607,6 +2058,9 @@
 
   document.addEventListener("keydown", function (ev) {
     var id = ev.target.id;
+    if (id === "npmIn") { if (ev.key === "Enter") H["npm-ok"](); else if (ev.key === "Escape") H["npm-cancel"](); return; }
+    if (id === "ngInline") { if (ev.key === "Enter") H["ng-inline-ok"](); return; }
+    if (id === "ptitle") { if (ev.key === "Enter") ev.target.blur(); return; }
     if (id === "qtyInput") { if (ev.key === "Enter") ev.target.blur(); return; }
     if (id === "kwWord") { return; }
     if (id === "gSearch") { if (ev.key === "Escape") H["search-close"](); return; }
@@ -1666,28 +2120,6 @@
     });
   })();
 
-  // ---------- Wischen: Zeit <-> Projekte ----------
-  var sw = null;
-  document.addEventListener("touchstart", function (ev) {
-    if (ev.touches.length !== 1) { sw = null; return; }
-    var t = ev.target;
-    if (t.closest && t.closest("input, textarea, select, .qty-wheel, .modal-overlay.open, .sheet.open, .drawer.open, .sheet-overlay.open")) { sw = null; return; }
-    sw = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
-  }, { passive: true });
-  document.addEventListener("touchend", function (ev) {
-    if (!sw) return;
-    var c = ev.changedTouches[0];
-    var dx = c.clientX - sw.x, dy = c.clientY - sw.y, dt = Date.now() - sw.t;
-    sw = null;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5 || dt > 800) return;
-    if (dx > 0 && st.view === "timer") {
-      st.view = "projects"; st.detail = null; st.group = null; st.showNew = false; st.showNewGroup = false;
-      renderMain();
-    } else if (dx < 0 && st.view === "projects" && !st.detail) {
-      st.view = "timer"; st.showNew = false; st.showNewGroup = false;
-      renderMain();
-    }
-  }, { passive: true });
 
   var M_EL = $("modalOverlay").querySelector(".modal");
   var M_BODY = $("modalOverlay").querySelector(".m-body");
@@ -1706,17 +2138,56 @@
       el.style.display = pref(el.getAttribute("data-f")) ? "" : "none";
     });
   }
+  function fmtMB(b) {
+    return (b / 1048576).toFixed(b < 10485760 ? 2 : 1).replace(".", ",") + " MB";
+  }
+  function storageHtml() {
+    var used = 0;
+    Object.keys(MEM).forEach(function (k) { used += new Blob([JSON.stringify(MEM[k])]).size; });
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function (e) {
+        var u = $("stUsage"), q = $("stQuota");
+        if (u) u.textContent = fmtMB(e.usage || 0);
+        if (q) q.textContent = e.quota ? fmtMB(e.quota) : "unbekannt";
+      }).catch(function () {
+        var u = $("stUsage"), q = $("stQuota");
+        if (u) u.textContent = "nicht ermittelbar";
+        if (q) q.textContent = "nicht ermittelbar";
+      });
+    } else {
+      setTimeout(function () {
+        var u = $("stUsage"), q = $("stQuota");
+        if (u) u.textContent = "nicht verfügbar";
+        if (q) q.textContent = "nicht verfügbar";
+      }, 0);
+    }
+    return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
+      "<h1>Speicher</h1><p class=\"sub\">Platz für Zeiten, Bilder und Parameter</p>" +
+      '<div class="card pref-card kv-card">' +
+        '<div class="kv"><span>Eigene Daten (diese App)</span><b>' + fmtMB(used) + "</b></div>" +
+        '<div class="kv"><span>Belegt auf diesem Gerät</span><b id="stUsage">wird ermittelt …</b></div>' +
+        '<div class="kv"><span>Verfügbar für diese Seite</span><b id="stQuota">wird ermittelt …</b></div>' +
+      "</div>" +
+      '<div class="sec"><h2>Cloud-Speicher</h2></div>' +
+      '<div class="card pref-card kv-card">' +
+        '<div class="kv"><span>Verbindung</span><b>Nicht verbunden</b></div>' +
+        '<div class="kv"><span>Freier Platz in der Cloud</span><b>—</b></div>' +
+      "</div>" +
+      '<p class="kw-meta">Die Größe hängt von Safari und vom freien Speicher des Geräts ab. Sobald eine Cloud verbunden ist, erscheint hier ihr freier Platz.</p>';
+  }
   function settingsHtml() {
     if (!st.settingsPanel) {
       return '<button class="back" data-act="settings-back">' + ICO_L + " Zeiterfassung</button>" +
         "<h1>Einstellungen</h1><p class=\"sub\">Was auf den Seiten angezeigt wird</p>" +
         '<div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="files"><div class="proj-main"><div class="proj-name">Dateien</div><div class="proj-sub">Suche und Sortierung</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '<button class="card proj" data-act="settings-pick" data-id="storage"><div class="proj-main"><div class="proj-name">Speicher</div><div class="proj-sub">Belegter und verfügbarer Platz</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="time"><div class="proj-main"><div class="proj-name">Zeiterfassung</div><div class="proj-sub">Eingabefelder</div></div><span class="chev">' + ICO_R + "</span></button>" +
         "</div>";
     }
     var panel = st.settingsPanel;
     if (panel === "params") return paramsHtml();
+    if (panel === "storage") return storageHtml();
     var title = panel === "time" ? "Zeiterfassung" : "Dateien";
     var rows = PREF_ROWS[panel].map(function (r) {
       return '<div class="pref-row"><span>' + r[1] + '</span><button class="switch' + (pref(r[0]) ? " on" : "") +
@@ -1947,6 +2418,73 @@
     $("sheet").classList.add("open");
   }
 
+  // ---------- Kunden ----------
+  function openCustSheet(id) {
+    var c = st.customers.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    var eid = esc(id);
+    $("sheet").innerHTML =
+      '<div class="grab"></div><div class="sheet-title">' + esc(c.name) + "</div>" +
+      '<button class="sheet-btn" data-act="cust-rename" data-id="' + eid + '">Umbenennen</button>' +
+      '<button class="sheet-btn" data-act="cust-pic" data-id="' + eid + '">Profilbild hinzufügen</button>' +
+      '<button class="sheet-btn danger" data-act="cust-del-ask" data-id="' + eid + '">Kunde löschen</button>' +
+      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
+  function openCustLinkSheet(projectName) {
+    var rows = st.customers.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "de"); }).map(function (c) {
+      return '<button class="sheet-btn' + (c.projectName === projectName ? " on" : "") + '" data-act="p-cust-set" data-id="' + esc(projectName) +
+        '" data-val="' + esc(c.id) + '">' + esc(c.name) + '<span class="kw-meta kw-inline">Projekt: ' + esc(c.projectName) + "</span></button>";
+    }).join("");
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Kundenprofil wählen</div>' +
+      (rows || '<div class="kw-meta kw-pad">Noch keine Kunden angelegt.</div>') +
+      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
+  function openCustDelConfirm(id) {
+    var c = st.customers.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    $("sheet").innerHTML =
+      '<div class="grab"></div><div class="sheet-title">Kunde wirklich löschen?</div>' +
+      '<p class="confirm-text">„' + esc(c.name) + "“ wird gelöscht. Der Projektordner bleibt erhalten.</p>" +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbruch</button>' +
+      '<button class="sheet-btn half danger" data-act="cust-del-ok" data-id="' + esc(id) + '">Löschen</button></div>';
+  }
+  function customersHtml() {
+    var list = st.customers.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
+    var rows = list.length ? list.map(function (c) {
+      var ini = (c.name || "?").split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("");
+      var av = c.cover ? '<img class="cust-av" src="' + c.cover + '" alt="">' : '<span class="cust-av cust-av-ph">' + esc(ini) + "</span>";
+      return '<button class="card proj" data-act="cust-open" data-id="' + esc(c.id) + '">' + av + '<div class="proj-main"><div class="proj-name">' + esc(c.name) +
+        '</div><div class="proj-sub">' + esc(c.projectName) + (c.phone ? " · " + esc(c.phone) : "") + '</div></div><span class="chev">' + ICO_R + "</span></button>";
+    }).join("") : '<div class="empty">Noch keine Kunden angelegt.</div>';
+    return "<h1>Kunden</h1><p class=\"sub\">Kontakt und Standort. Jeder Kunde bekommt einen Projektordner.</p>" +
+      '<button class="add-row" data-act="cust-new"><span style="font-size:20px;line-height:1">+</span> Kunde anlegen</button>' +
+      '<div class="list">' + rows + "</div>";
+  }
+  function custField(id, label, val, type) {
+    return '<label class="kw-l">' + label + '</label><input id="' + id + '" type="' + (type || "text") + '" class="text-input full" value="' + esc(val || "") + '" autocomplete="off">';
+  }
+  function custFormHtml() {
+    var isNew = st.custEdit === "new";
+    var c = isNew ? { projectName: st.custPrefill || "" } : (st.customers.filter(function (x) { return x.id === st.custEdit; })[0] || {});
+    var mapsBtn = c.maps ? '<a class="add-row cust-link" href="' + esc(c.maps) + '" target="_blank" rel="noopener">Standort auf Karte öffnen</a>' : "";
+    var projBtn = (!isNew && c.projectName && st.projects.indexOf(c.projectName) >= 0) ? '<button class="add-row" data-act="cust-proj" data-id="' + esc(c.projectName) + '">Projekt „' + esc(c.projectName) + "“ öffnen</button>" : "";
+    var delBtn = !isNew ? '<button class="del-link" data-act="cust-del" data-id="' + esc(c.id) + '">Kunde löschen</button>' : "";
+    return '<button class="back" data-act="cust-back">' + ICO_L + " Kunden</button>" +
+      "<h1>" + (isNew ? "Neuer Kunde" : esc(c.name)) + "</h1>" +
+      '<div class="card pref-card cust-form">' +
+        custField("cf_name", "Name", c.name) + custField("cf_proj", "Projektname", c.projectName) +
+        custField("cf_addr", "Anschrift", c.address) + custField("cf_phone", "Telefon", c.phone, "tel") +
+        custField("cf_email", "E-Mail", c.email, "email") + custField("cf_web", "Website", c.website, "url") +
+        custField("cf_maps", "Google-Maps-Link zum Standort", c.maps, "url") +
+      "</div>" + mapsBtn + projBtn +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="cust-back">Abbrechen</button>' +
+      '<button class="sheet-btn half ok" data-act="cust-save">Speichern</button></div>' + delBtn;
+  }
+
   // ---------- Parameter-Bibliothek: Verfahren mit Einheiten ----------
   function R(label, unit, min, max, step) { return { label: label, unit: unit, type: "range", min: min, max: max, step: step }; }
   function LST(label, unit, options) { return { label: label, unit: unit, type: "list", options: options }; }
@@ -1979,7 +2517,14 @@
     if (k.params) return k;
     return { word: k.word, process: "", params: [{ label: k.label || k.word, unit: k.unit || "", type: "range", min: k.min, max: k.max, step: k.step }] };
   }
-  function paramValues(p) { return p.type === "list" ? (p.options || []).slice() : kwValues(p); }
+  function paramKind(p) {
+    if (p.type === "list" && /zusatz/i.test(p.label) && !/durchmesser/i.test(p.label)) return "text";
+    return p.type;
+  }
+  function paramValues(p) {
+    if (paramKind(p) === "text") return [];
+    return p.type === "list" ? (p.options || []).slice() : kwValues(p);
+  }
   function paramSummary(p) {
     if (p.type === "list") return "Auswahl: " + (p.options || []).join(", ");
     return p.min + "–" + p.max + (p.unit ? " " + p.unit : "") + ", Schritt " + p.step;
@@ -1995,34 +2540,102 @@
     var rec = { word: word, label: p.label, unit: p.unit || "", value: value };
     if (i >= 0) st.modal.params[i] = rec; else st.modal.params.push(rec);
   }
-  function renderParamArea() {
-    var area = $("paramArea");
-    if (!area) return;
-    var draftNew = !!(st.modal && st.modal.isNew);
+  function kwValues(k) {
+    var out = [], step = k.step > 0 ? k.step : 1;
+    for (var x = k.min; x <= k.max + 1e-9 && out.length < 2000; x += step) out.push(Math.round(x * 1000) / 1000);
+    return out;
+  }
+  function buildValueWheel(w, vals, startIdx, onChange) {
+    w.innerHTML = vals.map(function (v) { return '<div class="qi">' + v + "</div>"; }).join("");
+    var cur = -1, raf = null;
+    function mark(i) { Array.prototype.forEach.call(w.children, function (c, k) { c.classList.toggle("on", k === i); }); }
+    w.addEventListener("scroll", function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = null;
+        var i = Math.max(0, Math.min(vals.length - 1, Math.round(w.scrollLeft / 56)));
+        if (i !== cur) { cur = i; mark(i); onChange(vals[i]); }
+      });
+    });
+    cur = startIdx;
+    w.scrollLeft = startIdx * 56;
+    mark(startIdx);
+  }
+  function matchedKws() {
+    if (!(st.modal && st.modal.isNew)) return [];
     var name = ($("nameInput") ? $("nameInput").value : "").toLowerCase();
-    var items = [];
-    if (draftNew) {
-      st.keywords.forEach(function (k) {
-        if (k.word && name.indexOf(k.word.toLowerCase()) >= 0) {
-          (k.params || []).forEach(function (p) { items.push({ word: k.word, p: p }); });
+    return st.keywords.filter(function (k) { return k.word && name.indexOf(k.word.toLowerCase()) >= 0; });
+  }
+  function procName(k) { return k.process || (k.word.charAt(0).toUpperCase() + k.word.slice(1)); }
+  function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
+  function renderParamArea() {
+    var area = $("procArea");
+    if (!area) return;
+    var kws = matchedKws();
+    if (!kws.length) { area.innerHTML = ""; return; }
+    if (!Array.isArray(st.modal.params)) st.modal.params = [];
+    var words = kws.map(function (k) { return k.word; });
+    st.modal.params = st.modal.params.filter(function (r) { return words.indexOf(r.word) >= 0; });
+    kws.forEach(function (k) {
+      (k.params || []).forEach(function (p) {
+        var vals = paramValues(p);
+        if (vals.length && findParam(k.word, p.label) < 0) setParam(k.word, p, vals[0]);
+      });
+    });
+    area.innerHTML = kws.map(function (k) {
+      var parts = (k.params || []).map(function (p) {
+        var i = findParam(k.word, p.label);
+        var rec = i >= 0 ? st.modal.params[i] : null;
+        return rec ? rec.value + (p.unit ? " " + p.unit : "") : null;
+      }).filter(Boolean);
+      return '<div class="kwfield"><label>' + esc(cap(k.word)) + '</label>' +
+        '<button class="proc-btn" data-act="proc-open" data-id="' + esc(k.word) + '">' +
+        esc(parts.length ? parts.join(" · ") : "Werte wählen") + " ›</button></div>";
+    }).join("");
+  }
+  function setTmp(word, p, value) {
+    var i = -1;
+    st.procTmp.forEach(function (r, k) { if (r.word === word && r.label === p.label) i = k; });
+    var rec = { word: word, label: p.label, unit: p.unit || "", value: value };
+    if (i >= 0) st.procTmp[i] = rec; else st.procTmp.push(rec);
+  }
+  function openProcSheet(only) {
+    var kws = matchedKws().filter(function (k) { return !only || k.word === only; });
+    if (!kws.length) return;
+    st.procTmp = JSON.parse(JSON.stringify(Array.isArray(st.modal.params) ? st.modal.params : []));
+    var right = "", pend = [];
+    kws.forEach(function (k) {
+      right += '<div class="pick-head kp-full">' + esc(cap(k.word)) + "</div>";
+      (k.params || []).forEach(function (p) {
+        var lab = esc(p.label) + (p.unit ? " (" + esc(p.unit) + ")" : "");
+        if (paramKind(p) === "text") {
+          var rec = st.procTmp.filter(function (r) { return r.word === k.word && r.label === p.label; })[0];
+          right += '<div class="kp-box"><label>' + lab + '</label><input type="text" class="text-input pt-text" data-w="' +
+            esc(k.word) + '" data-l="' + esc(p.label) + '" data-u="' + esc(p.unit || "") + '" value="' +
+            esc(rec ? rec.value : "") + '" placeholder="Eingeben" autocomplete="off"></div>';
+        } else {
+          right += '<div class="kp-box"><label>' + lab + '</label><div class="qty-wheel-wrap"><div class="qty-wheel pw"></div><div class="qty-lens"></div></div></div>';
+          pend.push({ word: k.word, p: p });
         }
       });
-    }
-    if (!items.length) { area.innerHTML = ""; return; }
-    if (!Array.isArray(st.modal.params)) st.modal.params = [];
-    area.innerHTML = items.map(function (it) {
-      return '<div class="card param-card"><div class="wheel-label">' + esc(it.p.label) + (it.p.unit ? " (" + esc(it.p.unit) + ")" : "") + "</div>" +
-        '<div class="qty-wheel-wrap"><div class="qty-wheel pw"></div><div class="qty-lens"></div></div></div>';
-    }).join("");
-    var wheels = area.querySelectorAll(".pw");
-    items.forEach(function (it, i) {
+    });
+    var kp = $("kwPanel");
+    kp.innerHTML =
+      '<div class="kp-head"><button class="back" data-act="kp-cancel">' + ICO_L + ' Zurück</button><b>Parameter</b></div>' +
+      '<div class="kp-grid">' + right + "</div>" +
+      '<button class="kp-check" data-act="proc-confirm" aria-label="Parameter speichern">' +
+      '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></button>';
+    kp.classList.add("open");
+    var wheels = kp.querySelectorAll(".pw");
+    pend.forEach(function (it, i) {
+      var w = wheels[i];
       var vals = paramValues(it.p);
-      if (!vals.length || !wheels[i]) return;
-      var rec = st.modal.params[findParam(it.word, it.p.label)];
-      var idx = rec ? vals.indexOf(rec.value) : -1;
-      if (idx < 0) idx = 0;
-      setParam(it.word, it.p, vals[idx]);
-      buildValueWheel(wheels[i], vals, idx, function (v) { setParam(it.word, it.p, v); });
+      if (!w || !vals.length) return;
+      var rec = st.procTmp.filter(function (r) { return r.word === it.word && r.label === it.p.label; })[0];
+      var i0 = rec ? vals.indexOf(rec.value) : -1;
+      if (i0 < 0) i0 = 0;
+      setTmp(it.word, it.p, vals[i0]);
+      buildValueWheel(w, vals, i0, function (v) { setTmp(it.word, it.p, v); });
     });
   }
   function paramRows(e) {
@@ -2043,11 +2656,23 @@
       if (pr.group !== last) { rows += '<div class="pick-head">' + esc(pr.group) + "</div>"; last = pr.group; }
       rows += '<button class="sheet-btn" data-act="kw-proc" data-val="' + i + '">' + esc(pr.name) + "</button>";
     });
-    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verfahren wählen</div>' + rows +
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verfahren wählen</div>' +
+      '<button class="sheet-btn" data-act="proc-custom">+ Eigenes Verfahren anlegen</button>' + rows +
       '<button class="sheet-btn" data-act="kw-proc" data-val="-1">Ohne Verfahren</button>' +
       '<button class="sheet-btn" data-act="kw-back">Zurück</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
+  }
+  function openPvSheet() {
+    $("sheet").innerHTML =
+      '<div class="grab"></div><div class="sheet-title">Verfahren anlegen</div>' +
+      '<input type="text" id="pvIn" class="text-input full" placeholder="Name des Verfahrens" autocomplete="off">' +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="kw-back">Abbrechen</button>' +
+      '<button class="sheet-btn half ok" data-act="pv-ok">Bestätigen</button></div>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+    var inp = $("pvIn");
+    if (inp) inp.focus();
   }
   function kwEditor() {
     var d = st.kwDraft;
@@ -2121,7 +2746,8 @@
   // ---------- Start ----------
   renderMain();
   if (st.running) startTick();
-})();
+}
+loadDB().then(appStart);
 </script>
 </body>
 </html>
