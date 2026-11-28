@@ -199,6 +199,7 @@
   .img-row > img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
   .img-desc { flex: 1; min-width: 0; min-height: 64px; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 10px; color: var(--ink); resize: vertical; outline: none; }
   .img-desc:focus { border-color: var(--amber); }
+  body.dark .img-desc, body.dark .draft-host .img-desc { background: #ffffff !important; color: #000000 !important; }
   .img-rm { width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--soft); color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; flex-shrink: 0; }
   .m-foot { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-top: 1px solid var(--line); }
   .del { background: none; border: none; color: var(--red2); font-size: 14px; cursor: pointer; }
@@ -473,6 +474,218 @@
   .draft-host .img-col-r > .field[data-f="qty"] { margin: 0; }
   .draft-host .img-col-r > #procArea { margin-top: 10px; }
   .draft-host .img-col > label { margin: 0 0 3px; }
+  .detail-head { position: relative; }
+  .dots-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06); padding: 0; }
+  .title-in { border: none !important; border-radius: 0; background: transparent; box-shadow: none; padding: 0; margin: 0 0 6px; font-size: 26px; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; width: auto; max-width: 100%; }
+  .title-in:focus { border: none !important; outline: none; }
+  .total-big { font-size: 20px; margin: 0; color: var(--muted); }
+  .dh-text { flex: 1 1 auto; min-width: 0; }
+  .dh-text .title-in { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; }
+  .dots-inline { position: static; transform: none; flex: 0 0 42px; margin-left: auto; }
+  /* ---- Kopfzeilen: Symbol und Text bleiben in ihrer Spalte, nichts schiebt den Inhalt zur Seite ---- */
+  .detail-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .detail-head > .proj-icon { flex: 0 0 auto; }
+  .detail-head .dh-text, .detail-head > div:not(.proj-icon):not(.dots-btn) { min-width: 0; flex: 1 1 auto; }
+  .detail-head .dh-text h1 { overflow-wrap: anywhere; }
+  /* ---- Untere Leiste (Uhr und Start) direkt am unteren Bildschirmrand ---- */
+  .bottombar { bottom: 0 !important; align-items: flex-end; padding: 0 12px 20px !important; }
+  .drawer-item:last-of-type { }
+  #kwPanel select.pt-text { appearance: auto; }
+  .field[data-f="name"] { position: relative; }
+  .kw-suggest { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 60; max-height: 240px; overflow-y: auto; }
+  .kw-suggest[hidden] { display: none; }
+  .kw-sug { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid var(--line); background: none; font-size: 16px; color: #000; cursor: pointer; }
+  .kw-sug:last-child { border-bottom: none; }
+  .kw-sug span { color: var(--muted); font-size: 13px; margin-left: 10px; }
+  .draft-host .m-body > .field[data-f="dims"] { width: calc(50% - 6px); min-width: 0; order: 0; margin: 0; }
+  .draft-host .m-body > .field[data-f="dims"] input { width: 100%; box-sizing: border-box; }
+  /* ---- Zeit mittig im Dauer-Feld, Feldgröße unverändert ---- */
+  .draft-host .row-top > .field:first-child input { text-align: center; text-align-last: center; }
+  .cust-projects { display: flex; flex-direction: column; gap: 8px; }
+  .cust-proj-item { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 16px; color: #000; cursor: pointer; text-align: left; }
+  .cust-proj-item .chev { color: var(--muted); }
+  .entry-actions { margin-top: 28px; }
+  .entry-edit-btn { display: block; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: #000; font-size: 16px; font-weight: 600; cursor: pointer; }
+  /* ---- Bearbeiten-Fenster im gleichen Aufbau wie die Zeiterfassungsseite, ohne Scrollen ---- */
+  .modal.draft-host { max-height: 92vh; overflow-y: auto; background: #FFFFFF; border: none; box-shadow: 0 25px 60px rgba(0,0,0,.3); border-radius: 16px; }
+  .modal.draft-host .m-body { padding: 14px 18px; }
+  .modal.draft-host .m-head { padding: 14px 18px 0; }
+  .modal.draft-host .m-foot { padding: 12px 18px; }
+  .modal.draft-host { max-width: 600px; height: 92vh; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
+  .modal.draft-host .m-head { flex: 0 0 auto; padding: 18px 20px; }
+  .modal.draft-host .m-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 26px 20px 16px; }
+  .modal.draft-host .m-foot { flex: 0 0 auto; padding: 12px 20px; }
+  /* ---- Baugruppenkopf: Titel so groß wie bei den Arbeitsschritten, Zeit kleiner ---- */
+  .detail-head .dh-text h1.gh { font-size: 26px; font-weight: 700; margin: 0; color: #000; }
+  .detail-head .dh-text p.sub.mono { font-family: inherit; font-size: 15px; color: #000; margin: 4px 0 0; }
+  .detail-head .dh-text .total-big { font-family: inherit; font-size: 15px; color: #000; margin: 4px 0 0; }
+  /* ---- Projektkopf wie Baugruppenkopf: großer schwarzer Titel, kleine schwarze Gesamt-Zeit ---- */
+  .detail-head .dh-text .title-in { font-size: 26px !important; font-weight: 700; color: #000; font-family: inherit; line-height: 1.2; }
+  .detail-head .dh-text .total-big { font-size: 15px !important; font-family: inherit; color: #000; margin: 4px 0 0; }
+  .ent-edit-pill { margin-left: auto; flex: 0 0 auto; align-self: flex-start; padding: 8px 16px; border: 1px solid var(--line); border-radius: 20px; background: #fff; color: #000; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .ent-tile figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.3; }
+  .ent-tile { aspect-ratio: auto; overflow: visible; background: none; }
+  .ent-tile img { height: auto; aspect-ratio: 1; border-radius: 12px; }
+  .ent-acts { margin-left: auto; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+  .ent-acts .ent-dots { position: static; transform: none; width: 36px; height: 36px; }
+  /* ---- Kopfzeile aller Dateiseiten: Titel und Zeit auf gleicher Höhe, neben dem Symbol ---- */
+  .detail-head { align-items: flex-start !important; }
+  .detail-head > .proj-icon, .detail-head > .ent-cover, .detail-head > img { flex: 0 0 auto; }
+  .detail-head .dh-text { flex: 1 1 auto; min-width: 0; padding-top: 6px; }
+  .detail-head .dh-text h1.gh, .detail-head .dh-text .title-in { height: 32px; line-height: 32px; margin: 0; padding: 0; }
+  .detail-head .dh-text p.sub.mono, .detail-head .dh-text .total-big { height: 20px; line-height: 20px; margin: 6px 0 0; }
+  .detail-head .dots-btn, .detail-head .ent-acts { margin-top: 4px; }
+  .detail-head .dots-btn { border-radius: 50% !important; aspect-ratio: 1 / 1; width: 36px !important; height: 36px !important; min-width: 36px; padding: 0; flex: 0 0 36px; }
+  .detail-head .ent-acts { align-self: flex-start; }
+  /* ---- Dunkelmodus: dunkelgraue Grundfarbe, helle Rahmen und Symbole, weiße Texte ---- */
+  body.dark { background: #262624 !important; color: #ffffff !important; --bg: #262624; --card: #30302e; --ink: #ffffff; --muted: #b5b5b2; --line: #6b6b68; --soft: #3a3a38; }
+  body.dark .app, body.dark .card, body.dark .sheet, body.dark .modal, body.dark .m-head, body.dark .m-body, body.dark .m-foot,
+  body.dark .drawer, body.dark .topbar, body.dark .bottombar, body.dark .ctrlbar, body.dark .sr, body.dark .file-row,
+  body.dark .kv-card, body.dark .pref-card, body.dark .text-input, body.dark input, body.dark select, body.dark textarea,
+  body.dark .sheet-btn:not(.ok):not(.danger), body.dark .back, body.dark .add-row, body.dark .proc-btn,
+  body.dark .seg, body.dark .seg-btn, body.dark .kw-suggest, body.dark .kw-sug, body.dark .cust-proj-item,
+  body.dark .entry-edit-btn, body.dark .ent-edit-pill, body.dark .dots-btn, body.dark .s-btn, body.dark .sbox,
+  body.dark .switch:not(.on), body.dark .nav-pop, body.dark .nav-opt, body.dark .empty,
+  body.dark .lang-cur, body.dark .lang-opt, body.dark .lang-dd, body.dark .ent-photo, body.dark .ent-photo figcaption, body.dark .calc-item {
+    background-color: #30302e !important; color: #ffffff !important; border-color: #6b6b68 !important;
+  }
+  body.dark .seg-btn.on { background-color: #4a4a47 !important; }
+  body.dark .switch.on, body.dark .sheet-btn.ok { background-color: #5a9a68 !important; color: #ffffff !important; }
+  body.dark .sheet-btn.danger, body.dark .del, body.dark .ctl.del { color: #ff8a7a !important; }
+  body.dark [data-act="dd-cancel"], body.dark [data-act="rn-cancel"], body.dark [data-act="sheet-close"],
+  body.dark [data-act="kw-back"], body.dark .cancel { color: inherit !important; }
+  body.dark .sub, body.dark .proj-sub, body.dark .sr-sub, body.dark .file-sub, body.dark .kw-meta,
+  body.dark .total-big, body.dark .confirm-text, body.dark .field label, body.dark .kw-l, body.dark .sec h2,
+  body.dark .lang-caret, body.dark .empty { color: #b5b5b2 !important; }
+  body.dark .sheet-title, body.dark .grab { color: #ffffff !important; }
+  body.dark .switch:not(.on) { background-color: #4a4a47 !important; }
+  body.dark .back svg, body.dark .chev svg, body.dark .dots-btn svg, body.dark .proj-icon svg, body.dark .file-ico svg,
+  body.dark .m-close, body.dark .lang-caret { color: #cfcfcc !important; stroke: #cfcfcc; }
+  body.dark .sheet, body.dark .modal { box-shadow: none; }
+  .calc-sub { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .calc-item { display: block; width: 100%; text-align: left; cursor: pointer; }
+  .calc-page { display: flex; flex-direction: column; gap: 16px; }
+  .calc-panel-new { order: -1; }
+  .calc-text { margin-bottom: 10px; resize: vertical; }
+  .calc-text-field { margin-bottom: 18px; }
+  .calc-est { margin-top: 10px; padding: 6px 16px; }
+  .calc-est .kv { padding: 8px 0; }
+  .calc-est-note { color: var(--muted); font-size: 12px; }
+  .cf-warn { padding: 14px 16px; margin-bottom: 14px; border-radius: 14px; border: 1px solid; font-size: 14px; }
+  .cf-low { background: #fff4d6; border-color: #e8c76a; color: #1C1F24; }
+  .cf-full { background: #fde2e0; border-color: #e5a09a; color: #1C1F24; }
+  .sync-card { padding: 18px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .sync-card .kw-l { margin: 6px 0 0; }
+  .sync-card .text-input { margin: 0; }
+  .sync-card .sheet-row { gap: 10px; margin: 10px 0 0; }
+  .sync-card .sheet-btn { margin: 0; padding: 14px 10px; }
+  .sync-card .sheet-btn.ok { margin-top: 2px; }
+  .sync-card #syncStatus { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
+  .pw-field { position: relative; }
+  .pw-field .text-input { padding-right: 48px; }
+  .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: none; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; }
+  .pw-eye.on { color: var(--ink); background: var(--soft); }
+  .cf-link { display: block; text-align: center; text-decoration: none; color: var(--ink); margin-bottom: 8px; }
+  .calc-search-wrap { position: relative; margin-bottom: 12px; }
+  .calc-search-wrap .calc-search { margin-bottom: 0; }
+  .calc-suggest { top: calc(100% + 4px); }
+  .calc-dd-none { color: var(--muted); cursor: default; }
+  .calc-new-btn { padding: 18px; font-size: 16px; }
+  .calc-panel { padding: 16px; }
+  .calc-panel-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+  .calc-panel-sub { margin: -2px 0 12px; font-size: 13px; }
+  .calc-panel-new .add-row { margin: 0; }
+  .calc-search { margin-bottom: 12px; }
+  .calc-panel-list .calc-list { display: flex; flex-direction: column; gap: 8px; }
+  .calc-field { position: relative; display: flex; flex-direction: column; gap: 6px; }
+  .calc-field .kw-suggest { top: 100%; }
+  .ent-grid .ent-tile { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
+  .ent-grid .ent-tile img { border-radius: 0 !important; }
+  /* ---- Schnellauswahl unten links bleibt im Dunkelmodus blau ---- */
+  body.dark .nav-round { background-color: #ffffff !important; border-color: #e0e0e0 !important; color: #007AFF !important; }
+  body.dark .nav-round, body.dark .nav-round * { color: #007AFF !important; stroke: #007AFF !important; }
+  .cust-del-bar { display: block; width: 100%; margin-top: 14px; padding: 16px; border: none; border-radius: 14px; background: #c8372d; color: #ffffff; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .cost-preset { gap: 12px; }
+  .cost-in-wrap { display: flex; align-items: center; gap: 8px; width: 55%; }
+  .cost-in-wrap .cost-in { flex: 1 1 auto; min-width: 0; }
+  .cost-in-wrap small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .calc-line { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
+  .calc-line .cl-row { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; align-items: center; }
+  .calc-line .cl-row .cl-sum { grid-column: 1 / 3; font-size: 14px; color: var(--muted); }
+  .calc-line .cl-row .cl-del { grid-column: 3; justify-self: end; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 18px; cursor: pointer; }
+  .calc-total { margin-top: 14px; padding: 6px 16px; }
+  .calc-total .kv { display: flex; justify-content: space-between; padding: 10px 0; }
+  .calc-actions { margin-top: 18px; }
+  .calc-assign { display: flex; gap: 10px; margin-top: 14px; align-items: flex-start; }
+  .calc-assign-col { flex: 1; min-width: 0; position: relative; }
+  .calc-assign .sheet-btn { margin-bottom: 0; font-size: 15px; padding: 14px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .calc-dd { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 260px; overflow-y: auto; }
+  .calc-dd-item { display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 15px; cursor: pointer; }
+  .calc-dd-item:last-child { border-bottom: none; }
+  .calc-dd-new { color: #007AFF; font-weight: 600; }
+  .calc-actions .ok { background: #5a9a68; color: #fff; }
+  .dtop { display: none; }
+  .dtop-gear { display: none; }
+  /* ---- Desktop: ab 900 px Breite. Handy-Ansicht bleibt unverändert. ---- */
+  @media (min-width: 900px) {
+    .app { max-width: 1120px; padding: 0 40px 120px; }
+    .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .list > * { min-width: 0; }
+    .draft-host .m-body > .field[data-f="images"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .sheet { left: 50%; right: auto; top: 50%; bottom: auto; width: min(460px, calc(100vw - 48px)); max-height: 80vh; overflow-y: auto; border-radius: 18px; padding: 22px 24px 24px; transform: translate(-50%, -50%) scale(.96); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+    .sheet.open { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+    .sheet .grab { display: none; }
+    .sheet-title { font-size: 18px; color: var(--ink); margin-bottom: 18px; }
+    .sheet-btn { padding: 15px; font-size: 16px; }
+    .modal { max-width: 720px; }
+    .modal.draft-host { max-width: 760px; height: 88vh; }
+    .bottombar { left: 50%; right: auto; transform: translateX(-50%); width: min(1120px, calc(100vw - 48px)); padding: 0 8px 20px !important; justify-content: flex-end; gap: 16px; }
+    .bottombar .nav-round { width: 58px; height: 58px; }
+    .detail-head { gap: 20px; }
+    .detail-head .dh-text h1.gh, .detail-head .dh-text .title-in { font-size: 30px !important; }
+    .draft-host .m-body > .row-top { gap: 14px; }
+    .m-body { padding: 24px 28px; }
+    .pref-card { max-width: 720px; }
+    h1 { font-size: 40px; }
+
+    /* Desktop: keine Drei-Balken-Menüs, Bereiche als Top-Leiste oben */
+    .icon-btn[data-act="menu"], .drawer, #drawerOverlay, .navwrap { display: none !important; }
+    .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; max-width: none; padding: 12px max(40px, calc(50vw - 520px)); background: var(--card); border-bottom: 1px solid var(--line); gap: 18px; }
+    .topbar-brand { display: none; }
+    .dtop { display: flex; flex: 1; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .dtop-btn { border: none; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+    .dtop-btn:hover { background: var(--soft); }
+    .dtop-btn.on { background: var(--ink); color: var(--card); }
+    .dtop-gear { order: -1; display: flex; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--soft); color: var(--ink); align-items: center; justify-content: center; cursor: pointer; }
+    .sbox { position: relative; left: auto; top: auto; transform: none; margin-left: auto; flex-shrink: 0; }
+    .sbox.open { width: 300px; }
+    .app { padding-top: 84px; }
+    .calc-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 24px; align-items: start; }
+    .calc-panel-new { padding: 28px; order: 0; }
+    .calc-panel-new .calc-new-btn { padding: 22px; font-size: 17px; }
+    .calc-panel { padding: 22px; }
+    .calc-panel-title { font-size: 17px; margin-bottom: 14px; }
+    .calc-panel-new { position: sticky; top: 96px; }
+
+    /* Bildbeschreibung weiß wie auf dem Handy */
+    .img-desc { background: #ffffff; color: #1C1F24; }
+    .ent-photo figcaption { background: #ffffff; }
+
+    /* Fenster Keyword erstellen breiter */
+    .sheet.kw-wide { width: min(780px, calc(100vw - 48px)); }
+
+    /* Parameter-Eingabe per Klick auf die Mitte */
+    .pw-input { position: absolute; top: 0; left: calc(50% - 28px); width: 56px; height: 100%; box-sizing: border-box; text-align: center; font-size: 16px; font-weight: 600; border: 1.5px solid #000; border-radius: 10px; background: #fff; color: #000; z-index: 3; outline: none; }
+
+    /* Einstellungen > Allgemein: Sprache und Farbdarstellung in eigenen Boxen */
+    .pref-card.gen-card { padding: 0; margin-bottom: 0; background: transparent; border: none; box-shadow: none; display: flex; flex-direction: column; gap: 14px; }
+    .pref-card.gen-card .pref-row { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+    .pref-card.gen-card .pref-row.pref-stack { flex-direction: column; align-items: stretch; gap: 12px; }
+    .lang-cur { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border: none; border-radius: 12px; background: var(--soft); color: var(--ink); font-size: 16px; cursor: pointer; text-align: left; }
+    .lang-dd { display: flex; flex-direction: column; gap: 6px; }
+    .lang-opt { width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; cursor: pointer; }
+    .lang-opt.on { background: var(--ink); color: var(--card); }
+  }
 </style>
 </head>
 <body>
@@ -482,6 +695,15 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
     </button>
     <div class="topbar-brand">Zeitprotokoll</div>
+    <nav class="dtop" id="dtop">
+      <button class="dtop-btn" data-act="nav" data-view="timer">Zeiterfassung</button>
+      <button class="dtop-btn" data-act="nav" data-view="projects">Projekte</button>
+      <button class="dtop-btn" data-act="nav" data-view="params">Parameter</button>
+      <button class="dtop-btn" data-act="nav" data-view="customers">Kunden</button>
+      <button class="dtop-btn" data-act="nav" data-view="calendar">Kalkulation</button>
+      <button class="dtop-btn" data-act="nav" data-view="restore">Restaurierung</button>
+    </nav>
+    <button class="dtop-gear" data-act="settings-open" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <div class="sbox" id="sbox">
       <input type="search" id="gSearch" placeholder="Suchen …" autocomplete="off" enterkeyhint="search" />
       <button class="s-btn" id="searchToggle" data-act="search-toggle" aria-label="Suchen">
@@ -509,7 +731,8 @@
   <button class="drawer-item" data-act="nav" data-view="projects">Projekte</button>
   <button class="drawer-item" data-act="nav" data-view="params">Parameter</button>
   <button class="drawer-item" data-act="nav" data-view="customers">Kunden</button>
-  <button class="drawer-item" data-act="new-project">+ Neues Projekt</button>
+  <button class="drawer-item" data-act="nav" data-view="calendar">Kalkulation</button>
+  <button class="drawer-item" data-act="nav" data-view="restore">Restaurierung</button>
   <div class="drawer-foot">Daten bleiben lokal auf diesem Gerät</div>
   <button class="gear-btn" data-act="settings-open" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </aside>
@@ -519,7 +742,7 @@
 <div class="sheet" id="sheet"></div>
 
 <div class="modal-overlay" id="modalOverlay">
-  <div class="modal" role="dialog" aria-modal="true">
+  <div class="modal draft-host" role="dialog" aria-modal="true">
     <div class="m-head">
       <h3 id="modalTitle">Zeit erfassen</h3>
       <button class="m-close" data-act="modal-close" aria-label="Schließen">&times;</button>
@@ -527,13 +750,14 @@
     <div class="m-body">
       <div class="row-top">
       <div class="field"><label for="durationInput">Dauer</label><input type="time" step="1" id="durationInput" /></div>
-      <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><input type="text" id="nameInput" placeholder="Titel eingeben" autocomplete="off" /></div>
+      <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><input type="text" id="nameInput" placeholder="Titel eingeben" autocomplete="off" /><div id="kwSuggest" class="kw-suggest" hidden></div></div>
       </div>
       <div id="paramArea"></div>
       <div class="row-pg">
       <div class="field" data-f="project"><label>Projekt</label><div id="projectFieldArea"></div></div>
       <div class="field" data-f="group"><label>Baugruppe</label><div id="groupFieldArea"></div></div>
       </div>
+      <div class="field" data-f="dims"><label for="dimsInput">Bauteilabmessung (H × B × L)</label><input type="text" id="dimsInput" placeholder="z. B. 500 × 300 × 1200" autocomplete="off" /></div>
       <div class="field" data-f="images">
         <div class="img-col img-col-l">
           <label>Bilder</label>
@@ -613,6 +837,16 @@ function appStart() {
     MEM[k] = copy;
     if (DBH) idbWrite(k, copy);
     else { try { localStorage.setItem(k, JSON.stringify(copy)); } catch (e) { console.error(e); } }
+    stampKey(k);
+  }
+  // Zeitstempel je Datenschlüssel: entscheidet beim Synchronisieren, welcher Stand neuer ist
+  function stampKey(k) {
+    if (/^zeit_(mt|running)$/.test(k) || k.indexOf("zeit_mt") === 0) return;
+    var mt = Object.assign({}, MEM.zeit_mt || {});
+    mt[k] = Date.now();
+    MEM.zeit_mt = mt;
+    if (DBH) idbWrite("zeit_mt", mt);
+    else { try { localStorage.setItem("zeit_mt", JSON.stringify(mt)); } catch (e) {} }
   }
   function del(k) {
     delete MEM[k];
@@ -620,6 +854,59 @@ function appStart() {
     else { try { localStorage.removeItem(k); } catch (e) {} }
   }
   var K_ENT = "zeit_entries", K_PRJ = "zeit_projects", K_GRP = "zeit_groups", K_RUN = "zeit_running", K_IMG = "zeit_images_", K_SORT = "zeit_sort";
+  // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
+  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_prefs", "zeit_sort"];
+  function syncConf() {
+    try { var c = JSON.parse(localStorage.getItem("zeitsync_conf")); return c && c.url && c.token ? c : null; } catch (e) { return null; }
+  }
+  function syncKeyList() {
+    var ks = SYNC_KEYS.slice();
+    (load(K_ENT, []) || []).forEach(function (e) { ks.push(K_IMG + e.id); });
+    return ks;
+  }
+  function syncUrl(conf, key) { return conf.url.replace(/\/+$/, "") + "/" + encodeURIComponent(key); }
+  function syncGet(conf, key) {
+    return fetch(syncUrl(conf, key), { headers: { Authorization: "Bearer " + conf.token } }).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function syncPut(conf, key, obj) {
+    return fetch(syncUrl(conf, key), {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + conf.token, "Content-Type": "application/json" },
+      body: JSON.stringify(obj)
+    }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); });
+  }
+  window.__zeitSync = function () { return syncNow(); };
+  window.__zeitSyncReady = function () { return !!syncConf(); };
+  // Neuerer Stand gewinnt je Schlüssel: holen, wenn die Cloud neuer ist, sonst hochladen
+  function syncNow() {
+    var conf = syncConf();
+    if (!conf) return Promise.resolve({ pulled: false, pushed: 0, skipped: true });
+    var mt = Object.assign({}, MEM.zeit_mt || {}), pulled = false, pushed = 0;
+    return syncKeyList().reduce(function (chain, key) {
+      return chain.then(function () {
+        return syncGet(conf, key).then(function (rem) {
+          var localT = mt[key] || 0, remT = rem && rem.t ? rem.t : 0;
+          if (remT > localT) {
+            if (rem.v === null || rem.v === undefined) { delete MEM[key]; idbWrite(key, undefined); }
+            else { MEM[key] = rem.v; idbWrite(key, rem.v); }
+            mt[key] = remT;
+            pulled = true;
+          } else if (Object.prototype.hasOwnProperty.call(MEM, key) && localT > remT) {
+            return syncPut(conf, key, { t: localT, v: MEM[key] }).then(function () { pushed++; });
+          }
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      MEM.zeit_mt = mt;
+      if (DBH) idbWrite("zeit_mt", mt);
+      else { try { localStorage.setItem("zeit_mt", JSON.stringify(mt)); } catch (e) {} }
+      return { pulled: pulled, pushed: pushed, skipped: false };
+    });
+  }
 
   var PAL = [
     { bg: "#FBF1DE", dot: "#C98A1E" }, { bg: "#E2F3F0", dot: "#2F9A8E" }, { bg: "#FBE7EC", dot: "#D0506E" },
@@ -644,7 +931,7 @@ function appStart() {
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
   function pref(k) { return prefs[k] !== false; }
   var PREF_ROWS = {
-    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"]],
+    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"]],
     files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"]]
   };
 
@@ -661,7 +948,7 @@ function appStart() {
   var NAV = [
     { view: "customers", label: "Kunden", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>' },
     { view: "projects", label: "Dateien", icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="3" width="10" height="2.4" rx="1.2" opacity=".45"/><rect x="5" y="6" width="14" height="2.4" rx="1.2" opacity=".7"/><rect x="3" y="9.5" width="18" height="11.5" rx="2.5"/></svg>' },
-    { view: "calendar", label: "Calc", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="4.8" width="9" height="4" rx="1" fill="#FFFFFF"/><circle cx="8.6" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="18.2" r="1.1" fill="#FFFFFF"/></svg>' },
+    { view: "calendar", label: "Kalk.", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="4.8" width="9" height="4" rx="1" fill="#FFFFFF"/><circle cx="8.6" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="18.2" r="1.1" fill="#FFFFFF"/></svg>' },
     { view: "timer", label: "Track", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><line x1="12" y1="13" x2="12" y2="9"/><line x1="10" y1="3" x2="14" y2="3"/><line x1="12" y1="5" x2="12" y2="3"/></svg>' }
   ];
 
@@ -935,7 +1222,9 @@ function appStart() {
     var empty = (!folders && !st.showNewGroup) ? '<div class="empty">Noch keine Baugruppen. Lege oben eine Baugruppe an.</div>' : "";
     return '<button class="back" data-act="back">' + ICO_L + " Projekte</button>" +
       '<div class="detail-head">' + iconBox("p", name, c.bg, c.dot, 30, true) +
-      "<div>" + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="sub mono">Gesamt '  + hms(p.total) + " · " + countLabel(p.count, "Arbeitsschritt", "Arbeitsschritte") + "</p></div></div>" +
+      '<div class="dh-text">' + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="total-big mono">Gesamt Zeit ' + hms(p.total) + "</p></div>" +
+      '<button class="dots-btn dots-inline" data-act="p-menu" data-id="' + esc(name) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
+      "</div>" +
       '<div class="sec"><h2>Baugruppen</h2><span>' + (groups.length + (noneEntries.length ? 1 : 0)) + "</span></div>" +
       addRow + (folders ? '<div class="list">' + folders + "</div>" : "") + empty;
   }
@@ -971,10 +1260,8 @@ function appStart() {
     var icon = g ? iconBox("g", g.id, c.bg, c.dot, 30, true)
       : '<div class="proj-icon big" style="background:' + c.bg + '">' + folderIco(c.dot, 30) + "</div>";
     var head = '<button class="back" data-act="back">' + ICO_L + " " + esc(project) + "</button>" +
-      '<div class="detail-head">' + icon +
-      "<div><h1" + (g ? ' class="gh"' : "") + ">" + esc(title) + '</h1><p class="sub mono">Gesamt ' + hms(sum.total) + " · " +
-      countLabel(sum.count, "Arbeitsschritt", "Arbeitsschritte") + "</p></div></div>";
-    var hint = g ? '<p class="hint">Überschrift lange drücken für Einstellungen</p>' : "";
+      '<div class="detail-head">' + icon +       "<div class=\"dh-text\"><h1" + (g ? ' class="gh"' : "") + ">" + esc(title) + '</h1><p class="sub mono">Gesamt Zeit ' + hms(sum.total) + "</p></div>" + (g ? '<button class="dots-btn dots-inline" data-act="grp-menu" data-id="' + esc(g.id) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' : "") + "</div>";
+    var hint = "";
     var body = (g && g.view === "photos") ? photosHtml(entries)
       : '<div class="sec"><h2>Arbeitsschritte</h2><span>' + entries.length + "</span></div>" + fileList(entries.slice().sort(byNewest));
     return head + hint + body;
@@ -987,8 +1274,9 @@ function appStart() {
     else if (st.entryId && st.view === st.entryView) html = entryHtml(st.entryId);
     else if (st.view === "params") html = paramsHtml();
     else if (st.view === "customers") html = st.custEdit !== null ? custFormHtml() : customersHtml();
+    else if (st.view === "restore") html = restoreHtml();
     else if (st.view === "settings") html = settingsHtml();
-    else if (st.view === "calendar") html = "";
+    else if (st.view === "calendar") html = calcHtml();
     else if (st.view === "timer") html = timerHtml();
     else if (st.detail && st.group) html = groupDetailHtml(st.group);
     else if (st.detail) html = projectDetailHtml(st.detail);
@@ -1017,6 +1305,7 @@ function appStart() {
     $("bottombar").innerHTML = '<div class="navwrap">' + pop +
       '<button class="nav-round" data-act="nav-toggle" aria-label="Auswahl">' + cur.icon + "</button></div>" +
       '<div class="pill actions" id="actions"></div>';
+    document.querySelectorAll(".dtop-btn").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === st.view); });
     renderCtrl();
     syncTopbar();
     if (st.showNew) { var i = $("npIn"); if (i) i.focus(); }
@@ -1104,7 +1393,7 @@ function appStart() {
   function iconBox(kind, id, bg, dot, size, big) {
     var cv = coverGet(kind, id);
     var cls = "proj-icon" + (big ? " big" : "") + (cv ? " has-img" : "");
-    if (cv) return '<div class="' + cls + '" style="background:' + bg + '"><img src="' + cv + '" alt="" ' + (big ? 'data-act="view-img"' : "") + "></div>";
+    if (cv) return '<div class="' + cls + '" style="background:' + bg + '"><img src="' + cv + '" alt="" ' + 'data-act="view-img"' + "></div>";
     return '<div class="' + cls + '" style="background:' + bg + '">' + folderIco(dot, size) + "</div>";
   }
   function setCover(list) {
@@ -1124,11 +1413,11 @@ function appStart() {
   function openDraftDelConfirm() {
     $("sheet").innerHTML =
       '<div class="grab"></div>' +
-      '<div class="sheet-title">Wirklich löschen?</div>' +
-      '<p class="confirm-text">Die gestoppte Zeit und die Angaben werden verworfen.</p>' +
+      '<div class="sheet-title" style="color:#000">Eintrag löschen?</div>' +
+      '<p class="confirm-text">Der Eintrag wird dauerhaft gelöscht und lässt sich nicht wiederherstellen.</p>' +
       '<div class="sheet-row">' +
-        '<button class="sheet-btn half" data-act="dd-cancel">Abbruch</button>' +
-        '<button class="sheet-btn half danger" data-act="dd-ok">Bestätigen</button>' +
+        '<button class="sheet-btn half" data-act="dd-cancel">Abbrechen</button>' +
+        '<button class="sheet-btn half danger" data-act="dd-ok">Dauerhaft löschen</button>' +
       "</div>";
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -1224,14 +1513,18 @@ function appStart() {
     save(K_PMETA, PMETA);
   }
 
-  function openDelConfirm(name) {
-    var id = esc(name);
+  function askDelete(title, text, act, id) {
     $("sheet").innerHTML =
       '<div class="grab"></div>' +
-      '<div class="sheet-title">Projekt wirklich löschen?</div>' +
-      '<p class="confirm-text">„' + id + '“ wird mit allen Baugruppen und Arbeitsschritten gelöscht. Das kann nicht rückgängig gemacht werden.</p>' +
-      '<button class="sheet-btn danger" data-act="p-del-ok" data-id="' + id + '">Bestätigen</button>' +
-      '<button class="sheet-btn" data-act="p-del-back" data-id="' + id + '">Zurück</button>';
+      '<div class="sheet-title">' + title + "</div>" +
+      '<p class="confirm-text">' + text + "</p>" +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+      '<button class="sheet-btn half danger" data-act="' + act + '" data-id="' + esc(id) + '">Löschen</button></div>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
+  function openDelConfirm(name) {
+    askDelete("Wirklich löschen?", "„" + esc(name) + "“ wird mit allen Baugruppen und Arbeitsschritten gelöscht. Das kann nicht rückgängig gemacht werden.", "p-del-ok", name);
   }
   function renameProject(oldName, v) {
     if (!v || v === oldName) return;
@@ -1282,6 +1575,7 @@ function appStart() {
     $("sheet").classList.add("open");
   }
   function closeSheet() {
+    $("sheet").classList.remove("kw-wide");
     $("sheetOverlay").classList.remove("open");
     $("sheet").classList.remove("open");
     st.sheetGroup = null;
@@ -1372,6 +1666,7 @@ function appStart() {
     st.modalNew = false;
     $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Eintrag bearbeiten";
     $("nameInput").value = e.name || "";
+    if ($("dimsInput")) $("dimsInput").value = e.dims || "";
     $("qtyInput").value = e.qty || 1;
     var dur = $("durationInput");
     dur.type = e.isNew ? "text" : "time";
@@ -1379,7 +1674,7 @@ function appStart() {
     dur.value = hms(e.isNew ? (e.dur || 0) : (new Date(e.end) - new Date(e.start)) / 1000);
     $("deleteArea").innerHTML = e.isNew
       ? '<button class="del" data-act="draft-delete">Löschen</button>'
-      : '<button class="del" data-act="delete" data-id="' + esc(e.id) + '">Löschen</button>';
+      : '<button class="del" data-act="draft-delete">Löschen</button>';
     M_FOOT.querySelector(".cancel").style.display = e.isNew ? "none" : "";
     $("saveBtn").disabled = false;
     $("saveBtn").textContent = e.isNew ? "Speichern" : "Fertig";
@@ -1483,7 +1778,7 @@ function appStart() {
       var meta = {
         id: m.id, name: name, project: project, start: m.start, end: m.end,
         duration: (m.dur != null) ? m.dur : (new Date(m.end) - new Date(m.start)) / 1000,
-        qty: qty, groupId: groupId, params: Array.isArray(m.params) ? m.params : [],
+        qty: qty, dims: ($("dimsInput") ? $("dimsInput").value.trim() : ""), groupId: groupId, params: Array.isArray(m.params) ? m.params : [],
         imageCount: imgs.length,
         photos: ths.map(function (t, i) { return { t: t, d: imgs[i].d }; })
       };
@@ -1521,6 +1816,7 @@ function appStart() {
     "drawer-close": function () { setDrawer(false); },
     "nav": function (t) {
       st.view = t.getAttribute("data-view");
+      st.calcId = null;
       st.navOpen = false;
       st.detail = null; st.group = null; st.showNew = false; st.showNewGroup = false;
       setDrawer(false); renderMain();
@@ -1559,6 +1855,16 @@ function appStart() {
     "dd-cancel": function () { closeSheet(); },
     "dd-ok": function () {
       closeSheet();
+      var mm = st.modal;
+      $("modalOverlay").classList.remove("open");
+      if (mm && mm.isNew === false && mm.id) {
+        st.entries = st.entries.filter(function (e) { return e.id !== mm.id; });
+        save(K_ENT, st.entries);
+        st.view = "projects";
+        st.detail = mm.project || null;
+        st.group = (mm.groupId && st.groups.some(function (g) { return g.id === mm.groupId; })) ? mm.groupId : null;
+      }
+      st.entryId = null;
       st.draft = null;
       st.modal = null;
       st.imgs = [];
@@ -1570,6 +1876,138 @@ function appStart() {
       setDrawer(false); renderMain();
     },
     "settings-pick": function (t, id) { st.settingsPanel = id; renderMain(); },
+    "lang-open": function () { st.langOpen = !st.langOpen; renderMain(); },
+    "calc-new": function () {
+      var calcs = load("zeit_calcs", []);
+      var nc = { id: genId(), name: "Kalkulation " + (calcs.length + 1), customerId: null };
+      calcs.push(nc);
+      save("zeit_calcs", calcs);
+      st.calcId = nc.id;
+      renderMain();
+    },
+    "calc-open": function (t, id) { st.calcId = id; renderMain(); },
+    "calc-line-add": function () {
+      var calcs = load("zeit_calcs", []).map(function (x) {
+        return x.id === st.calcId ? Object.assign({}, x, { lines: (x.lines || []).concat([{ name: "", qty: "", unit: "", price: "" }]) }) : x;
+      });
+      save("zeit_calcs", calcs);
+      renderMain();
+    },
+    "calc-line-del": function (t) {
+      askDelete("Wirklich löschen?", "Die Position wird gelöscht.", "calc-line-del-ok", t.getAttribute("data-i"));
+    },
+    "calc-line-del-ok": function (t, id) {
+      closeSheet();
+      var idx = parseInt(id, 10);
+      var calcs = load("zeit_calcs", []).map(function (x) {
+        return x.id === st.calcId ? Object.assign({}, x, { lines: (x.lines || []).filter(function (_, k) { return k !== idx; }) }) : x;
+      });
+      save("zeit_calcs", calcs);
+      renderMain();
+    },
+    "calc-save": function () { st.calcId = null; renderMain(); },
+    "calc-del": function (t, id) {
+      askDelete("Wirklich löschen?", "Die Kalkulation wird gelöscht.", "calc-del-ok", id);
+    },
+    "calc-del-ok": function (t, id) {
+      closeSheet();
+      save("zeit_calcs", load("zeit_calcs", []).filter(function (x) { return x.id !== id; }));
+      st.calcId = null;
+      renderMain();
+    },
+    "calc-dd": function (t) { var k = t.getAttribute("data-val"); st.calcDD = st.calcDD === k ? null : k; renderMain(); },
+    "calc-cust": function (t, id) {
+      var calcs = load("zeit_calcs", []);
+      calcs = calcs.map(function (x) { return x.id === st.calcId ? Object.assign({}, x, { customerId: id }) : x; });
+      save("zeit_calcs", calcs);
+      st.calcDD = null;
+      renderMain();
+    },
+    "calc-cust-new": function () {
+      // Neuer Kunde aus der Kalkulation: nach dem Speichern wird er dieser Kalkulation zugeordnet
+      st.custReturnCalc = st.calcId; st.calcDD = null;
+      st.view = "customers"; st.custEdit = "new"; st.custPrefill = null; st.detail = null; st.group = null;
+      renderMain();
+    },
+    "calc-proj": function (t, id) {
+      var calcs = load("zeit_calcs", []).map(function (x) { return x.id === st.calcId ? Object.assign({}, x, { project: id }) : x; });
+      save("zeit_calcs", calcs);
+      st.calcDD = null;
+      renderMain();
+    },
+    "calc-proj-new": function () { st.calcNewProj = true; openNewProjSheet(); },
+    "sync-save": function () {
+      var u = ($("syncUrl") ? $("syncUrl").value : "").trim(), k = ($("syncToken") ? $("syncToken").value : "").trim();
+      try {
+        if (u && k) localStorage.setItem("zeitsync_conf", JSON.stringify({ url: u, token: k }));
+        else localStorage.removeItem("zeitsync_conf");
+      } catch (e) {}
+      renderMain();
+    },
+    "sync-eye": function (t) {
+      var inp = $("syncToken");
+      if (!inp) return;
+      var show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      t.setAttribute("aria-pressed", show ? "true" : "false");
+      t.setAttribute("aria-label", show ? "Schlüssel verbergen" : "Schlüssel anzeigen");
+      t.classList.toggle("on", show);
+    },
+    "sync-test": function () {
+      var conf = syncConf(), out = $("syncStatus");
+      if (!conf) { if (out) out.textContent = "Bitte zuerst Adresse und Schlüssel speichern."; return; }
+      if (out) out.textContent = "Teste Verbindung …";
+      fetch(conf.url.replace(/\/+$/, "") + "/zeit_verbindungstest", { headers: { Authorization: "Bearer " + conf.token } })
+        .then(function (r) {
+          var msg = r.status === 401 ? "Der Schlüssel stimmt nicht (401). Prüfe den Wert von API_TOKEN im Worker."
+            : r.status === 404 ? "Verbunden. Der Worker antwortet, der Bucket ist erreichbar."
+            : r.ok ? "Verbunden." : "Der Worker meldet Fehler " + r.status + ".";
+          if (out) out.textContent = msg;
+        })
+        .catch(function () { if (out) out.textContent = "Der Worker ist nicht erreichbar. Prüfe die Adresse."; });
+    },
+    "sync-now": function () {
+      var st2 = $("syncStatus");
+      if (!syncConf()) { if (st2) st2.textContent = "Bitte zuerst Adresse und Schlüssel speichern."; return; }
+      if (st2) st2.textContent = "Synchronisiere …";
+      syncNow().then(function (r) {
+        if (r.pulled) { location.reload(); return; }
+        if ($("syncStatus")) $("syncStatus").textContent = "Synchronisiert. Hochgeladen: " + r.pushed + " Datensätze.";
+      }).catch(function (e) {
+        if ($("syncStatus")) $("syncStatus").textContent = "Fehler: " + (e && e.message ? e.message : "Verbindung fehlgeschlagen") + ". Adresse und Schlüssel prüfen.";
+      });
+    },
+    "cost-add": function (t) { openCostSheet(t.getAttribute("data-type"), null); },
+    "cost-edit": function (t, id) { openCostSheet(t.getAttribute("data-type"), id); },
+    "cost-save": function () {
+      var name = $("costName").value.trim(), type = $("costType").value, id = $("costId").value;
+      if (!name) { alert("Bitte eine Bezeichnung eintragen."); return; }
+      var c = loadCosts();
+      var item = { name: name, value: $("costVal").value.trim(), unit: $("costUnit").value.trim() };
+      if (id) {
+        c[type] = c[type].map(function (x) { return x.id === id ? Object.assign({}, x, item) : x; });
+      } else {
+        item.id = genId();
+        c[type].push(item);
+      }
+      save("zeit_costs", c);
+      closeSheet();
+      renderMain();
+    },
+    "cost-del": function (t, id) {
+      var type = t.getAttribute("data-type");
+      askDelete("Wirklich löschen?", "Die Position wird gelöscht.", "cost-del-ok", type + "|" + id);
+    },
+    "cost-del-ok": function (t, id) {
+      var parts = id.split("|"), type = parts[0], cid = parts[1];
+      closeSheet();
+      var c = loadCosts();
+      c[type] = c[type].filter(function (x) { return x.id !== cid; });
+      save("zeit_costs", c);
+      renderMain();
+    },
+    "set-lang": function (t) { prefs.lang = t.getAttribute("data-val"); st.langOpen = false; save(K_PREFS, prefs); renderMain(); },
+    "set-theme": function (t) { prefs.theme = t.getAttribute("data-val"); save(K_PREFS, prefs); applyTheme(); renderMain(); },
     "settings-back": function () {
       if (st.settingsPanel) { st.settingsPanel = null; }
       else { st.view = "timer"; }
@@ -1578,6 +2016,8 @@ function appStart() {
     "pref-toggle": function (t) {
       var key = t.getAttribute("data-key"), panel = t.getAttribute("data-id");
       prefs[key] = !pref(key);
+      t.classList.toggle("on", pref(key));
+      t.setAttribute("aria-checked", String(pref(key)));
       save(K_PREFS, prefs);
       if (key === "search" && !prefs.search) { st.searchOpen = false; st.query = ""; }
       renderMain();
@@ -1608,8 +2048,11 @@ function appStart() {
       closeSheet(); renderMain();
     },
     "del-group": function (t, id) {
+      var gg = st.groups.filter(function (g) { return g.id === id; })[0];
+      askDelete("Wirklich löschen?", "„" + esc(gg ? gg.name : "") + "“ wird gelöscht. Die Arbeitsschritte bleiben erhalten.", "del-group-ok", id);
+    },
+    "del-group-ok": function (t, id) {
       closeSheet();
-      if (!window.confirm("Baugruppe löschen? Die Arbeitsschritte bleiben erhalten.")) return;
       st.groups = st.groups.filter(function (g) { return g.id !== id; });
       st.entries = st.entries.map(function (e) { return e.groupId === id ? Object.assign({}, e, { groupId: null }) : e; });
       save(K_GRP, st.groups);
@@ -1633,6 +2076,13 @@ function appStart() {
         var en = st.entries.filter(function (x) { return x.id === id; })[0];
         st.view = "projects"; st.detail = en ? en.project : null; st.group = null;
         st.entryId = id; st.entryView = "projects";
+        renderMain();
+        return;
+      }
+      if (kind === "customer") {
+        closeSearch(false);
+        st.view = "customers"; st.custEdit = id; st.custPrefill = null;
+        st.detail = null; st.group = null;
         renderMain();
         return;
       }
@@ -1662,6 +2112,15 @@ function appStart() {
       closeSheet();
       if (tg && v) {
         if (tg.kind === "project") renameProject(tg.id, v);
+        else if (tg.kind === "calc") {
+          var calcs = load("zeit_calcs", []);
+          calcs.push({ id: genId(), name: v });
+          save("zeit_calcs", calcs);
+        }
+        else if (tg.kind === "entry") {
+          st.entries = st.entries.map(function (x) { return x.id === tg.id ? Object.assign({}, x, { name: v }) : x; });
+          save(K_ENT, st.entries);
+        }
         else if (tg.kind === "cust") {
           st.customers = st.customers.map(function (c) { return c.id === tg.id ? Object.assign({}, c, { name: v }) : c; });
           save(K_CUST, st.customers);
@@ -1717,7 +2176,7 @@ function appStart() {
     },
     "cust-new": function () { st.custEdit = "new"; renderMain(); },
     "cust-open": function (t, id) { st.custEdit = id; renderMain(); },
-    "cust-back": function () { st.custEdit = null; st.custPrefill = null; renderMain(); },
+    "cust-back": function () { st.custEdit = null; st.custPrefill = null; if (st.custReturnCalc) { st.view = "calendar"; st.calcId = st.custReturnCalc; st.custReturnCalc = null; } renderMain(); },
     "p-cust-new": function (t, id) {
       closeSheet();
       st.custEdit = "new"; st.custPrefill = id;
@@ -1734,15 +2193,27 @@ function appStart() {
       save(K_PMETA, PMETA);
       closeSheet(); renderMain();
     },
+    "cust-open-calc": function (t, id) {
+      st.view = "calendar"; st.calcId = id; st.custEdit = null; st.custPrefill = null;
+      st.detail = null; st.group = null; st.calcDD = null;
+      renderMain();
+    },
+    "cust-open-project": function (t, id) {
+      st.view = "projects"; st.custEdit = null; st.custPrefill = null;
+      st.detail = id; st.group = null; st.showNewGroup = false;
+      renderMain();
+    },
     "cust-save": function () {
       var name = $("cf_name").value.trim();
       if (!name) return;
-      var pn = $("cf_proj").value.trim() || name;
       var isNew = st.custEdit === "new";
+      var oldC = isNew ? null : (st.customers.filter(function (x) { return x.id === st.custEdit; })[0] || null);
+      var pn = oldC ? (oldC.projectName || "") : "";
       var c = {
         id: isNew ? genId() : st.custEdit, name: name, projectName: pn,
         address: $("cf_addr").value.trim(), phone: $("cf_phone").value.trim(),
-        email: $("cf_email").value.trim(), website: $("cf_web").value.trim(), maps: $("cf_maps").value.trim()
+        email: $("cf_email").value.trim(), website: $("cf_web").value.trim(), maps: $("cf_maps").value.trim(),
+        info: $("cf_info") ? $("cf_info").value.trim() : ""
       };
       st.customers = isNew ? st.customers.concat([c]) : st.customers.map(function (x) { return x.id === c.id ? c : x; });
       save(K_CUST, st.customers);
@@ -1752,6 +2223,12 @@ function appStart() {
       }
       st.custEdit = null;
       st.custPrefill = null;
+      if (st.custReturnCalc && isNew) {
+        var rc = st.custReturnCalc;
+        st.custReturnCalc = null;
+        save("zeit_calcs", load("zeit_calcs", []).map(function (x) { return x.id === rc ? Object.assign({}, x, { customerId: c.id }) : x; }));
+        st.view = "calendar"; st.calcId = rc;
+      }
       renderMain();
     },
     "cust-proj": function (t, id) {
@@ -1801,9 +2278,17 @@ function appStart() {
       renderGroupField();
     },
     "ngm-open": function () { openNewGroupSheet(); },
-    "npm-cancel": function () { closeSheet(); if (st.modal) renderProjField(); },
+    "npm-cancel": function () { st.calcNewProj = false; closeSheet(); if (st.modal) renderProjField(); },
     "npm-ok": function () {
       var i = $("npmIn"), v = i ? i.value.trim() : "";
+      if (st.calcNewProj) {
+        if (!v) return;
+        addProject(v);
+        save("zeit_calcs", load("zeit_calcs", []).map(function (x) { return x.id === st.calcId ? Object.assign({}, x, { project: v }) : x; }));
+        st.calcNewProj = false; st.calcDD = null;
+        closeSheet(); renderMain();
+        return;
+      }
       if (!v || !st.modal) return;
       st.modal.project = v;
       st.modal.groupId = null;
@@ -1837,6 +2322,10 @@ function appStart() {
       kwEditor();
     },
     "kw-del": function (t, id) {
+      askDelete("Wirklich löschen?", "Das Keyword „" + esc(id) + "“ wird gelöscht.", "kw-del-ok", id);
+    },
+    "kw-del-ok": function (t, id) {
+      closeSheet();
       st.keywords = st.keywords.filter(function (k) { return k.word !== id; });
       save(K_KW, st.keywords);
       renderMain();
@@ -1873,15 +2362,27 @@ function appStart() {
     "kw-par-new": function () { captureWord(); paramEditor(-1); },
     "kw-par-edit": function (t) { captureWord(); paramEditor(parseInt(t.getAttribute("data-val"), 10)); },
     "kw-par-del": function (t) {
+      var pi = t.getAttribute("data-val");
+      var pp = st.kwDraft && st.kwDraft.params ? st.kwDraft.params[parseInt(pi, 10)] : null;
+      askDelete("Wirklich löschen?", "Der Parameter „" + esc(pp ? pp.label : "") + "“ wird aus dem Keyword entfernt.", "kw-par-del-ok", pi);
+    },
+    "kw-par-del-ok": function (t, id) {
+      closeSheet();
       captureWord();
-      st.kwDraft.params.splice(parseInt(t.getAttribute("data-val"), 10), 1);
+      st.kwDraft.params.splice(parseInt(id, 10), 1);
       kwEditor();
+    },
+    "kp-input": function (t) {
+      var v = t.getAttribute("data-val");
+      $("kpInput").value = v;
+      Array.prototype.forEach.call(t.parentNode.children, function (b) { b.classList.toggle("on", b === t); });
     },
     "kp-type": function (t) {
       var v = t.getAttribute("data-val");
       $("kpType").value = v;
       $("kpRange").style.display = v === "list" ? "none" : "";
       $("kpList").style.display = v === "list" ? "" : "none";
+      $("kpInputRow").style.display = v === "list" ? "none" : "";
       Array.prototype.forEach.call(t.parentNode.children, function (b) { b.classList.toggle("on", b === t); });
     },
     "kp-save": function (t) {
@@ -1900,7 +2401,7 @@ function appStart() {
         if (isNaN(mx)) mx = mn;
         if (mx < mn) { var tmp = mn; mn = mx; mx = tmp; }
         if (!(sp > 0)) sp = 1;
-        rec = { label: label, unit: unit, type: "range", min: mn, max: mx, step: sp };
+        rec = { label: label, unit: unit, type: "range", min: mn, max: mx, step: sp, input: ($("kpInput") ? $("kpInput").value : "wheel") };
       }
       if (idx >= 0) st.kwDraft.params[idx] = rec; else st.kwDraft.params.push(rec);
       kwEditor();
@@ -1914,12 +2415,43 @@ function appStart() {
       var rec = { word: d.word, process: d.process || "", params: d.params };
       if (st.kwEditId) st.keywords = st.keywords.map(function (k) { return k.word === st.kwEditId ? rec : k; });
       else st.keywords = st.keywords.concat([rec]);
+      st.keywords.sort(function (a, b) { return a.word.localeCompare(b.word, "de", { sensitivity: "base" }); });
       save(K_KW, st.keywords);
       st.kwDraft = null; st.kwEditId = null;
       closeSheet(); renderMain();
     },
-    "qty-edit": function () {
+    "grp-menu": function (t, id) { openSheet(id); },
+    "p-menu": function (t, id) { openProjSheet(id); },
+    "restore-pick": function () { $("restoreFile").click(); },
+    "maps-add": function () {
+      var addr = $("cf_addr") ? $("cf_addr").value.trim() : "";
+      var link = $("cf_maps") ? $("cf_maps").value.trim() : "";
+      if (!link) { alert("Bitte zuerst den Google-Maps-Link einfügen."); return; }
+      var ok = confirm("Adresse hinzufügen?\n\n" + (addr || "(keine Anschrift eingetragen)") + "\n\nAls Link zum Kartenstandort gespeichert.");
+      if (ok) { H["cust-save"](); } else { H["cust-back"](); }
+    },
+    "maps-search": function () {
+      var q = (($("cf_addr") && $("cf_addr").value.trim()) || ($("cf_name") && $("cf_name").value.trim()) || "");
+      if (!q) { alert("Bitte zuerst eine Anschrift eintragen."); return; }
+      var a = document.createElement("a");
+      a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); }, 0);
+    },
+    "kw-suggest": function (t) {
+      var inp = $("nameInput");
+      if (!inp) return;
+      var cur = inp.value, idx = cur.search(/\S*$/);
+      inp.value = cur.slice(0, idx) + t.getAttribute("data-w") + " ";
+      if ($("kwSuggest")) { $("kwSuggest").hidden = true; $("kwSuggest").innerHTML = ""; }
+      renderParamArea();
+    },
+    "qty-edit": function (t) {
       var q = $("qtyInput");
+      if (window.matchMedia("(min-width: 900px)").matches && t && t.parentNode && q.parentNode !== t.parentNode) t.parentNode.appendChild(q);
       q.hidden = false;
       q.classList.add("qty-edit");
       q.value = "";
@@ -1928,6 +2460,17 @@ function appStart() {
     "open-entry": function (t, id) { st.entryId = id; st.entryView = st.view; renderMain(); },
     "entry-back": function () { st.entryId = null; renderMain(); },
     "entry-edit": function (t, id) { openEdit(id); },
+    "entry-menu": function (t, id) {
+      $("sheet").innerHTML =
+        '<div class="grab"></div><div class="sheet-title">Arbeitsschritt</div>' +
+        '<button class="sheet-btn" data-act="entry-cover" data-id="' + esc(id) + '">Titelbild ändern</button>' +
+        '<button class="sheet-btn" data-act="entry-rename" data-id="' + esc(id) + '">Name ändern</button>' +
+        '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      $("sheetOverlay").classList.add("open");
+      $("sheet").classList.add("open");
+    },
+    "entry-cover": function (t, id) { closeSheet(); openCoverSheet("e", id); },
+    "entry-rename": function (t, id) { closeSheet(); openRename("entry", id); },
     "modal-close": function () { closeModal(); },
     "save": function () { saveEntry(); },
     "delete": function (t, id) { delEntry(id); },
@@ -1978,6 +2521,34 @@ function appStart() {
 
   document.addEventListener("click", function (ev) {
     if (lpFired) { lpFired = false; return; }
+    if ($("calcCustSug") && !$("calcCustSug").hidden && !(ev.target.closest && ev.target.closest(".calc-field"))) { $("calcCustSug").hidden = true; }
+    if (!(ev.target.closest && ev.target.closest('.field[data-f="name"]')) && $("kwSuggest") && !$("kwSuggest").hidden) {
+      $("kwSuggest").hidden = true;
+    }
+    if (ev.target.classList && ev.target.classList.contains("qty-lens") && ev.target.closest && ev.target.closest("#kwPanel")) {
+      if (window.matchMedia("(min-width: 900px)").matches) { pwEdit(ev.target); return; }
+      var lw = ev.target.parentNode.querySelector(".pw");
+      var it = lw && lw.__it;
+      if (it) {
+        var on = lw.querySelector(".on");
+        var typed = prompt("Wert eingeben" + (it.p.unit ? " (" + it.p.unit + ")" : ""), on ? on.textContent : "");
+        var num = typed === null ? NaN : parseFloat(String(typed).replace(",", "."));
+        if (!isNaN(num)) {
+          var vals = paramValues(it.p), best = 0;
+          vals.forEach(function (v, k) { if (Math.abs(v - num) < Math.abs(vals[best] - num)) best = k; });
+          setTmp(it.word, it.p, vals[best]);
+          var tgt = lw.children[best];
+          if (tgt) lw.scrollTop = tgt.offsetTop - lw.clientHeight / 2 + tgt.offsetHeight / 2;
+          Array.prototype.forEach.call(lw.children, function (c, k) { c.classList.toggle("on", k === best); });
+        }
+      }
+      return;
+    }
+    if (st.searchOpen && !(ev.target.closest && (ev.target.closest("#sbox") || ev.target.closest("[data-act]")))) { closeSearch(true); return; }
+    if (st.navOpen && !(ev.target.closest && ev.target.closest(".navwrap"))) {
+      st.navOpen = false;
+      if (!(ev.target.closest && ev.target.closest("[data-act]"))) { renderMain(); return; }
+    }
     var bimg = ev.target.closest ? ev.target.closest("#imgGrid .img-row > img") : null;
     if (bimg) { bimg.parentNode.classList.toggle("sel"); return; }
     var t = ev.target.closest ? ev.target.closest("[data-act]") : null;
@@ -2023,10 +2594,50 @@ function appStart() {
     }
   });
 
+  function updateSuggest() {
+    var box = $("kwSuggest"), inp = $("nameInput");
+    if (!box || !inp) return;
+    var v = inp.value, tok = (v.match(/\S*$/) || [""])[0].toLowerCase();
+    var list = tok ? st.keywords.filter(function (k) { return k.word.toLowerCase().indexOf(tok) === 0; }) : [];
+    box.innerHTML = list.map(function (k) {
+      return '<button class="kw-sug" data-act="kw-suggest" data-w="' + esc(k.word) + '"><b>' + esc(k.word) + "</b>" +
+        (k.process ? "<span>" + esc(k.process) + "</span>" : "") + "</button>";
+    }).join("");
+    box.hidden = !list.length;
+  }
+  document.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute("data-clf") && st.calcId) {
+      var f = t.getAttribute("data-clf"), idx = parseInt(t.getAttribute("data-i"), 10);
+      var calcs = load("zeit_calcs", []).map(function (x) {
+        if (x.id !== st.calcId) return x;
+        var L = (x.lines || []).slice();
+        L[idx] = Object.assign({}, L[idx] || {}, (function (o) { o[f] = t.value; return o; })({}));
+        return Object.assign({}, x, { lines: L });
+      });
+      save("zeit_calcs", calcs);
+      renderMain();
+      return;
+    }
+    if (!t || !t.getAttribute || !t.getAttribute("data-preset")) return;
+    var c = loadCosts();
+    c.preset = c.preset || {};
+    c.preset[t.getAttribute("data-preset")] = t.value.trim();
+    save("zeit_costs", c);
+  });
   document.addEventListener("input", function (ev) {
+    if (ev.target && ev.target.id === "calcCustIn") {
+      var q = ev.target.value.trim().toLowerCase(), box = $("calcCustSug");
+      var list = q ? st.customers.filter(function (c) { return c.name.toLowerCase().indexOf(q) !== -1; }) : [];
+      box.innerHTML = list.map(function (c) {
+        return '<button class="kw-sug" data-act="calc-cust" data-id="' + esc(c.id) + '"><b>' + esc(c.name) + "</b></button>";
+      }).join("");
+      box.hidden = !list.length;
+    }
+    if (ev.target && ev.target.id === "nameInput") updateSuggest();
     var t = ev.target;
     if (t.classList && t.classList.contains("pt-text")) {
-      setTmp(t.getAttribute("data-w"), { label: t.getAttribute("data-l"), unit: t.getAttribute("data-u") || "" }, t.value);
+      setTmp(t.getAttribute("data-w"), { label: t.getAttribute("data-l"), unit: t.getAttribute("data-u") || "" }, (t.type === "number" && t.value !== "") ? parseFloat(t.value) : t.value);
       return;
     }
     if (t.id === "nameInput") { renderParamArea(); return; }
@@ -2081,6 +2692,27 @@ function appStart() {
     }
   });
 
+  document.addEventListener("change", function (ev) {
+    if (ev.target.id !== "restoreFile") return;
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var data = JSON.parse(r.result);
+        var n = 0;
+        Object.keys(data).forEach(function (k) {
+          if (k.indexOf("zeit_") === 0) { save(k, data[k]); n++; }
+        });
+        alert(n ? "Wiederhergestellt: " + n + " Datenbereiche." : "Keine passenden Daten in dieser Datei gefunden.");
+        renderMain();
+      } catch (e) {
+        alert("Die Datei konnte nicht gelesen werden.");
+      }
+    };
+    r.readAsText(f);
+    ev.target.value = "";
+  });
   $("fileInput").addEventListener("change", function () {
     var f = this.files;
     if (!f || !f.length) return;
@@ -2141,6 +2773,23 @@ function appStart() {
   function fmtMB(b) {
     return (b / 1048576).toFixed(b < 10485760 ? 2 : 1).replace(".", ",") + " MB";
   }
+  var CF_FREE = 10 * 1024 * 1024 * 1024;
+  // Größe der Daten, die die App in die Cloud synchronisiert (Schätzung)
+  function cfLevelUsed() {
+    var n = 0;
+    syncKeyList().forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(MEM, k)) n += new Blob([JSON.stringify(MEM[k])]).size;
+    });
+    return n;
+  }
+  function cfWarnHtml() {
+    var pct = cfLevelUsed() / CF_FREE * 100;
+    if (pct < 80) return "";
+    var full = pct >= 95;
+    return '<div class="cf-warn ' + (full ? "cf-full" : "cf-low") + '"><b>' +
+      (full ? "Cloud-Speicher ist voll." : "Cloud-Speicher wird knapp.") + "</b> " +
+      '<span class="kw-meta">' + Math.round(pct) + " % des kostenlosen Platzes sind belegt. Erweitere das Cloudflare-Abo, damit weiter synchronisiert werden kann.</span></div>";
+  }
   function storageHtml() {
     var used = 0;
     Object.keys(MEM).forEach(function (k) { used += new Blob([JSON.stringify(MEM[k])]).size; });
@@ -2168,24 +2817,162 @@ function appStart() {
         '<div class="kv"><span>Belegt auf diesem Gerät</span><b id="stUsage">wird ermittelt …</b></div>' +
         '<div class="kv"><span>Verfügbar für diese Seite</span><b id="stQuota">wird ermittelt …</b></div>' +
       "</div>" +
-      '<div class="sec"><h2>Cloud-Speicher</h2></div>' +
+      '<div class="sec"><h2>Cloud-Speicher (Cloudflare, kostenlos)</h2></div>' +
       '<div class="card pref-card kv-card">' +
-        '<div class="kv"><span>Verbindung</span><b>Nicht verbunden</b></div>' +
-        '<div class="kv"><span>Freier Platz in der Cloud</span><b>—</b></div>' +
+        '<div class="kv"><span>Verbindung</span><b>' + (syncConf() ? "Verbunden" : "Nicht verbunden") + "</b></div>" +
+        '<div class="kv"><span>Belegt durch die App</span><b>' + fmtMB(cfLevelUsed()) + " von 10 GB</b></div>" +
+        '<div class="kv"><span>Frei</span><b>' + fmtMB(Math.max(0, CF_FREE - cfLevelUsed())) + "</b></div>" +
       "</div>" +
-      '<p class="kw-meta">Die Größe hängt von Safari und vom freien Speicher des Geräts ab. Sobald eine Cloud verbunden ist, erscheint hier ihr freier Platz.</p>';
+      cfWarnHtml() +
+      '<a class="add-row cf-link" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare-Konto öffnen (Abo erweitern)</a>' +
+      '<p class="kw-meta">Die Größe ist eine Schätzung aus den Daten der App. Den genauen Verbrauch zeigt Cloudflare in deinem Konto.</p>' +
+      '<p class="kw-meta">Die Größe hängt von Safari und vom freien Speicher des Geräts ab.</p>' +
+      '<div class="sec"><h2>Synchronisation</h2></div>' +
+      '<div class="card pref-card sync-card">' +
+        '<label class="kw-l">Adresse des Cloud-Workers</label>' +
+        '<input type="url" id="syncUrl" class="text-input full" placeholder="https://zeit-sync.<name>.workers.dev" value="' + esc((syncConf() || {}).url || "") + '" autocomplete="off">' +
+        '<label class="kw-l">Zugangsschlüssel</label>' +
+        '<div class="pw-field"><input type="password" id="syncToken" class="text-input full" placeholder="Schlüssel" value="' + esc((syncConf() || {}).token || "") + '" autocomplete="off">' +
+        '<button type="button" class="pw-eye" data-act="sync-eye" aria-label="Schlüssel anzeigen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' +
+        '<div class="sheet-row"><button class="sheet-btn half" data-act="sync-save">Verbindung speichern</button>' +
+        '<button class="sheet-btn half" data-act="sync-test">Verbindung testen</button></div>' +
+        '<button class="sheet-btn ok" data-act="sync-now">Jetzt synchronisieren</button>' +
+        '<p class="kw-meta" id="syncStatus">' + (syncConf() ? "Verbunden. Der neuere Stand gewinnt." : "Noch nicht verbunden.") + "</p>" +
+      "</div>";
+  }
+  // ---------- Sprache und Farbdarstellung ----------
+  var EN = {"Zeiterfassung": "Time tracking", "Projekte": "Projects", "Parameter": "Parameters", "Kunden": "Customers", "Restaurierung": "Restore", "Kalk.": "Calc", "Kalkulation": "Calculation", "Einstellungen": "Settings", "Allgemein": "General", "Zurück": "Back", "Speichern": "Save", "Abbrechen": "Cancel", "Löschen": "Delete", "Bearbeiten": "Edit", "Fertig": "Done", "Start": "Start", "Pause": "Pause", "Stop": "Stop", "Weiter": "Continue", "Neues Projekt": "New project", "Neue Baugruppe": "New group", "Neuer Kunde": "New customer", "Arbeitsschritte": "Work steps", "Arbeitsschritt": "Work step", "Baugruppen": "Groups", "Baugruppe": "Group", "Projekt": "Project", "Bilder": "Images", "Bilder hinzufügen": "Add images", "+ Bilder hinzufügen": "+ Add images", "Stückzahl": "Quantity", "Dauer": "Duration", "Details": "Details", "Keine Bilder": "No images", "Keine Arbeitsschritte in diesem Ordner.": "No work steps in this folder.", "Titel/Beschreibung des Arbeitsschrittes": "Title / description of work step", "Titel eingeben": "Enter title", "Menü": "Menu", "Sprache": "Language", "Farbdarstellung": "Color mode", "Hell": "Light", "Dunkel": "Dark", "System": "System", "Dateien": "Files", "Speicher": "Storage", "Eintrag bearbeiten": "Edit entry", "Zeit erfassen": "Track time", "Eintrag löschen?": "Delete entry?", "Dauerhaft löschen": "Delete permanently", "Ohne Baugruppe": "No group", "Projekt wählen …": "Choose project …", "Umbenennen": "Rename", "Titelbild ändern": "Change cover image", "Name ändern": "Change name", "Titelbild": "Cover image", "Foto aufnehmen": "Take photo", "Aus Mediathek wählen": "Choose from library", "Bild entfernen": "Remove image", "Neues Verfahren": "New process", "Verfahren wählen": "Choose process", "Parameter hinzufügen": "Add parameter", "Deine Projekte auf einen Blick": "Your projects at a glance", "Arbeitszeit mit Bildern erfassen": "Track work time with images", "Wähle, was angezeigt wird": "Choose what is shown", "Was auf den Seiten angezeigt wird": "What is shown on the pages", "Daten bleiben lokal auf diesem Gerät": "Data stays on this device", "Suchen": "Search", "Anwendungen suchen": "Search", "Sortieren nach": "Sort by", "Noch keine Zeit erfasst": "No time recorded yet", "Keine Zeit erfasst": "No time recorded", "Ohne Beschreibung": "No description", "Ohne Projekt": "No project", "Unbenannter Eintrag": "Unnamed entry", "Kunde": "Customer", "Name": "Name", "Telefon": "Phone", "E-Mail": "Email", "Website": "Website", "Anschrift": "Address", "Info": "Info", "Gesamt Zeit": "Total time", "Abbrechen ": "Cancel ", "Bestätigen": "Confirm", "Zeitprotokoll": "Time log"};
+  function trStr(src) {
+    var t = src.trim();
+    if (!t) return src;
+    if (Object.prototype.hasOwnProperty.call(EN, t)) return src.replace(t, EN[t]);
+    if (t.indexOf("Gesamt Zeit ") === 0) return src.replace("Gesamt Zeit", "Total time");
+    return src;
+  }
+  function langNow() { return prefs.lang === "en" ? "en" : "de"; }
+  function fixTextNode(n) {
+    var cur = n.nodeValue, src = cur;
+    if (n.__enOut !== undefined && cur === n.__enOut) src = n.__de;
+    var out = langNow() === "en" ? trStr(src) : src;
+    if (out !== cur) {
+      if (langNow() === "en" && out !== src) { n.__de = src; n.__enOut = out; }
+      n.nodeValue = out;
+    }
+  }
+  function translateAll(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var p = n.parentNode;
+        if (!p || p.nodeName === "SCRIPT" || p.nodeName === "STYLE") return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var list = [];
+    while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(fixTextNode);
+  }
+  var i18nBusy = false;
+  var i18nObs = new MutationObserver(function () {
+    if (i18nBusy) return;
+    i18nBusy = true;
+    try { translateAll(document.body); } finally { i18nBusy = false; }
+  });
+  i18nObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  function applyTheme() {
+    var m = prefs.theme === "dark" || prefs.theme === "light" ? prefs.theme : "system";
+    var dark = m === "dark" || (m === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.body.classList.toggle("dark", !!dark);
+  }
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", function () { applyTheme(); });
+  }
+  applyTheme();
+  function loadCosts() {
+    var c = load("zeit_costs", null);
+    return c && Array.isArray(c.fixed) && Array.isArray(c.variable) ? c : { fixed: [], variable: [] };
+  }
+  function costRows(list, type) {
+    if (!list.length) return '<div class="empty">Noch nichts angelegt.</div>';
+    return list.map(function (k) {
+      return '<button class="card calc-item" data-act="cost-edit" data-type="' + type + '" data-id="' + esc(k.id) + '"><b>' + esc(k.name) + "</b>" +
+        '<span class="calc-sub">' + esc(k.value) + (k.unit ? " " + esc(k.unit) : "") + "</span></button>";
+    }).join("");
+  }
+  var COST_PRESETS = {
+    variable: [["kfz", "KFZ-Kosten je km", "€ / km"]],
+    material: [["stahl", "Stahl", "€ / kg"], ["edelstahl", "Edelstahl", "€ / kg"], ["alu", "Aluminium", "€ / kg"], ["material_sonst", "Sonstige Materialkosten", "€"]],
+    verbrauch: [["kohle", "Kohle", "€ / kg"], ["schleif", "Schleifmittel", "€ / Stk."], ["schweissgas", "Schweißgas", "€ / l"], ["zusatz", "Schweißzusatz", "€ / kg"], ["verbrauch_sonst", "Sonstiges Verbrauchsmaterial", "€ pauschal"]]
+  };
+  function presetRows(list, c) {
+    return '<div class="card pref-card">' + list.map(function (r) {
+      var v = (c.preset && c.preset[r[0]]) || "";
+      return '<div class="pref-row cost-preset"><span>' + esc(r[1]) + '</span><div class="cost-in-wrap"><input type="text" inputmode="decimal" class="text-input cost-in" data-preset="' + r[0] + '" value="' + esc(v) + '" placeholder="0,00"><small>' + esc(r[2]) + "</small></div></div>";
+    }).join("") + "</div>";
+  }
+  function calcSettingsHtml() {
+    var c = loadCosts();
+    return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
+      "<h1>Kalkulation</h1><p class=\"sub\">Fixkosten und variable Kosten</p>" +
+      '<div class="sec"><h2>Fixkosten</h2></div>' +
+      '<button class="add-row" data-act="cost-add" data-type="fixed">+ Fixkosten anlegen</button>' +
+      '<div class="calc-list">' + costRows(c.fixed, "fixed") + "</div>" +
+      '<div class="sec"><h2>Variable Kosten</h2></div>' + presetRows(COST_PRESETS.variable, c) +
+      '<button class="add-row" data-act="cost-add" data-type="variable">+ Variable Kosten anlegen</button>' +
+      '<div class="calc-list">' + costRows(c.variable, "variable") + "</div>" +
+      '<div class="sec"><h2>Materialkosten</h2></div>' + presetRows(COST_PRESETS.material, c) +
+      '<div class="sec"><h2>Verbrauchsmaterial</h2></div>' + presetRows(COST_PRESETS.verbrauch, c);
+  }
+  function openCostSheet(type, id) {
+    var c = loadCosts(), cur = id ? (c[type].filter(function (x) { return x.id === id; })[0] || {}) : {};
+    var label = type === "fixed" ? "Fixkosten" : "Variable Kosten";
+    $("sheet").innerHTML =
+      '<div class="grab"></div><div class="sheet-title">' + (id ? "Bearbeiten" : label + " anlegen") + "</div>" +
+      '<input type="text" id="costName" class="text-input full" placeholder="Bezeichnung, z. B. Stundensatz Geselle" value="' + esc(cur.name || "") + '" autocomplete="off">' +
+      '<input type="text" id="costVal" class="text-input full" inputmode="decimal" placeholder="Betrag, z. B. 58" value="' + esc(cur.value || "") + '" autocomplete="off">' +
+      '<input type="text" id="costUnit" class="text-input full" placeholder="Einheit, z. B. € / h" value="' + esc(cur.unit || "") + '" autocomplete="off">' +
+      '<input type="hidden" id="costType" value="' + type + '"><input type="hidden" id="costId" value="' + esc(id || "") + '">' +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+      '<button class="sheet-btn half ok" data-act="cost-save">Speichern</button></div>' +
+      (id ? '<button class="cust-del-bar" data-act="cost-del" data-type="' + type + '" data-id="' + esc(id) + '">Löschen</button>' : "");
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
+  function generalHtml() {
+    var lang = langNow(), th = prefs.theme === "dark" || prefs.theme === "light" ? prefs.theme : "system";
+    var en = lang === "en";
+    var names = { de: "Deutsch", en: "English" };
+    var dd = st.langOpen
+      ? '<div class="lang-dd">' + ["de", "en"].map(function (k) {
+          return '<button class="lang-opt' + (k === lang ? " on" : "") + '" data-act="set-lang" data-val="' + k + '">' + names[k] + "</button>";
+        }).join("") + "</div>"
+      : "";
+    var seg = [["light", en ? "Light" : "Hell"], ["dark", en ? "Dark" : "Dunkel"], ["system", "System"]].map(function (o) {
+      return '<button class="seg-btn' + (th === o[0] ? " on" : "") + '" data-act="set-theme" data-val="' + o[0] + '">' + o[1] + "</button>";
+    }).join("");
+    return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
+      "<h1>" + (en ? "General" : "Allgemein") + "</h1>" +
+      '<div class="card pref-card gen-card">' +
+        '<div class="pref-row pref-stack"><span>' + (en ? "Language" : "Sprache") + "</span>" +
+          '<button class="lang-cur" data-act="lang-open">' + names[lang] + ' <span class="lang-caret">' + (st.langOpen ? "▴" : "▾") + "</span></button>" + dd + "</div>" +
+        '<div class="pref-row pref-stack"><span>' + (en ? "Color mode" : "Farbdarstellung") + '</span><div class="seg seg-full">' + seg + "</div></div>" +
+      "</div>";
   }
   function settingsHtml() {
     if (!st.settingsPanel) {
       return '<button class="back" data-act="settings-back">' + ICO_L + " Zeiterfassung</button>" +
         "<h1>Einstellungen</h1><p class=\"sub\">Was auf den Seiten angezeigt wird</p>" +
         '<div class="list">' +
+          '<button class="card proj" data-act="settings-pick" data-id="general"><div class="proj-main"><div class="proj-name">Allgemein</div><div class="proj-sub">Sprache und Farbdarstellung</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '<button class="card proj" data-act="settings-pick" data-id="time"><div class="proj-main"><div class="proj-name">Zeiterfassung</div><div class="proj-sub">Eingabefelder</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '<button class="card proj" data-act="settings-pick" data-id="calc"><div class="proj-main"><div class="proj-name">Kalkulation</div><div class="proj-sub">Fixkosten und variable Kosten</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="files"><div class="proj-main"><div class="proj-name">Dateien</div><div class="proj-sub">Suche und Sortierung</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="storage"><div class="proj-main"><div class="proj-name">Speicher</div><div class="proj-sub">Belegter und verfügbarer Platz</div></div><span class="chev">' + ICO_R + "</span></button>" +
-          '<button class="card proj" data-act="settings-pick" data-id="time"><div class="proj-main"><div class="proj-name">Zeiterfassung</div><div class="proj-sub">Eingabefelder</div></div><span class="chev">' + ICO_R + "</span></button>" +
         "</div>";
     }
     var panel = st.settingsPanel;
+    if (panel === "general") return generalHtml();
+    if (panel === "calc") return calcSettingsHtml();
     if (panel === "params") return paramsHtml();
     if (panel === "storage") return storageHtml();
     var title = panel === "time" ? "Zeiterfassung" : "Dateien";
@@ -2231,10 +3018,10 @@ function appStart() {
       '<button class="seg-btn' + (pv === "grid" ? " on" : "") + '" data-act="photo-view" data-val="grid">Raster</button></div>';
     var photos = "";
     if (!imgs.length) {
-      photos = '<div class="empty">Keine Bilder</div>';
+      photos = "";
     } else if (pv === "grid") {
       photos = seg + '<div class="ent-grid">' + imgs.map(function (im) {
-        return '<figure class="ent-tile"><img src="' + im.s + '" alt="" data-act="view-img"></figure>';
+        return '<figure class="ent-photo ent-tile"><img src="' + im.s + '" alt="" data-act="view-img"><figcaption>' + esc(im.d || "Ohne Beschreibung") + "</figcaption></figure>";
       }).join("") + "</div>";
     } else {
       photos = seg + '<div class="ent-photos">' + imgs.map(function (im) {
@@ -2252,12 +3039,13 @@ function appStart() {
       : '<div class="proj-icon big" style="background:' + c.bg + '">' + folderIco(c.dot, 30) + "</div>";
     return '<button class="back" data-act="entry-back">' + ICO_L + " Zurück</button>" +
       '<div class="detail-head ent-head" data-eid="' + esc(id) + '">' + headIco +
-      "<div><h1>" + esc(e.name) + '</h1><p class="sub">' + esc(e.project) + (g ? " · " + esc(g) : "") + "</p></div></div>" +
+      '<div class="dh-text"><h1 class="gh">' + esc(e.name) + '</h1><p class="sub mono">Gesamt Zeit ' + hms(e.duration) + "</p></div>" +
+      '<div class="ent-acts"><button class="ent-edit-pill" data-act="entry-edit" data-id="' + esc(id) + '">Bearbeiten</button>' +
+      '<button class="dots-btn ent-dots" data-act="entry-menu" data-id="' + esc(id) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div></div>' +
       '<div class="sec"><h2>Details</h2></div>' +
       '<div class="card kv-card">' + rows + "</div>" +
 
-      '<div class="sec"><h2>Bilder</h2><span>' + imgs.length + "</span></div>" + photos +
-      '<button class="add-row" data-act="entry-edit" data-id="' + esc(id) + '">Bearbeiten</button>';
+      (imgs.length ? '<div class="sec"><h2>Bilder</h2><span>' + imgs.length + "</span></div>" + photos : "");
   }
 
   // ---------- Globale Suche ----------
@@ -2288,6 +3076,7 @@ function appStart() {
     var fn = FUNCS.filter(function (f) { return matchAll(lowerOf(f.title + " " + f.sub + " " + f.kw), toks); });
     var prj = st.projects.filter(function (p) { return matchAll(lowerOf(p), toks); });
     var grp = st.groups.filter(function (g) { return matchAll(lowerOf(g.name + " " + g.project), toks); });
+    var cus = st.customers.filter(function (c) { return matchAll(lowerOf([c.name, c.address, c.phone, c.email].join(" ")), toks); });
     var ent = st.entries.filter(function (e) {
       var descs = photosOf(e).map(function (x) { return x.d || ""; }).join(" ");
       return matchAll(lowerOf([e.name, e.project, groupName(e.groupId), descs, e.qty ? e.qty + " stück" : ""].join(" ")), toks);
@@ -2300,6 +3089,10 @@ function appStart() {
     if (prj.length) {
       out += '<div class="sec"><h2>Projekte</h2><span>' + prj.length + "</span></div><div class=\"list\">" +
         prj.slice(0, 25).map(function (p) { return srRow("project", p, p, "Projekt"); }).join("") + "</div>";
+    }
+    if (cus.length) {
+      out += '<div class="sec"><h2>Kunden</h2><span>' + cus.length + '</span></div><div class="list">' +
+        cus.slice(0, 25).map(function (c) { return srRow("customer", c.id, c.name, c.address || "Kunde"); }).join("") + "</div>";
     }
     if (grp.length) {
       out += '<div class="sec"><h2>Baugruppen</h2><span>' + grp.length + "</span></div><div class=\"list\">" +
@@ -2446,11 +3239,7 @@ function appStart() {
   function openCustDelConfirm(id) {
     var c = st.customers.filter(function (x) { return x.id === id; })[0];
     if (!c) return;
-    $("sheet").innerHTML =
-      '<div class="grab"></div><div class="sheet-title">Kunde wirklich löschen?</div>' +
-      '<p class="confirm-text">„' + esc(c.name) + "“ wird gelöscht. Der Projektordner bleibt erhalten.</p>" +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbruch</button>' +
-      '<button class="sheet-btn half danger" data-act="cust-del-ok" data-id="' + esc(id) + '">Löschen</button></div>';
+    askDelete("Wirklich löschen?", "„" + esc(c.name) + "“ wird gelöscht. Der Projektordner bleibt erhalten.", "cust-del-ok", id);
   }
   function customersHtml() {
     var list = st.customers.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
@@ -2467,19 +3256,44 @@ function appStart() {
   function custField(id, label, val, type) {
     return '<label class="kw-l">' + label + '</label><input id="' + id + '" type="' + (type || "text") + '" class="text-input full" value="' + esc(val || "") + '" autocomplete="off">';
   }
+  function custProjectsHtml(c) {
+    // Projekte des Kunden: direkt verknüpfte Projekte und Projekte aus seinen Kalkulationen
+    var names = [];
+    if (c && c.id) {
+      st.projects.forEach(function (pn) { if (PMETA[pn] && PMETA[pn].customer === c.id) names.push(pn); });
+      load("zeit_calcs", []).forEach(function (k) {
+        if (k.customerId === c.id && k.project && names.indexOf(k.project) < 0) names.push(k.project);
+      });
+    }
+    var items = names.length
+      ? names.map(function (pn) {
+          return '<button class="cust-proj-item" data-act="cust-open-project" data-id="' + esc(pn) + '"><span>' + esc(pn) + "</span>" + ICO_R + "</button>";
+        }).join("")
+      : '<p class="sub">Noch kein Projekt zugewiesen. Im Projektmenü über „Zu Kundenprofil hinzufügen“ oder in einer Kalkulation über „Projekt zuordnen“ verknüpfen.</p>';
+    return '<div class="cust-projects"><label class="kw-l">Projekte</label>' + items + "</div>";
+  }
+  function custCalcsHtml(c) {
+    var calcs = (c && c.id) ? load("zeit_calcs", []).filter(function (x) { return x.customerId === c.id; }) : [];
+    if (!calcs.length) return "";
+    // Der Eintrag zeigt den Projektnamen, öffnet aber die Kalkulation
+    return '<div class="cust-projects"><label class="kw-l">Kalkulationen</label>' + calcs.map(function (k) {
+      return '<button class="cust-proj-item" data-act="cust-open-calc" data-id="' + esc(k.id) + '"><span>' + esc(k.project || k.name) + "</span>" + ICO_R + "</button>";
+    }).join("") + "</div>";
+  }
   function custFormHtml() {
     var isNew = st.custEdit === "new";
     var c = isNew ? { projectName: st.custPrefill || "" } : (st.customers.filter(function (x) { return x.id === st.custEdit; })[0] || {});
-    var mapsBtn = c.maps ? '<a class="add-row cust-link" href="' + esc(c.maps) + '" target="_blank" rel="noopener">Standort auf Karte öffnen</a>' : "";
-    var projBtn = (!isNew && c.projectName && st.projects.indexOf(c.projectName) >= 0) ? '<button class="add-row" data-act="cust-proj" data-id="' + esc(c.projectName) + '">Projekt „' + esc(c.projectName) + "“ öffnen</button>" : "";
-    var delBtn = !isNew ? '<button class="del-link" data-act="cust-del" data-id="' + esc(c.id) + '">Kunde löschen</button>' : "";
+    var mapsBtn = c.maps ? '<a class="add-row cust-link" href="' + esc(c.maps) + '" target="_blank" rel="noopener">' + (c.address ? esc(c.address) : "Standort auf Karte öffnen") + "</a>" : "";
+    var projBtn = "";
+    var delBtn = !isNew ? '<button class="cust-del-bar" data-act="cust-del-ask" data-id="' + esc(c.id) + '">Kunde löschen</button>' : "";
     return '<button class="back" data-act="cust-back">' + ICO_L + " Kunden</button>" +
-      "<h1>" + (isNew ? "Neuer Kunde" : esc(c.name)) + "</h1>" +
+      (isNew ? "<h1>Neuer Kunde</h1>" : "") +
       '<div class="card pref-card cust-form">' +
-        custField("cf_name", "Name", c.name) + custField("cf_proj", "Projektname", c.projectName) +
+        custField("cf_name", "Name", c.name) + custProjectsHtml(c) + custCalcsHtml(c) +
         custField("cf_addr", "Anschrift", c.address) + custField("cf_phone", "Telefon", c.phone, "tel") +
         custField("cf_email", "E-Mail", c.email, "email") + custField("cf_web", "Website", c.website, "url") +
-        custField("cf_maps", "Google-Maps-Link zum Standort", c.maps, "url") +
+        custField("cf_maps", "Google-Maps-Link (aus Maps hier einfügen)", c.maps, "url") +
+        '<label class="kw-l">Info</label><textarea id="cf_info" class="text-input full" rows="3">' + esc(c.info || "") + "</textarea>" +
       "</div>" + mapsBtn + projBtn +
       '<div class="sheet-row"><button class="sheet-btn half" data-act="cust-back">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="cust-save">Speichern</button></div>' + delBtn;
@@ -2488,27 +3302,35 @@ function appStart() {
   // ---------- Parameter-Bibliothek: Verfahren mit Einheiten ----------
   function R(label, unit, min, max, step) { return { label: label, unit: unit, type: "range", min: min, max: max, step: step }; }
   function LST(label, unit, options) { return { label: label, unit: unit, type: "list", options: options }; }
+  var WELD_DB = {
+    mag: ["G3Si1", "G4Si1", "G4Si1 Fülldraht", "G 19 9 L (Edelstahl 308L)", "G 19 12 3 L (Edelstahl 316L)"],
+    mig: ["AlMg4,5Mn", "AlMg5", "AlMg3", "AlSi5", "CuSi3"],
+    wig: ["ER70S-2", "ER70S-6", "ER308L", "ER309L", "ER316L", "ER2209", "ER4043", "ER5356", "ER5183", "ERNiCr-3"],
+    eh: ["mt-Nickel Elektrode", "E 7018", "E 7016", "E 7024", "E 6013", "E 6010", "E 308L-16", "E 309L-16", "E 316L-16"]
+  };
   var PROC_LIB = [
-    { name: "MAG-Schweißen", group: "Schweißen", params: [R("Strom", "A", 50, 350, 5), R("Spannung", "V", 14, 35, 0.5), R("Drahtvorschub", "m/min", 2, 20, 0.5), LST("Drahtdurchmesser", "mm", ["0.8", "1.0", "1.2", "1.6"]), LST("Schutzgasart", "", ["Ar/CO2 82/18", "Ar/CO2 92/8", "CO2"]), R("Schutzgasmenge", "l/min", 8, 25, 1), LST("Zusatzart", "", ["G3Si1", "G4Si1", "G4Si1 Fülldraht"])] },
-    { name: "MIG-Schweißen", group: "Schweißen", params: [R("Strom", "A", 50, 350, 5), R("Spannung", "V", 14, 35, 0.5), R("Drahtvorschub", "m/min", 2, 20, 0.5), LST("Drahtdurchmesser", "mm", ["0.8", "1.0", "1.2"]), LST("Schutzgasart", "", ["Argon", "Argon/Helium"]), R("Schutzgasmenge", "l/min", 8, 25, 1), LST("Zusatzart", "", ["AlMg4,5Mn", "AlMg5", "AlSi5"])] },
-    { name: "WIG-Schweißen", group: "Schweißen", params: [R("Strom", "A", 5, 300, 1), R("Spannung", "V", 8, 25, 0.5), LST("Zusatzart", "", ["ER70S-6", "ER308L", "ER316L", "ER4043", "ER5356"]), LST("Zusatz-Durchmesser", "mm", ["1.0", "1.6", "2.4", "3.2"]), LST("Elektroden-Durchmesser", "mm", ["1.0", "1.6", "2.4", "3.2"]), LST("Gasart", "", ["Argon", "Argon/Helium", "Helium"]), R("Gasmenge", "l/min", 5, 25, 1)] },
-    { name: "E-Hand-Schweißen", group: "Schweißen", params: [R("Strom", "A", 30, 250, 5), LST("Elektrodentyp", "", ["E 7018", "E 6013", "E 6010"]), LST("Elektroden-Durchmesser", "mm", ["2.0", "2.5", "3.2", "4.0"])] },
-    { name: "Punktschweißen", group: "Schweißen", params: [R("Schweißstrom", "kA", 1, 20, 0.5), R("Schweißzeit", "ms", 10, 1000, 10), R("Elektrodenkraft", "kN", 1, 10, 0.5)] },
-    { name: "Brennschneiden", group: "Schneiden", params: [R("Schnittdicke", "mm", 3, 200, 1), R("Sauerstoffdruck", "bar", 1, 10, 0.5), LST("Brennerdüse", "", ["1", "2", "3", "4", "5"])] },
-    { name: "Plasmaschneiden", group: "Schneiden", params: [R("Strom", "A", 20, 400, 5), R("Schnittgeschwindigkeit", "mm/min", 200, 8000, 100), LST("Plasmagas", "", ["Luft", "Stickstoff", "Argon/H2"])] },
-    { name: "Bohren", group: "Spanend", params: [R("Bohrdurchmesser", "mm", 1, 30, 0.5), R("Drehzahl", "U/min", 100, 3000, 50), R("Vorschub", "mm/U", 0.02, 0.5, 0.01)] },
-    { name: "Fräsen", group: "Spanend", params: [R("Fräserdurchmesser", "mm", 2, 32, 1), R("Drehzahl", "U/min", 200, 6000, 50), R("Vorschub", "mm/min", 50, 2000, 10)] },
-    { name: "Sägen", group: "Spanend", params: [LST("Sägeblatt", "", ["HSS", "Bimetall", "Hartmetall"]), R("Schnittgeschwindigkeit", "m/min", 10, 120, 1), LST("Zahnteilung", "mm", ["1.4", "2.0", "3.0"])] },
-    { name: "Schleifen", group: "Spanend", params: [LST("Körnung", "", ["40", "60", "80", "120", "180"]), R("Drehzahl", "U/min", 1000, 6000, 100)] },
-    { name: "Biegen", group: "Umformen", params: [R("Biegewinkel", "°", 0, 180, 1), R("Biegeradius", "mm", 2, 100, 1), R("Biegekraft", "t", 10, 300, 5)] },
+    { name: "MAG-Schweißen", num: "135", group: "Schweißen", params: [R("Strom", "A", 50, 350, 5), R("Spannung", "V", 14, 35, 0.5), R("Drahtvorschub", "m/min", 2, 20, 0.5), LST("Drahtdurchmesser", "mm", ["0.8", "1.0", "1.2", "1.6"]), LST("Schutzgasart", "", ["Ar/CO2 82/18", "Ar/CO2 92/8", "CO2"]), R("Schutzgasmenge", "l/min", 8, 25, 1), LST("Zusatzart", "", WELD_DB.mag), R("Nahtlänge", "mm", 1, 5000, 10), R("a-Maß", "mm", 1, 30, 0.5)] },
+    { name: "MIG-Schweißen", num: "131", group: "Schweißen", params: [R("Strom", "A", 50, 350, 5), R("Spannung", "V", 14, 35, 0.5), R("Drahtvorschub", "m/min", 2, 20, 0.5), LST("Drahtdurchmesser", "mm", ["0.8", "1.0", "1.2"]), LST("Schutzgasart", "", ["Argon", "Argon/Helium"]), R("Schutzgasmenge", "l/min", 8, 25, 1), LST("Zusatzart", "", WELD_DB.mig), R("Nahtlänge", "mm", 1, 5000, 10), R("a-Maß", "mm", 1, 30, 0.5)] },
+    { name: "WIG-Schweißen", num: "141", group: "Schweißen", params: [R("Strom", "A", 5, 300, 1), R("Spannung", "V", 8, 25, 0.5), LST("Zusatzart", "", WELD_DB.wig), LST("Zusatz-Durchmesser", "mm", ["1.0", "1.6", "2.4", "3.2"]), LST("Wolfram-Durchmesser", "mm", ["1.0", "1.6", "2.4", "3.2"]), LST("Gasart", "", ["Argon", "Argon/Helium", "Helium"]), R("Gasmenge", "l/min", 5, 25, 1), R("Nahtlänge", "mm", 1, 5000, 10), R("a-Maß", "mm", 1, 30, 0.5)] },
+    { name: "E-Hand-Schweißen", num: "111", group: "Schweißen", params: [R("Strom", "A", 30, 250, 5), LST("Elektrodentyp", "", WELD_DB.eh), LST("Elektroden-Durchmesser", "mm", ["2.0", "2.5", "3.2", "4.0"]), R("Elektrodenverbrauch", "kg", 0, 20, 0.05), R("Nahtlänge", "mm", 1, 5000, 10), R("a-Maß", "mm", 1, 30, 0.5)] },
+    { name: "Punktschweißen", num: "21", group: "Schweißen", params: [R("Schweißstrom", "kA", 1, 20, 0.5), R("Schweißzeit", "ms", 10, 1000, 10), R("Elektrodenkraft", "kN", 1, 10, 0.5), R("Blechdicke", "mm", 0.5, 6, 0.1), R("Punktabstand", "mm", 10, 200, 5)] },
+    { name: "Brennschneiden", group: "Trennen", params: [R("Schnittdicke", "mm", 3, 200, 1), R("Schneidsauerstoffdruck", "bar", 1, 10, 0.5), LST("Brennerdüse", "", ["1", "2", "3", "4", "5"]), R("Schnittlänge", "mm", 1, 3000, 1)] },
+    { name: "Plasmaschneiden", group: "Trennen", params: [R("Strom", "A", 20, 400, 5), R("Schnittgeschwindigkeit", "mm/min", 200, 8000, 100), LST("Plasmagas", "", ["Luft", "Stickstoff", "Argon/H2"]), R("Schnittlänge", "mm", 1, 3000, 1)] },
+    { name: "Sägen", group: "Trennen", params: [LST("Sägeblatt", "", ["HSS", "Bimetall", "Hartmetall"]), R("Schnittgeschwindigkeit", "m/min", 10, 120, 1), LST("Zahnteilung", "mm", ["1.4", "2.0", "3.0"]), R("Schnittlänge", "mm", 1, 3000, 1)] },
+    { name: "Flexschnitt", group: "Trennen", params: [LST("Scheibendicke", "mm", ["1.0", "1.6", "2.0", "2.5", "3.0"]), R("Scheibenverbrauch", "Stk", 0, 50, 1), R("Schnittlänge", "mm", 1, 3000, 1)] },
+    { name: "Bohren", group: "Spanend", params: [R("Bohrdurchmesser", "mm", 1, 30, 0.5), R("Drehzahl", "U/min", 100, 3000, 50), R("Vorschub", "mm/U", 0.02, 0.5, 0.01), LST("Bohrertyp", "", ["HSS", "HSS-Co", "Hartmetall"]), LST("Kühlschmierstoff", "", ["Bohröl", "Emulsion", "trocken"]), R("Bohrtiefe", "mm", 1, 200, 1)] },
+    { name: "Fräsen", group: "Spanend", params: [R("Fräserdurchmesser", "mm", 2, 32, 1), R("Drehzahl", "U/min", 200, 6000, 50), R("Vorschub", "mm/min", 50, 2000, 10), R("Zähnezahl", "", 2, 12, 1), R("Schnitttiefe", "mm", 0.5, 30, 0.5), LST("Kühlschmierstoff", "", ["Emulsion", "Öl", "trocken"])] },
+    { name: "Schleifen", group: "Spanend", params: [LST("Körnung", "", ["40", "60", "80", "120", "180"]), LST("Schleifmittel", "", ["Korund", "Siliziumkarbid", "Keramik"]), R("Drehzahl", "U/min", 1000, 6000, 100), R("Scheibendurchmesser", "mm", 75, 230, 5)] },
+    { name: "Biegen", group: "Umformen", params: [R("Biegewinkel", "°", 0, 180, 1), R("Biegeradius", "mm", 2, 100, 1), R("Biegekraft", "t", 10, 300, 5), R("Biegelänge", "mm", 50, 4000, 10)] },
     { name: "Richten", group: "Umformen", params: [R("Richtkraft", "t", 5, 200, 5)] },
-    { name: "Nieten", group: "Verbinden", params: [LST("Nietdurchmesser", "mm", ["3", "4", "5", "6", "8"]), R("Nietlänge", "mm", 5, 60, 1)] },
+    { name: "Nieten", group: "Verbinden", params: [LST("Nietdurchmesser", "mm", ["3", "4", "5", "6", "8"]), R("Nietlänge", "mm", 5, 60, 1), LST("Nietart", "", ["Blindniet", "Vollniet", "Stanzniet"])] },
     { name: "Schraubverbindung", group: "Verbinden", params: [LST("Schraubengröße", "", ["M6", "M8", "M10", "M12", "M16", "M20"]), R("Anzugsmoment", "Nm", 5, 600, 5), LST("Festigkeitsklasse", "", ["8.8", "10.9", "12.9"])] },
     { name: "Gewindeschneiden", group: "Verbinden", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12"]), R("Drehzahl", "U/min", 20, 300, 10)] },
     { name: "Löten", group: "Verbinden", params: [LST("Lot", "", ["Ag-Lot", "Messinglot", "Weichlot"]), R("Temperatur", "°C", 180, 900, 5)] },
     { name: "Kleben", group: "Verbinden", params: [LST("Klebstoff", "", ["Epoxid", "PUR", "Acryl"]), R("Aushärtezeit", "min", 5, 1440, 5)] },
-    { name: "Strahlen", group: "Oberfläche", params: [LST("Strahlmittel", "", ["Korund", "Glasperlen", "Stahlgrit"]), R("Strahldruck", "bar", 2, 8, 0.5)] },
-    { name: "Beschichten", group: "Oberfläche", params: [R("Schichtdicke", "µm", 20, 300, 5), R("Trockenzeit", "min", 5, 240, 5)] },
+    { name: "Strahlen", group: "Oberfläche", params: [LST("Strahlmittel", "", ["Korund", "Glasperlen", "Stahlgrit"]), R("Strahldruck", "bar", 2, 8, 0.5), LST("Reinheitsgrad", "", ["Sa 2", "Sa 2½", "Sa 3"])] },
+    { name: "Zinkputz", group: "Oberfläche", params: [LST("Art des Bauteils", "", ["Blech", "Rohr", "Profil", "Gussteil", "Schweißbaugruppe", "Stahlkonstruktion", "Geländer", "Tor oder Zaun", "Sonstiges"]), { label: "Maße (Höhe × Breite × Länge)", unit: "mm", type: "text" }] },
+    { name: "Beschichten", group: "Oberfläche", params: [LST("Beschichtungsart", "", ["Zundern", "Wachsen oder Ölen", "Schwarzbrennen", "Nasslack sprühen", "Nasslack streichen", "Brünieren"]), LST("Decklack oder Grundierung", "", ["Grundierung", "Decklack"]), R("Anzahl Anstriche", "", 1, 6, 1), R("Schichtdicke", "µm", 20, 300, 5), R("Trockenzeit", "min", 5, 240, 5)] },
     { name: "Verzinken", group: "Oberfläche", params: [R("Zinkschichtdicke", "µm", 40, 200, 5)] }
   ];
 
@@ -2518,7 +3340,8 @@ function appStart() {
     return { word: k.word, process: "", params: [{ label: k.label || k.word, unit: k.unit || "", type: "range", min: k.min, max: k.max, step: k.step }] };
   }
   function paramKind(p) {
-    if (p.type === "list" && /zusatz/i.test(p.label) && !/durchmesser/i.test(p.label)) return "text";
+    if (p.type === "text") return "text";
+    if (p.type === "list" && /zusatz/i.test(p.label) && !/durchmesser/i.test(p.label) && !(p.options && p.options.length)) return "text";
     return p.type;
   }
   function paramValues(p) {
@@ -2526,6 +3349,7 @@ function appStart() {
     return p.type === "list" ? (p.options || []).slice() : kwValues(p);
   }
   function paramSummary(p) {
+    if (p.type === "text") return "Freitext";
     if (p.type === "list") return "Auswahl: " + (p.options || []).join(", ");
     return p.min + "–" + p.max + (p.unit ? " " + p.unit : "") + ", Schritt " + p.step;
   }
@@ -2560,6 +3384,55 @@ function appStart() {
     cur = startIdx;
     w.scrollLeft = startIdx * 56;
     mark(startIdx);
+  }
+  // Am Desktop: Mausrad bewegt die Werte-Walzen (Stückzahl und Parameter)
+  document.addEventListener("wheel", function (e) {
+    var wrap = e.target && e.target.closest ? e.target.closest(".qty-wheel-wrap") : null;
+    var w = wrap ? wrap.querySelector(".qty-wheel") : null;
+    if (!w || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    w.scrollLeft += e.deltaY;
+  }, { passive: false });
+  // Parameter-Eingabe per Klick auf die Mitte (Desktop): Wert direkt eintippen
+  function pwEdit(lens) {
+    var wrap = lens.parentNode;
+    var w = wrap.querySelector(".pw");
+    if (!w || !w.__it) return;
+    var it = w.__it, vals = paramValues(it.p);
+    var old = wrap.querySelector(".pw-input");
+    if (old) old.parentNode.removeChild(old);
+    var on = w.querySelector(".on");
+    var inp = document.createElement("input");
+    inp.className = "pw-input";
+    inp.type = "text";
+    inp.setAttribute("inputmode", "decimal");
+    inp.value = on ? on.textContent : "";
+    wrap.appendChild(inp);
+    inp.select();
+    inp.focus();
+    var closed = false;
+    function done(apply) {
+      if (closed) return;
+      closed = true;
+      var txt = inp.value.trim();
+      if (inp.parentNode) inp.parentNode.removeChild(inp);
+      if (!apply || !txt) return;
+      var idx = -1;
+      if (typeof vals[0] === "number") {
+        var n = parseFloat(txt.replace(",", "."));
+        if (isNaN(n)) return;
+        var best = Infinity;
+        vals.forEach(function (v, k) { var d = Math.abs(v - n); if (d < best) { best = d; idx = k; } });
+      } else {
+        idx = vals.findIndex(function (v) { return String(v).toLowerCase() === txt.toLowerCase(); });
+      }
+      if (idx >= 0) w.scrollLeft = idx * 56;
+    }
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); done(true); }
+      else if (e.key === "Escape") { done(false); }
+    });
+    inp.addEventListener("blur", function () { done(true); });
   }
   function matchedKws() {
     if (!(st.modal && st.modal.isNew)) return [];
@@ -2613,6 +3486,17 @@ function appStart() {
           right += '<div class="kp-box"><label>' + lab + '</label><input type="text" class="text-input pt-text" data-w="' +
             esc(k.word) + '" data-l="' + esc(p.label) + '" data-u="' + esc(p.unit || "") + '" value="' +
             esc(rec ? rec.value : "") + '" placeholder="Eingeben" autocomplete="off"></div>';
+        } else if (p.type === "list") {
+          var srec = st.procTmp.filter(function (r) { return r.word === k.word && r.label === p.label; })[0];
+          right += '<div class="kp-box"><label>' + lab + '</label><select class="text-input pt-text" data-w="' +
+            esc(k.word) + '" data-l="' + esc(p.label) + '" data-u="' + esc(p.unit || "") + '"><option value="">–</option>' +
+            (p.options || []).map(function (o) { return '<option value="' + esc(o) + '"' + (srec && srec.value === o ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") +
+            "</select></div>";
+        } else if (p.input === "field" && !paramValues(p).length) {
+          var nrec = st.procTmp.filter(function (r) { return r.word === k.word && r.label === p.label; })[0];
+          right += '<div class="kp-box"><label>' + lab + '</label><input type="number" inputmode="decimal" step="any" class="text-input pt-text" data-w="' +
+            esc(k.word) + '" data-l="' + esc(p.label) + '" data-u="' + esc(p.unit || "") + '" value="' +
+            esc(nrec ? nrec.value : "") + '" placeholder="Wert" autocomplete="off"></div>';
         } else {
           right += '<div class="kp-box"><label>' + lab + '</label><div class="qty-wheel-wrap"><div class="qty-wheel pw"></div><div class="qty-lens"></div></div></div>';
           pend.push({ word: k.word, p: p });
@@ -2629,6 +3513,7 @@ function appStart() {
     var wheels = kp.querySelectorAll(".pw");
     pend.forEach(function (it, i) {
       var w = wheels[i];
+      if (w) w.__it = it;
       var vals = paramValues(it.p);
       if (!w || !vals.length) return;
       var rec = st.procTmp.filter(function (r) { return r.word === it.word && r.label === it.p.label; })[0];
@@ -2654,12 +3539,10 @@ function appStart() {
     var rows = "", last = "";
     PROC_LIB.forEach(function (pr, i) {
       if (pr.group !== last) { rows += '<div class="pick-head">' + esc(pr.group) + "</div>"; last = pr.group; }
-      rows += '<button class="sheet-btn" data-act="kw-proc" data-val="' + i + '">' + esc(pr.name) + "</button>";
+      rows += '<button class="sheet-btn" data-act="kw-proc" data-val="' + i + '">' + esc(pr.name) + (pr.num ? " (Nr. " + esc(pr.num) + ")" : "") + "</button>";
     });
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verfahren wählen</div>' +
-      '<button class="sheet-btn" data-act="proc-custom">+ Eigenes Verfahren anlegen</button>' + rows +
-      '<button class="sheet-btn" data-act="kw-proc" data-val="-1">Ohne Verfahren</button>' +
-      '<button class="sheet-btn" data-act="kw-back">Zurück</button>';
+      '<button class="sheet-btn" data-act="proc-custom">+ Eigenes Verfahren anlegen</button>' + rows;
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -2674,9 +3557,178 @@ function appStart() {
     var inp = $("pvIn");
     if (inp) inp.focus();
   }
+  function restoreHtml() {
+    return '<div class="sec"><h2>Restaurierung</h2></div>' +
+      '<p class="sub">Stelle deine Daten aus einer zuvor gesicherten Datei wieder her. Vorhandene Daten mit gleichem Namen werden überschrieben.</p>' +
+      '<button class="add-row" data-act="restore-pick">Sicherungsdatei wählen</button>' +
+      '<input type="file" id="restoreFile" accept=".json,application/json" hidden>';
+  }
+  function calcHtml() {
+    var list = load("zeit_calcs", []);
+    if (st.calcId) return calcDetailHtml(st.calcId);
+    var items = list.length
+      ? list.map(function (c) {
+          var title = c.project || c.name;
+          return '<button class="card calc-item" data-act="calc-open" data-id="' + esc(c.id) + '"><b>' + esc(title) + "</b></button>";
+        }).join("")
+      : '<div class="empty">Noch keine Kalkulation.</div>';
+    return "<h1>Kalkulation</h1>" +
+      '<div class="calc-page">' +
+        '<div class="card calc-panel calc-panel-list">' +
+          '<div class="calc-panel-title">Bereits Kalkuliert</div>' +
+          '<div class="calc-search-wrap">' +
+            '<input type="search" id="calcSearch" class="text-input full calc-search" placeholder="Projekt- oder Kalkulationstitel suchen" autocomplete="off">' +
+            '<div id="calcSuggest" class="calc-dd calc-suggest" hidden></div>' +
+          "</div>" +
+          '<div class="calc-list">' + items + "</div>" +
+        "</div>" +
+        '<div class="card calc-panel calc-panel-new">' +
+          '<div class="calc-panel-title">Neue Kalkulation anlegen</div>' +
+          '<p class="sub calc-panel-sub">Lege eine Kalkulation an und ordne ihr danach Kunde und Projekt zu.</p>' +
+          '<button class="add-row calc-new-btn" data-act="calc-new">+ Neue Kalkulation anlegen</button>' +
+        "</div>" +
+      "</div>";
+  }
+  function calcTitleOf(c) { return c.project || c.name; }
+  // Suche wie bei Google: passende Treffer als Vorschläge zum Öffnen
+  document.addEventListener("change", function (ev) {
+    if (!ev.target || ev.target.id !== "calcText") return;
+    var txt = ev.target.value;
+    save("zeit_calcs", load("zeit_calcs", []).map(function (x) { return x.id === st.calcId ? Object.assign({}, x, { text: txt }) : x; }));
+    renderMain();
+  });
+  document.addEventListener("input", function (ev) {
+    if (!ev.target || ev.target.id !== "calcSearch") return;
+    var q = ev.target.value.trim().toLowerCase();
+    var box = $("calcSuggest");
+    if (!box) return;
+    var hits = q ? load("zeit_calcs", []).filter(function (c) {
+      var cu = c.customerId ? st.customers.filter(function (x) { return x.id === c.customerId; })[0] : null;
+      return (calcTitleOf(c) + " " + (c.name || "") + " " + (cu ? cu.name : "")).toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 6) : [];
+    box.innerHTML = hits.map(function (c) {
+      return '<button class="calc-dd-item" data-act="calc-open" data-id="' + esc(c.id) + '">' + esc(calcTitleOf(c)) + "</button>";
+    }).join("") || '<div class="calc-dd-item calc-dd-none">Keine Treffer</div>';
+    box.hidden = !q;
+  });
+  document.addEventListener("click", function (ev) {
+    var box = $("calcSuggest");
+    if (box && !box.hidden && !(ev.target.closest && ev.target.closest(".calc-search-wrap"))) box.hidden = true;
+  });
+  // Stundensatz: erster Eintrag unter Einstellungen > Kalkulation mit Lohn/Satz/Stunde
+  function calcRate() {
+    var f = (loadCosts().fixed || []).filter(function (k) { return /stunde|lohn|satz|geselle|meister|arbeit/i.test(k.name || ""); })[0];
+    return f ? (parseFloat(String(f.value || "").replace(",", ".")) || 0) : 0;
+  }
+  // Textkalkulation: Dreisatz aus den gespeicherten Zeiten (Gesamtzeit / Stückzahl) je Projekt oder Arbeitsschritt
+  function calcEstimate(text) {
+    var out = { sec: 0, labor: 0, material: 0, rows: [], unknown: [], rate: calcRate() };
+    var prices = loadCosts().preset || {};
+    var projects = st.projects.slice().sort(function (a, b) { return b.length - a.length; });
+    var keys = ["edelstahl", "stahl", "aluminium", "alu", "zusatz", "kohle"];
+    (text || "").split(/\n|;/).forEach(function (raw) {
+      var l = raw.trim();
+      if (!l) return;
+      var low = l.toLowerCase();
+      var m = low.match(/(\d+(?:[.,]\d+)?)/);
+      var qty = m ? parseFloat(m[1].replace(",", ".")) : 1;
+      var mk = keys.filter(function (k) { return low.indexOf(k) >= 0; })[0];
+      if (mk && /kg/.test(low)) {
+        var key = mk === "aluminium" ? "alu" : mk;
+        var price = parseFloat(String(prices[key] || "").replace(",", ".")) || 0;
+        var mc = qty * price;
+        out.material += mc;
+        out.rows.push({ text: l, label: "Material", amount: mc, money: true });
+        return;
+      }
+      var pn = projects.filter(function (x) { return low.indexOf(x.toLowerCase()) >= 0; })[0];
+      var sel = [], label = "";
+      if (pn) {
+        sel = st.entries.filter(function (e) { return e.project === pn && e.duration > 0; });
+        label = pn;
+      } else {
+        var kw = (st.keywords || []).map(function (k) { return (k.word || "").toLowerCase(); })
+          .filter(function (w) { return w && low.indexOf(w) >= 0; })[0];
+        var named = st.entries.filter(function (e) { return e.duration > 0 && e.name && low.indexOf(e.name.toLowerCase()) >= 0; });
+        sel = kw ? st.entries.filter(function (e) { return e.duration > 0 && (e.name || "").toLowerCase().indexOf(kw) >= 0; }) : named;
+        label = kw || (named[0] && named[0].name) || "";
+      }
+      if (!sel.length) { out.unknown.push(l); return; }
+      var totSec = sel.reduce(function (a, e) { return a + (e.duration || 0); }, 0);
+      var totQty = sel.reduce(function (a, e) { return a + (e.qty || 1); }, 0) || 1;
+      var sec = totSec / totQty * qty;
+      out.sec += sec;
+      out.rows.push({ text: l, label: label, qty: qty, sec: sec, base: totQty, baseSec: totSec });
+    });
+    out.labor = out.sec / 3600 * out.rate;
+    return out;
+  }
+  function calcNum(v) { var n = parseFloat(String(v || "").replace(",", ".")); return isNaN(n) ? 0 : n; }
+  function calcLineAmount(ln) { return calcNum(ln.qty) * calcNum(ln.price); }
+  function calcTotals(lines) {
+    var hours = 0, cost = 0;
+    lines.forEach(function (ln) {
+      cost += calcLineAmount(ln);
+      if (/^(h|std|stunde|stunden)/i.test(String(ln.unit || "").trim())) hours += calcNum(ln.qty);
+    });
+    return { hours: hours, cost: cost };
+  }
+  function calcDetailHtml(id) {
+    var calcs = load("zeit_calcs", []);
+    var c = calcs.filter(function (x) { return x.id === id; })[0];
+    if (!c) { st.calcId = null; return calcHtml(); }
+    var cu = c.customerId ? st.customers.filter(function (x) { return x.id === c.customerId; })[0] : null;
+    var lines = Array.isArray(c.lines) ? c.lines : [];
+    var t = calcTotals(lines);
+    var est = calcEstimate(c.text);
+    var totSec = t.hours * 3600 + est.sec;
+    var totCost = t.cost + est.labor + est.material;
+    var estRows = est.rows.map(function (r) {
+      if (r.money) return '<div class="kv"><span>' + esc(r.text) + '</span><b>' + r.amount.toFixed(2).replace(".", ",") + " €</b></div>";
+      return '<div class="kv"><span>' + esc(r.text) + '<small class="calc-est-note"> → ' + esc(r.label) + ": " + r.base + " Stk. = " + hms(r.baseSec) + "</small></span><b class=\"mono\">" + hms(r.sec) + "</b></div>";
+    }).join("");
+    var textBlock = '<div class="calc-text-field">' +
+      '<label class="kw-l">Textkalkulation</label>' +
+      '<p class="sub calc-panel-sub">Beschreibe Bauteile oder das ganze Projekt, Stückzahlen und Arbeitsschritte. Die Zeiten werden aus den gespeicherten Daten berechnet.</p>' +
+      '<textarea id="calcText" class="text-input full calc-text" rows="6" placeholder="z. B.&#10;Abdeckrosette 10 Stk.&#10;Bohren 4 Stk.&#10;5 kg Stahl">' + esc(c.text || "") + "</textarea>" +
+      (estRows ? '<div class="calc-total card calc-est">' + estRows +
+        (est.rate ? "" : '<p class="sub calc-panel-sub">Kein Stundensatz hinterlegt (Einstellungen › Kalkulation).</p>') + "</div>" : "") +
+      (est.unknown.length ? '<p class="sub calc-panel-sub">Nicht erkannt: ' + est.unknown.map(esc).join(", ") + "</p>" : "") +
+    "</div>";
+    var rows = lines.length ? lines.map(function (ln, i) {
+      return '<div class="calc-line"><input type="text" class="text-input cl-name" data-clf="name" data-i="' + i + '" placeholder="Bezeichnung" value="' + esc(ln.name || "") + '" autocomplete="off">' +
+        '<div class="cl-row"><input type="text" inputmode="decimal" class="text-input" data-clf="qty" data-i="' + i + '" placeholder="Menge" value="' + esc(ln.qty || "") + '">' +
+        '<input type="text" class="text-input" data-clf="unit" data-i="' + i + '" placeholder="Einheit" value="' + esc(ln.unit || "") + '">' +
+        '<input type="text" inputmode="decimal" class="text-input" data-clf="price" data-i="' + i + '" placeholder="€ / Einh." value="' + esc(ln.price || "") + '">' +
+        '<span class="cl-sum">' + calcNum(calcLineAmount(ln)).toFixed(2).replace(".", ",") + ' €</span>' +
+        '<button class="cl-del" data-act="calc-line-del" data-i="' + i + '" aria-label="Löschen">×</button></div></div>';
+    }).join("") : '<div class="empty">Noch keine Positionen.</div>';
+    var dd = st.calcDD;
+    var custList = dd === "cust" ? '<div class="calc-dd">' + st.customers.map(function (x) {
+          return '<button class="calc-dd-item" data-act="calc-cust" data-id="' + esc(x.id) + '">' + esc(x.name) + "</button>";
+        }).join("") + '<button class="calc-dd-item calc-dd-new" data-act="calc-cust-new">+ Neuer Kunde</button></div>' : "";
+    var projList = dd === "proj" ? '<div class="calc-dd">' + st.projects.map(function (pn) {
+          return '<button class="calc-dd-item" data-act="calc-proj" data-id="' + esc(pn) + '">' + esc(pn) + "</button>";
+        }).join("") + '<button class="calc-dd-item calc-dd-new" data-act="calc-proj-new">+ Neues Projekt</button></div>' : "";
+    return '<h1>Kalkulation</h1>' + textBlock +
+      '<div class="sec"><h2>Positionen</h2></div>' +
+      '<div class="calc-lines">' + rows + "</div>" +
+      '<button class="add-row" data-act="calc-line-add">+ Position hinzufügen</button>' +
+      '<div class="calc-total card">' +
+        '<div class="kv"><span>Gesamtzeit</span><b class="mono">' + hms(totSec) + "</b></div>" +
+        '<div class="kv"><span>Gesamtkosten</span><b>' + totCost.toFixed(2).replace(".", ",") + " €</b></div>" +
+      "</div>" +
+      '<div class="calc-assign">' +
+        '<div class="calc-assign-col"><button class="sheet-btn" data-act="calc-dd" data-val="cust">' + (cu ? "Kunde: " + esc(cu.name) : "Kundenprofil hinzufügen") + " ›</button>" + custList + "</div>" +
+        '<div class="calc-assign-col"><button class="sheet-btn" data-act="calc-dd" data-val="proj">' + (c.project ? "Projekt: " + esc(c.project) : "Projekt zuordnen") + " ›</button>" + projList + "</div>" +
+      "</div>" +
+      '<div class="sheet-row calc-actions"><button class="sheet-btn half danger" data-act="calc-del" data-id="' + esc(id) + '">Löschen</button>' +
+      '<button class="sheet-btn half ok" data-act="calc-save">Speichern</button></div>';
+  }
   function kwEditor() {
     var d = st.kwDraft;
     if (!d) return;
+    $("sheet").classList.add("kw-wide");
     var rows = d.params.map(function (p, i) {
       return '<div class="pref-row"><button class="kw-tap" data-act="kw-par-edit" data-val="' + i + '"><b>' + esc(p.label) +
         '</b> <span class="kw-meta">' + esc(paramSummary(p)) + "</span></button>" +
@@ -2709,6 +3761,9 @@ function appStart() {
         '<div style="flex:1"><label class="kw-l">Bis</label><input id="kpMax" type="number" step="any" class="text-input full" value="' + (p.max != null ? p.max : "") + '"></div>' +
         '<div style="flex:1"><label class="kw-l">Schritt</label><input id="kpStep" type="number" step="any" class="text-input full" value="' + (p.step != null ? p.step : "") + '"></div>' +
       "</div></div>" +
+      '<div id="kpInputRow" style="display:' + (isList ? "none" : "") + '"><label class="kw-l">Eingabe</label><div class="seg"><button class="seg-btn' + (p.input !== "field" ? " on" : "") + '" data-act="kp-input" data-val="wheel">Scrollrad</button>' +
+      '<button class="seg-btn' + (p.input === "field" ? " on" : "") + '" data-act="kp-input" data-val="field">Eingabefeld</button></div>' +
+      '<input type="hidden" id="kpInput" value="' + (p.input === "field" ? "field" : "wheel") + '"></div>' +
       '<div id="kpList" style="display:' + (isList ? "" : "none") + '"><label class="kw-l">Auswahlwerte, durch Komma getrennt</label>' +
         '<input id="kpOpts" class="text-input full" value="' + esc((p.options || []).join(", ")) + '"></div>' +
       '<div class="sheet-row"><button class="sheet-btn half" data-act="kw-back">Abbrechen</button>' +
@@ -2716,7 +3771,8 @@ function appStart() {
   }
   function libMenu() {
     var seen = {}, uniq = [];
-    PROC_LIB.forEach(function (pr) {
+    var chosen = st.kwDraft && st.kwDraft.process ? PROC_LIB.filter(function (pr) { return pr.name === st.kwDraft.process; })[0] : null;
+    (chosen ? [chosen] : PROC_LIB).forEach(function (pr) {
       pr.params.forEach(function (p) {
         var key = p.label + "|" + p.unit;
         if (!seen[key]) { seen[key] = true; uniq.push(p); }
@@ -2744,10 +3800,28 @@ function appStart() {
   }
 
   // ---------- Start ----------
+  if (!st.keywords.some(function (k) { return k.word === "zinkputz"; })) {
+    st.keywords.push({ word: "zinkputz", process: "Zinkputz", params: copyParams(PROC_LIB.filter(function (pr) { return pr.name === "Zinkputz"; })[0].params) });
+    st.keywords.sort(function (a, b) { return a.word.localeCompare(b.word, "de", { sensitivity: "base" }); });
+    save(K_KW, st.keywords);
+  }
   renderMain();
   if (st.running) startTick();
 }
 loadDB().then(appStart);
+// beim Öffnen und Zurückkehren Stand abgleichen, beim Verlassen hochladen
+(function () {
+  function autoSync() {
+    if (!appSyncReady || !window.__zeitSyncReady || !window.__zeitSyncReady()) return;
+    window.__zeitSync().then(function (r) { if (r.pulled) location.reload(); }).catch(function () {});
+  }
+  var appSyncReady = false;
+  setTimeout(function () { appSyncReady = true; autoSync(); }, 1500);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { if (appSyncReady && window.__zeitSyncReady && window.__zeitSyncReady()) window.__zeitSync().catch(function () {}); }
+    else autoSync();
+  });
+})();
 </script>
 </body>
 </html>
