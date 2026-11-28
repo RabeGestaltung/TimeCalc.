@@ -873,12 +873,14 @@ function appStart() {
     MEM.zeit_mt = mt;
     if (DBH) idbWrite("zeit_mt", mt);
     else { try { localStorage.setItem("zeit_mt", JSON.stringify(mt)); } catch (e) {} }
+    scheduleSync();
   }
   function del(k) {
     if (k.indexOf("zeit_images_") === 0) addTomb(k);
     delete MEM[k];
     if (DBH) idbWrite(k, undefined);
     else { try { localStorage.removeItem(k); } catch (e) {} }
+    scheduleSync();
   }
   var K_ENT = "zeit_entries", K_PRJ = "zeit_projects", K_GRP = "zeit_groups", K_RUN = "zeit_running", K_IMG = "zeit_images_", K_SORT = "zeit_sort";
   // Farbpalette für Projekte und Baugruppen: heller Hintergrund (bg) und kräftiger Punkt (dot)
@@ -1019,7 +1021,27 @@ function appStart() {
       idbWrite("zeit_entries", list);
     });
   }
-  function syncNow() {
+  // Automatisches Hochladen nach Änderungen: wartet kurz, lädt nur hoch und lädt die Seite nicht neu
+  var SYNC_T = null, SYNC_BUSY = false, SYNC_PENDING = false;
+  function scheduleSync() {
+    if (!syncConf()) { diag("Änderung gespeichert, aber keine Cloud-Verbindung hinterlegt"); return; }
+    clearTimeout(SYNC_T);
+    SYNC_T = setTimeout(runPush, 2000);
+  }
+  function runPush() {
+    if (SYNC_BUSY) { SYNC_PENDING = true; return; }
+    diag("Änderung wird hochgeladen …");
+    SYNC_BUSY = true;
+    syncNow(true).then(function (r) {
+      if (r.pushed || r.removed) diag("Automatisch hochgeladen: " + r.pushed + " Datei(en), " + r.removed + " Löschung(en)");
+    }).catch(function (e) {
+      diag("Automatischer Upload fehlgeschlagen: " + (e && e.message || e));
+    }).then(function () {
+      SYNC_BUSY = false;
+      if (SYNC_PENDING) { SYNC_PENDING = false; scheduleSync(); }
+    });
+  }
+  function syncNow(pushOnly) {
     var conf = syncConf();
     if (!conf) return Promise.resolve({ pulled: false, pushed: 0, removed: 0, skipped: true });
     var mt = Object.assign({}, MEM.zeit_mt || {}), pulled = false, pushed = 0, removed = 0;
@@ -1037,6 +1059,7 @@ function appStart() {
         return chain.then(function () {
           return syncGet(conf, key).then(function (rem) {
             var localT = mt[key] || 0, remT = rem && rem.t ? rem.t : 0;
+            if (remT > localT && pushOnly) return;   // beim automatischen Hochladen nichts übernehmen
             if (remT > localT) {
               if (rem.v === null || rem.v === undefined) { delete MEM[key]; idbWrite(key, undefined); }
               else { MEM[key] = rem.v; idbWrite(key, rem.v); }
