@@ -576,6 +576,9 @@
   .cf-full { background: #fde2e0; border-color: #e5a09a; color: #1C1F24; }
   .sync-card { padding: 18px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
   .sync-card .kw-l { margin: 6px 0 0; }
+  .sync-diag { font-size: 12px; color: var(--muted); }
+  .sync-diag summary { cursor: pointer; padding: 4px 0; }
+  .sync-diag pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0 0; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--ink); }
   .sync-card .text-input { margin: 0; }
   .sync-card .sheet-row { gap: 10px; margin: 10px 0 0; }
   .sync-card .sheet-btn { margin: 0; padding: 14px 10px; }
@@ -963,6 +966,25 @@ function appStart() {
       }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); });
     });
   }
+  // Diagnose: zeigt Klicks, Speicherzugriff und Fehler unter „Diagnose“ in den Speicher-Einstellungen
+  var DIAG = [];
+  function diag(msg) {
+    var t = new Date().toLocaleTimeString("de-DE");
+    DIAG.push(t + "  " + msg);
+    if (DIAG.length > 30) DIAG.shift();
+    var box = $("syncDiag");
+    if (box) box.textContent = DIAG.join("\n");
+  }
+  window.__zeitDiag = diag;
+  diag("Seite geladen: " + location.protocol + " · " + (navigator.userAgent.match(/(Safari|Chrome|Firefox|Edg)\/[\d.]+/) || ["unbekannt"])[0]);
+  try { localStorage.setItem("zeitsync_probe", "1"); localStorage.removeItem("zeitsync_probe"); diag("Speicher: verfügbar"); }
+  catch (e) { diag("Speicher: NICHT verfügbar (" + e.name + ")"); }
+  window.addEventListener("error", function (e) { diag("Fehler: " + (e.message || "unbekannt")); });
+  window.addEventListener("unhandledrejection", function (e) { diag("Fehler (Promise): " + (e.reason && e.reason.message || e.reason)); });
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
+    if (t && (t.getAttribute("data-act") || "").indexOf("sync") === 0) diag("Klick: " + t.getAttribute("data-act"));
+  }, true);
   window.__zeitSync = function () { return syncNow(); };
   window.__zeitSyncReady = function () { return !!syncConf(); };
   // Löschungen zuerst in die Cloud, dann neuerer Stand je Schlüssel: holen oder hochladen
@@ -2046,11 +2068,13 @@ function appStart() {
     "calc-proj-new": function () { st.calcNewProj = true; openNewProjSheet(); },
     "sync-save": function () {
       var u = ($("syncUrl") ? $("syncUrl").value : "").trim(), k = ($("syncToken") ? $("syncToken").value : "").trim();
+      diag("Speichern: Adresse " + (u ? "vorhanden" : "fehlt") + ", Schlüssel " + (k ? "vorhanden (" + k.length + " Zeichen)" : "fehlt"));
       var ok = false;
       try {
         if (u && k) { localStorage.setItem("zeitsync_conf", JSON.stringify({ url: u, token: k })); ok = true; }
         else localStorage.removeItem("zeitsync_conf");
       } catch (e) {}
+      diag("Speichern " + (ok ? "erfolgreich" : "nicht möglich"));
       if ($("syncStatus")) $("syncStatus").textContent = ok ? "Gespeichert. Falls der Browser fragt, Zugangsdaten im Passwortmanager oder Schlüsselbund sichern." : "Bitte Adresse und Schlüssel eingeben.";
     },
     "sync-img": function (t) {
@@ -2070,16 +2094,18 @@ function appStart() {
     },
     "sync-test": function () {
       var conf = syncConf(), out = $("syncStatus");
-      if (!conf) { if (out) out.textContent = "Bitte zuerst Adresse und Schlüssel speichern."; return; }
+      if (!conf) { diag("Test: keine gespeicherte Verbindung"); if (out) out.textContent = "Bitte zuerst Adresse und Schlüssel speichern."; return; }
       if (out) out.textContent = "Teste Verbindung …";
+      diag("Test: Anfrage an " + conf.url.replace(/\/+$/, "") + "/zeit_verbindungstest");
       fetch(conf.url.replace(/\/+$/, "") + "/zeit_verbindungstest", { headers: { Authorization: "Bearer " + conf.token } })
         .then(function (r) {
+          diag("Test: Antwort HTTP " + r.status);
           var msg = r.status === 401 ? "Der Schlüssel stimmt nicht (401). Prüfe den Wert von API_TOKEN im Worker."
             : r.status === 404 ? "Verbunden. Der Worker antwortet, der Bucket ist erreichbar."
             : r.ok ? "Verbunden." : "Der Worker meldet Fehler " + r.status + ".";
           if (out) out.textContent = msg;
         })
-        .catch(function () { if (out) out.textContent = "Der Worker ist nicht erreichbar. Prüfe die Adresse."; });
+        .catch(function (e) { diag("Test: Fehler " + (e && e.message || e)); if (out) out.textContent = "Der Worker ist nicht erreichbar. Prüfe die Adresse."; });
     },
     "sync-now": function () {
       var st2 = $("syncStatus");
@@ -3052,6 +3078,7 @@ function appStart() {
 
         '<button type="button" class="sheet-btn ok" data-act="sync-now">Jetzt synchronisieren</button>' +
         '<p class="kw-meta" id="syncStatus">' + (syncConf() ? "Verbunden. Der neuere Stand gewinnt." : "Noch nicht verbunden.") + "</p>" +
+        '<details class="sync-diag" open><summary>Diagnose</summary><pre id="syncDiag">' + esc(DIAG.join("\n")) + '</pre></details>' +
       "</form>";
   }
   // ---------- Sprache und Farbdarstellung ----------
