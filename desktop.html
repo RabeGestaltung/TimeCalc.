@@ -881,6 +881,17 @@ function appStart() {
     else { try { localStorage.removeItem(k); } catch (e) {} }
   }
   var K_ENT = "zeit_entries", K_PRJ = "zeit_projects", K_GRP = "zeit_groups", K_RUN = "zeit_running", K_IMG = "zeit_images_", K_SORT = "zeit_sort";
+  // Farbpalette für Projekte und Baugruppen: heller Hintergrund (bg) und kräftiger Punkt (dot)
+  var PAL = [
+    { bg: "#E6F0FF", dot: "#2F6FD6" },
+    { bg: "#E6F6EC", dot: "#2E8B57" },
+    { bg: "#FFF1E0", dot: "#D9822B" },
+    { bg: "#F3E8FF", dot: "#8A4FD1" },
+    { bg: "#FFE8EC", dot: "#D0485E" },
+    { bg: "#E2F5F5", dot: "#1F8A8A" },
+    { bg: "#FFF8D9", dot: "#B89200" },
+    { bg: "#EDEEF2", dot: "#5B6170" }
+  ];
   // Sortieroptionen der Projektliste
   var SORTS = { az: "Name A–Z", za: "Name Z–A", new: "Zuletzt genutzt", old: "Am längsten nicht genutzt", most: "Meiste Zeit", least: "Wenigste Zeit", favs: "Favoriten zuerst", pins: "Angepinnte zuerst" };
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
