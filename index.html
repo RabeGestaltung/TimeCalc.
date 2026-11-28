@@ -280,6 +280,7 @@
   .file-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .sheet { max-height: 84vh; overflow-y: auto; }
   .cust-form { padding: 6px 16px 14px; margin-bottom: 14px; }
+  .proj-cust { font-weight: 600; color: var(--ink); }
   .cust-link { text-decoration: none; color: var(--ink); justify-content: center; }
   .kw-pad { padding: 10px 16px; }
   .kw-inline { display: block; font-size: 12px; margin-top: 2px; }
@@ -1322,13 +1323,27 @@ function appStart() {
     return head + '<div class="card draft-host" id="draftHost"></div>';
   }
 
+  // Name des Kunden, mit dem das Projekt verknüpft ist (direkt oder über eine Kalkulation)
+  function customerNameOfProject(name) {
+    var m = PMETA[name] || {}, cid = m.customer || null;
+    if (!cid) {
+      var calc = load("zeit_calcs", []).filter(function (k) { return k.project === name && k.customerId; })[0];
+      if (calc) cid = calc.customerId;
+    }
+    if (!cid) return "";
+    var cu = (st.customers || []).filter(function (x) { return x.id === cid; })[0];
+    return cu && cu.name ? cu.name : "";
+  }
   function projCard(p) {
     var c = colorFor(p.name), m = PMETA[p.name] || {};
     var when = p.last ? "Zuletzt: " + fmtWhen(p.last) : "Noch keine Zeit erfasst";
     var badges = (m.pin ? '<span class="badge">Angepinnt</span>' : "") + (m.fav ? '<span class="badge">Favorit</span>' : "");
+    var cust = customerNameOfProject(p.name);
     return '<button class="card proj" data-act="open-project" data-id="' + esc(p.name) + '">' +
       iconBox("p", p.name, c.bg, c.dot, 26) +
-      '<div class="proj-main"><div class="proj-name">' + esc(p.name) + '</div><div class="proj-sub mono">' +
+      '<div class="proj-main"><div class="proj-name">' + esc(p.name) + '</div>' +
+      (cust ? '<div class="proj-sub proj-cust">Kunde: ' + esc(cust) + "</div>" : "") +
+      '<div class="proj-sub mono">' +
       hms(p.total) + " · " + countLabel(p.count, "Eintrag", "Einträge") + "</div>" +
       '<div class="proj-sub">' + when + badges + "</div></div>" +
       '<span class="chev">' + ICO_R + "</span></button>";
