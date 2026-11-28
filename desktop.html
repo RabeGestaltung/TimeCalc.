@@ -814,7 +814,9 @@ function idbOpen() {
     r.onerror = function () { rej(r.error); };
   });
 }
+var MEM_VER = 0;
 function idbWrite(k, v) {
+  MEM_VER++;
   if (!DBH) return;
   var tx = DBH.transaction("kv", "readwrite");
   if (v === undefined) tx.objectStore("kv").delete(k);
@@ -879,6 +881,8 @@ function appStart() {
     else { try { localStorage.removeItem(k); } catch (e) {} }
   }
   var K_ENT = "zeit_entries", K_PRJ = "zeit_projects", K_GRP = "zeit_groups", K_RUN = "zeit_running", K_IMG = "zeit_images_", K_SORT = "zeit_sort";
+  // Sortieroptionen der Projektliste
+  var SORTS = { az: "Name A–Z", za: "Name Z–A", new: "Zuletzt genutzt", old: "Am längsten nicht genutzt", most: "Meiste Zeit", least: "Wenigste Zeit", favs: "Favoriten zuerst", pins: "Angepinnte zuerst" };
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
   var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_prefs", "zeit_sort"];
   // Bildgröße in der Cloud: maximale Kante in Pixel und JPEG-Qualität (Originale bleiben auf dem Gerät)
@@ -2915,11 +2919,14 @@ function appStart() {
   }
   var CF_FREE = 10 * 1024 * 1024 * 1024;
   // Größe der Daten, die die App in die Cloud synchronisiert (Schätzung)
+  var CF_CACHE = { ver: -1, val: 0 };
   function cfLevelUsed() {
+    if (CF_CACHE.ver === MEM_VER) return CF_CACHE.val;
     var n = 0;
     syncKeyList().forEach(function (k) {
       if (Object.prototype.hasOwnProperty.call(MEM, k)) n += new Blob([JSON.stringify(MEM[k])]).size;
     });
+    CF_CACHE = { ver: MEM_VER, val: n };
     return n;
   }
   function cfWarnHtml() {
@@ -3004,25 +3011,40 @@ function appStart() {
     cx.lineTo(x + r, y + h); cx.quadraticCurveTo(x, y + h, x, y + h - r);
     cx.lineTo(x, y + r); cx.quadraticCurveTo(x, y, x + r, y); cx.closePath();
   }
+  var SAMPLE_OUT = null, SAMPLE_BUSY = false;
   function fillImgSamples() {
     var box = $("imgSamples");
     if (!box) return;
-    var src = makeSampleSource();
     var names = { hoch: "Hoch", standard: "Standard", sparsam: "Sparsam", minimal: "Minimal" };
     var cur = imgPreset();
-    Promise.all(["hoch", "standard", "sparsam", "minimal"].map(function (k) {
-      return shrinkImage(src, IMG_PRESETS[k][0], IMG_PRESETS[k][1]).then(function (out) { return { k: k, out: out }; });
-    })).then(function (list) {
+    var draw = function (list) {
       box.innerHTML = list.map(function (o) {
         var kb = Math.round((o.out.length - o.out.indexOf(",") - 1) * 0.75 / 1024);
         return '<figure class="img-sample' + (o.k === cur ? " on" : "") + '"><img src="' + o.out + '" alt="Beispiel ' + names[o.k] + '">' +
           "<figcaption><b>" + names[o.k] + "</b><br>" + IMG_PRESETS[o.k][0] + " px<br>ca. " + kb + " KB</figcaption></figure>";
       }).join("");
+    };
+    // Die Beispiele werden nur einmal erzeugt und danach aus dem Speicher gezeichnet
+    if (SAMPLE_OUT) return draw(SAMPLE_OUT);
+    if (SAMPLE_BUSY) return;
+    SAMPLE_BUSY = true;
+    var src = makeSampleSource();
+    Promise.all(["hoch", "standard", "sparsam", "minimal"].map(function (k) {
+      return shrinkImage(src, IMG_PRESETS[k][0], IMG_PRESETS[k][1]).then(function (out) { return { k: k, out: out }; });
+    })).then(function (list) {
+      SAMPLE_OUT = list; SAMPLE_BUSY = false;
+      draw(list);
     });
   }
+  var STORE_CACHE = { ver: -1, val: 0 };
   function storageHtml() {
     var used = 0;
-    Object.keys(MEM).forEach(function (k) { used += new Blob([JSON.stringify(MEM[k])]).size; });
+    if (STORE_CACHE.ver !== MEM_VER) {
+      var tot = 0;
+      Object.keys(MEM).forEach(function (k) { tot += new Blob([JSON.stringify(MEM[k])]).size; });
+      STORE_CACHE = { ver: MEM_VER, val: tot };
+    }
+    used = STORE_CACHE.val;
     if (navigator.storage && navigator.storage.estimate) {
       navigator.storage.estimate().then(function (e) {
         var u = $("stUsage"), q = $("stQuota");
@@ -3062,6 +3084,7 @@ function appStart() {
       // Als Formular, damit der iCloud-Schlüsselbund (Safari) Adresse und Schlüssel erkennt und sichert
       '<iframe name="zeitSyncSink" title="Speicherhilfe" hidden style="display:none"></iframe>' +
       '<form id="syncForm" class="card pref-card sync-card" method="post" action="about:blank" target="zeitSyncSink">' +
+        '<details class="sync-diag" open><summary>Diagnose</summary><pre id="syncDiag">' + esc(DIAG.join("\n")) + '</pre></details>' +
         '<label class="kw-l" for="syncUrl">Adresse des Cloud-Workers</label>' +
         '<input type="text" id="syncUrl" name="zeit-sync-benutzer" class="text-input full" inputmode="url" placeholder="https://timecalc.<name>.workers.dev" value="' + esc((syncConf() || {}).url || "") + '" autocomplete="username">' +
         '<label class="kw-l" for="syncToken">Zugangsschlüssel</label>' +
@@ -3078,7 +3101,7 @@ function appStart() {
 
         '<button type="button" class="sheet-btn ok" data-act="sync-now">Jetzt synchronisieren</button>' +
         '<p class="kw-meta" id="syncStatus">' + (syncConf() ? "Verbunden. Der neuere Stand gewinnt." : "Noch nicht verbunden.") + "</p>" +
-        '<details class="sync-diag" open><summary>Diagnose</summary><pre id="syncDiag">' + esc(DIAG.join("\n")) + '</pre></details>' +
+
       "</form>";
   }
   // ---------- Sprache und Farbdarstellung ----------
@@ -3112,9 +3135,13 @@ function appStart() {
     while (w.nextNode()) list.push(w.currentNode);
     list.forEach(fixTextNode);
   }
-  var i18nBusy = false;
+  var i18nBusy = false, i18nLastLang = "de";
   var i18nObs = new MutationObserver(function () {
     if (i18nBusy) return;
+    var L = langNow();
+    // Auf Deutsch ist nichts zu übersetzen: nur beim Wechsel zurück einmal durchgehen
+    if (L !== "en" && i18nLastLang !== "en") return;
+    i18nLastLang = L;
     i18nBusy = true;
     try { translateAll(document.body); } finally { i18nBusy = false; }
   });
