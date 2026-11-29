@@ -1627,7 +1627,8 @@ function appStart() {
     if (mode === "alphaDesc") cmp = function (a, b) { return az(b, a); };
     if (mode === "process") cmp = function (a, b) {
       var pa = (a.obj && a.obj.process) || "", pb = (b.obj && b.obj.process) || "";
-      return (pa === "" ? 1 : 0) - (pb === "" ? 1 : 0) || pa.localeCompare(pb, "de", { sensitivity: "base" }) || az(a, b);
+      var ra = procRank(pa), rb = procRank(pb);
+      return (ra - rb) || az(a, b);
     };
     return items.slice().sort(cmp);
   }
@@ -5146,6 +5147,18 @@ function appStart() {
     else if (PROC_GROUP_FIX[pr.group]) pr.group = PROC_GROUP_FIX[pr.group];
     pr.req = PROC_REQ[pr.name] || [];
   });
+
+  // Rang nach Metallbautechniken-Datensatz: erst Verfahrensgruppe (PROC_GROUPS), dann Reihenfolge im Datensatz (PROC_LIB); unbekannt/leer ans Ende
+  function procRank(name) {
+    if (!name) return 1e9;
+    var idx = -1;
+    PROC_LIB.some(function (pr, i) { if (pr.name === name) { idx = i; return true; } return false; });
+    if (idx < 0) return 1e8;
+    var pr = PROC_LIB[idx];
+    var g = PROC_GROUPS.indexOf(pr.group);
+    if (g < 0) g = PROC_GROUPS.length;
+    return g * 10000 + idx;
+  }
 
   function copyParams(list) { return JSON.parse(JSON.stringify(list || [])); }
   function normKw(k) {
