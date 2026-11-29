@@ -888,7 +888,9 @@
 .kw-group-h { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; color: #8E8E93; letter-spacing: .2px; }
 .kw-group { margin-bottom: 12px; }
 .kw-group-h { padding-top: 14px; }
-.kw-search { margin: 4px 0 12px; }
+.kw-bar { padding: 12px; margin: 0 0 12px; }
+.kw-bar .kw-search { margin: 0 0 10px; }
+.kw-bar .sort-bar { margin: 0; }
 </style>
 </head>
 <body>
@@ -5797,10 +5799,11 @@ function appStart() {
     } else {
       body = '<div class="card pref-card">' + sorted.map(kwRowHtml).join("") + "</div>";
     }
-    return sortBarHtml("params") + body;
+    return body;
   }
   function kwInnerHtml() {
-    return '<input type="search" id="kwSearch" class="text-input full kw-search" placeholder="Keyword, Verfahren oder Parameter suchen" autocomplete="off" value="' + esc(st.kwQuery || "") + '">' +
+    return '<div class="card kw-bar"><input type="search" id="kwSearch" class="text-input full kw-search" placeholder="Keyword, Verfahren oder Parameter suchen" autocomplete="off" value="' + esc(st.kwQuery || "") + '">' +
+      sortBarHtml("params") + "</div>" +
       '<div id="kwBody">' + kwBodyHtml() + "</div>";
   }
   document.addEventListener("input", function (ev) {
