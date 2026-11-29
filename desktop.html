@@ -915,6 +915,8 @@
 .actions .ctl.save { background: #2A78D6; }
 .actions .ctl.pause, body.dark .actions .ctl.pause { background: #E9965A; color: #000 !important; }
 .actions .ctl.stop, .actions .ctl.del { background: #E10600; }
+/* Aktionsleiste ohne eigene Pill-Fläche, damit Play denselben Ring wie die Schnellauswahl hat */
+#actions.pill, #actions { background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 !important; height: 52px !important; align-items: flex-end !important; }
 /* Schnellauswahl links: blauer Rundknopf in Größe und Form wie Start/Stop */
 .navwrap .nav-round, .bottombar .nav-round, body.dark .nav-round, body.dark .bottombar .nav-round { width: 52px; height: 52px; min-width: 52px; border-radius: 50%; background: #2A78D6 !important; border: 3px solid #fff !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
 .navwrap .nav-round svg, body.dark .nav-round svg { width: 26px; height: 26px; }
