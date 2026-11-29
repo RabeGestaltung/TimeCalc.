@@ -757,6 +757,29 @@
   body.dark #main.ios-set .pref-card, body.dark #main.ios-set .kv-card, body.dark #main.ios-set .list, body.dark #main.ios-set .card.proj { background: #1c1c1e; }
   body.dark #main.ios-set .pref-row, body.dark #main.ios-set .kv, body.dark #main.ios-set .card.proj { border-color: #38383a; }
   body.dark #main.ios-set .seg { background: #2c2c2e; }
+  /* Einstellungen: Blasen mit Abstand, Schalter mit grauem Rahmen */
+  body.set-view { background: #f2f2f7 !important; }
+  body.set-view .topbar, body.set-view .app { background: #f2f2f7 !important; }
+  body.dark.set-view .topbar, body.dark.set-view .app { background: #000 !important; }
+  body.dark.set-view { background: #000 !important; }
+  #main.ios-set .sec { margin: 20px 4px 8px; }
+  #main.ios-set .pref-card, #main.ios-set .kv-card, #main.ios-set .list, #main.ios-set .card.proj-list {
+    background: #fff !important; border: 1px solid #d1d1d6 !important; border-radius: 14px; margin: 0 0 14px; box-shadow: none; }
+  #main.ios-set .list .card.proj { border: 0 !important; border-radius: 0; }
+  #main.ios-set .add-row, #main.ios-set .empty { background: #fff !important; border: 1px solid #d1d1d6 !important; border-radius: 14px; margin: 0 0 14px; }
+  #main.ios-set .cf-card, #main.ios-set .cf-rec { border-color: #d1d1d6; }
+  #main.ios-set .cf-card { border: 1px solid #d1d1d6; border-radius: 14px; background: #fff; margin: 0 0 14px; }
+  .switch { border: 1.5px solid #8e8e93 !important; box-sizing: border-box; background: #e9e9eb !important; }
+  .switch::after { top: 1px; left: 1px; }
+  .switch.on { background: #34c759 !important; border-color: #8e8e93 !important; }
+  .switch.on::after { transform: translateX(20px); }
+  body.dark .switch { background: #3a3a3c !important; border-color: #8e8e93 !important; }
+  body.dark .switch.on { background: #30d158 !important; }
+  body.dark #main.ios-set .pref-card, body.dark #main.ios-set .kv-card, body.dark #main.ios-set .list, body.dark #main.ios-set .add-row, body.dark #main.ios-set .empty, body.dark #main.ios-set .cf-card {
+    background: #1c1c1e !important; border-color: #48484a !important; }
+  #main.ios-set h1 { margin-bottom: 14px; }
+  #main.ios-set .bk-row { display: block; width: 100%; background: transparent; border: 0; border-top: 0.5px solid var(--ios-sep); border-radius: 0; box-shadow: none; color: #007aff; font-size: 17px; text-align: left; padding: 12px 16px; margin: 0; }
+  #main.ios-set .bk-row:first-of-type { border-top: 0.5px solid var(--ios-sep); }
 </style>
 </head>
 <body>
@@ -1775,7 +1798,9 @@ function appStart() {
     else html = projectsHtml();
     parkDraft();
     $("main").innerHTML = html;
-    $("main").classList.toggle("ios-set", st.view === "settings" && !(st.searchOpen && st.query.trim()));
+    var setView = st.view === "settings" && !(st.searchOpen && st.query.trim());
+    $("main").classList.toggle("ios-set", setView);
+    document.body.classList.toggle("set-view", setView);
     initEntryWheel();
     if (inlineActive()) {
       var host = $("draftHost");
@@ -3844,12 +3869,15 @@ function appStart() {
     }).join("") + "</div>" : '<p class="kw-meta">Noch keine Geräte bekannt. Die Cloud-Synchronisierung muss eingerichtet sein.</p>';
     return back + "<h1>Sicherung und Geräte</h1>" +
       '<div class="sec"><h2>Sicherungsdatei</h2></div>' +
-      '<p class="kw-meta">Lädt alle Daten als Datei herunter, z. B. vor einem Gerätewechsel. Einspielen ersetzt die aktuellen Daten, vorher wird automatisch gesichert.</p>' +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="backup-export">Sicherung herunterladen</button>' +
-      '<button class="sheet-btn half" data-act="backup-import-pick">Sicherung einspielen</button></div>' +
-      '<div class="sec"><h2>Konflikte</h2><span>' + conf.length + "</span></div>" + conflicts +
-      '<div class="sec"><h2>Automatische Sicherungen</h2><span>' + bk.length + "</span></div>" + backups +
-      '<div class="sec"><h2>Geräte</h2><span>' + devices.length + "</span></div>" + devHtml;
+      '<div class="card pref-card"><p class="kw-meta kw-pad">Lädt alle Daten als Datei herunter, z. B. vor einem Gerätewechsel. Einspielen ersetzt die aktuellen Daten, vorher wird automatisch gesichert.</p>' +
+      '<button class="sheet-btn bk-row" data-act="backup-export">Sicherung herunterladen</button>' +
+      '<button class="sheet-btn bk-row" data-act="backup-import-pick">Sicherung einspielen</button></div>' +
+      '<div class="sec"><h2>Konflikte</h2><span>' + conf.length + "</span></div>" +
+        (conf.length ? conflicts : '<div class="card pref-card"><p class="kw-meta kw-pad">Keine Konflikte.</p></div>') +
+      '<div class="sec"><h2>Automatische Sicherungen</h2><span>' + bk.length + "</span></div>" +
+        (bk.length ? backups : '<div class="card pref-card"><p class="kw-meta kw-pad">Noch keine automatischen Sicherungen.</p></div>') +
+      '<div class="sec"><h2>Geräte</h2><span>' + devices.length + "</span></div>" +
+        (devices.length ? devHtml : '<div class="card pref-card"><p class="kw-meta kw-pad">Noch keine Geräte bekannt. Die Cloud-Synchronisierung muss eingerichtet sein.</p></div>');
   }
   function storageHtml() {
     var used = 0;
@@ -4041,12 +4069,14 @@ function appStart() {
     if (!st.settingsPanel) {
       return '<button class="back" data-act="settings-back">' + ICO_L + " Zeiterfassung</button>" +
         "<h1>Einstellungen</h1><p class=\"sub\">Was auf den Seiten angezeigt wird</p>" +
-        '<div class="list">' +
+        '<div class="sec"><h2>Anzeige und Eingabe</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="general"><div class="proj-main"><div class="proj-name">Allgemein</div><div class="proj-sub">Sprache und Farbdarstellung</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="time"><div class="proj-main"><div class="proj-name">Zeiterfassung</div><div class="proj-sub">Eingabefelder</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '</div><div class="sec"><h2>Berechnen</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="calc"><div class="proj-main"><div class="proj-name">Kalkulation</div><div class="proj-sub">Fixkosten und variable Kosten</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="files"><div class="proj-main"><div class="proj-name">Projekte</div><div class="proj-sub">Suche und Sortierung</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="report"><div class="proj-main"><div class="proj-name">Auswertung</div><div class="proj-sub">Stunden je Projekt und Kunde, CSV-Export</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '</div><div class="sec"><h2>Daten</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="backup"><div class="proj-main"><div class="proj-name">Sicherung und Geräte</div><div class="proj-sub">Export, Konflikte, Wiederherstellen</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="storage"><div class="proj-main"><div class="proj-name">Speicher</div><div class="proj-sub">Belegter und verfügbarer Platz</div></div><span class="chev">' + ICO_R + "</span></button>" +
         "</div>";
