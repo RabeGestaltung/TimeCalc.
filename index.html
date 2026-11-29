@@ -795,7 +795,10 @@
   #main.ios-set .cf-card { border: 1px solid #d1d1d6; border-radius: 14px; background: #fff; margin: 0 0 14px; }
   .switch { border: 1.5px solid #8e8e93 !important; box-sizing: border-box; background: #e9e9eb !important; }
   .switch::after { top: 1px; left: 1px; }
-  .switch.on { background: #2A78D6 !important; border-color: #2A78D6 !important; }
+  .switch.on { background: #2A78D6 !important; border: 1.5px solid #8e8e93 !important; }
+  body.dark .switch, body.dark .switch.on { border-color: #636366 !important; }
+  .sync-img-seg { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .sync-img-seg .seg-btn { padding: 6px 2px; font-size: 13px; white-space: nowrap; }
   .switch.on::after { transform: translateX(20px); }
   #offerPanel { position: fixed; inset: 0; z-index: 80; background: #fff; color: #000; overflow-y: auto; display: none; }
   #offerPanel .offer-bar { position: sticky; top: 0; display: flex; gap: 8px; padding: 12px 16px; background: #f2f2f7; border-bottom: 1px solid #d1d1d6; }
@@ -3143,12 +3146,12 @@ function appStart() {
       fetch(conf.url.replace(/\/+$/, "") + "/zeit_verbindungstest", { headers: { Authorization: "Bearer " + conf.token } })
         .then(function (r) {
           diag("Test: Antwort HTTP " + r.status);
-          var msg = r.status === 401 ? "Der Schlüssel stimmt nicht (401). Prüfe den Wert von API_TOKEN im Worker."
-            : r.status === 404 ? "Verbunden. Der Worker antwortet, der Bucket ist erreichbar."
-            : r.ok ? "Verbunden." : "Der Worker meldet einen Fehler " + r.status + ".";
+          var msg = r.status === 401 ? "Fehler: Schlüssel stimmt nicht."
+            : r.status === 404 || r.ok ? "Verbunden."
+            : "Fehler: HTTP " + r.status + ".";
           if (out) out.textContent = msg;
         })
-        .catch(function (e) { diag("Test: Fehler " + (e && e.message || e)); if (out) out.textContent = "Der Worker ist nicht erreichbar. Prüfe die Adresse."; });
+        .catch(function (e) { diag("Test: Fehler " + (e && e.message || e)); if (out) out.textContent = "Fehler: Worker nicht erreichbar."; });
     },
     "sync-now": function () {
       var st2 = $("syncStatus");
@@ -3156,9 +3159,9 @@ function appStart() {
       if (st2) st2.textContent = "Synchronisiere …";
       syncNow().then(function (r) {
         if (r.pulled) { location.reload(); return; }
-        if ($("syncStatus")) $("syncStatus").textContent = "Synchronisiert. Hochgeladen: " + r.pushed + " Datensätze.";
+        if ($("syncStatus")) $("syncStatus").textContent = "Verbunden. Synchronisiert.";
       }).catch(function (e) {
-        if ($("syncStatus")) $("syncStatus").textContent = "Fehler: " + (e && e.message ? e.message : "Verbindung fehlgeschlagen") + ". Adresse und Schlüssel prüfen.";
+        if ($("syncStatus")) $("syncStatus").textContent = "Fehler: Synchronisation fehlgeschlagen.";
       });
     },
     "cost-add": function (t) { openCostSheet(t.getAttribute("data-type"), null); },
@@ -4432,7 +4435,6 @@ function appStart() {
       // Als Formular, damit der iCloud-Schlüsselbund (Safari) Adresse und Schlüssel erkennt und sichert
       '<iframe name="zeitSyncSink" title="Speicherhilfe" hidden style="display:none"></iframe>' +
       '<form id="syncForm" class="card pref-card sync-card" method="post" action="about:blank" target="zeitSyncSink">' +
-        '<details class="sync-diag" open><summary>Diagnose</summary><pre id="syncDiag">' + esc(DIAG.join("\n")) + '</pre></details>' +
         '<label class="kw-l" for="syncUrl">Adresse des Cloud-Workers</label>' +
         '<input type="text" id="syncUrl" name="zeit-sync-benutzer" class="text-input full" inputmode="url" placeholder="https://timecalc.<name>.workers.dev" value="' + esc((syncConf() || {}).url || "") + '" autocomplete="username">' +
         '<label class="kw-l" for="syncToken">Zugangsschlüssel</label>' +
@@ -4440,20 +4442,18 @@ function appStart() {
         '<button type="button" class="pw-eye" data-act="sync-eye" aria-label="Schlüssel anzeigen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' +
         '<div class="sheet-row"><button type="submit" class="sheet-btn half" data-act="sync-save">Verbindung speichern</button>' +
         '<button type="button" class="sheet-btn half" data-act="sync-test">Verbindung testen</button></div>' +
+        '<button type="button" class="sheet-btn ok" data-act="sync-now">Jetzt synchronisieren</button>' +
+        '<p class="kw-meta" id="syncStatus">' + (syncConf() ? "Verbunden." : "Nicht verbunden.") + "</p>" +
         '<label class="kw-l">Bilder in der Cloud</label>' +
         '<div class="seg seg-full">' + [["1", "Hochladen"], ["0", "Nur auf diesem Gerät"]].map(function (o) {
           return '<button type="button" class="seg-btn' + ((o[0] === "0") === imgCloudOff() ? " on" : "") + '" data-act="img-cloud" data-val="' + o[0] + '">' + o[1] + "</button>";
         }).join("") + "</div>" +
-        '<label class="kw-l">Bildgröße in der Cloud</label>' +
+        '<label class="kw-l">Bildgröße</label>' +
         '<div class="seg seg-full sync-img-seg">' + [["hoch", "Hoch"], ["standard", "Standard"], ["sparsam", "Sparsam"], ["minimal", "Minimal"], ["original", "Original"]].map(function (o) {
           return '<button type="button" class="seg-btn' + (imgPreset() === o[0] ? " on" : "") + '" data-act="sync-img" data-val="' + o[0] + '">' + o[1] + "</button>";
         }).join("") + "</div>" +
-        '<p class="kw-meta">Hoch 2048 px · Standard 1600 px · Sparsam 1024 px · Minimal 512 px. KB-Angaben je Foto. Texte werden immer komprimiert, Bilder in der Cloud verkleinert. Original lädt die Bilder unverkleinert und unkomprimiert hoch, das braucht sehr viel Speicher (oft 3 bis 5 MB je Foto). Voreinstellung ist Sparsam. Bei „Nur auf diesem Gerät“ werden keine neuen Bilder hochgeladen, vorhandene Cloud-Kopien bleiben erhalten.</p>' +
+        '<p class="kw-meta">Hoch 2048 px · Standard 1600 px · Sparsam 1024 px · Minimal 512 px. Original wird unverkleinert hochgeladen und braucht viel Speicher (oft 3 bis 5 MB je Foto). Voreinstellung ist Sparsam.</p>' +
         '<div id="imgSamples" class="img-samples"></div>' +
-
-        '<button type="button" class="sheet-btn ok" data-act="sync-now">Jetzt synchronisieren</button>' +
-        '<p class="kw-meta" id="syncStatus">' + (syncConf() ? "Verbunden. Der neuere Stand gewinnt." : "Noch nicht verbunden.") + "</p>" +
-
       "</form>";
   }
   // ---------- Sprache und Farbdarstellung ----------
