@@ -913,7 +913,7 @@
 .actions .ctl, body.dark .actions .ctl { height: 48px; min-width: 104px; padding: 0 18px; border-radius: 999px; border: none; font-size: 15px; font-weight: 600; gap: 8px; color: #fff !important; box-shadow: none; }
 .actions .ctl svg { width: 18px; height: 18px; flex: none; }
 .actions .ctl.start, .actions .ctl.resume { background: var(--green); }
-.actions .ctl.pause, body.dark .actions .ctl.pause { background: #E9965A; color: #000 !important; }
+.actions .ctl.pause, body.dark .actions .ctl.pause { background: #CC7A4F; color: #000 !important; }
 .actions .ctl.save { background: #2A78D6; }
 .actions .ctl.stop, .actions .ctl.del { background: #E10600; }
 /* Schnellauswahl links: blauer Rundknopf in Größe und Form wie die Aktionsknöpfe */
@@ -5951,7 +5951,7 @@ function appStart() {
     st.connOpen = true;
     $("sheet").innerHTML = '<div class="conn-box">' +
       '<div class="grab"></div>' +
-      '<div class="conn-warn"><div class="conn-ico"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="10.4" y="3.5" width="3.2" height="11" rx="1.6" fill="#000"/><circle cx="12" cy="19" r="1.9" fill="#000"/></svg></div></div>' +
+      '<div class="conn-warn"><div class="conn-ico"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 L20.4 19 H3.6 Z" fill="#000" stroke="#000" stroke-width="2.6" stroke-linejoin="round"/><rect x="11" y="9" width="2" height="5.6" rx="1" fill="#FFC400"/><circle cx="12" cy="16.9" r="1.15" fill="#FFC400"/></svg></div></div>' +
       '<div class="sheet-title">Keine Cloud-Synchronisation</div>' +
       '<p class="kw-meta conn-text">Die App ist noch nicht mit dem Cloudflare-R2-Speicher verbunden. Trage Adresse und Schlüssel ein und synchronisiere.</p>' +
       '<input type="text" id="connUrl" class="text-input full" inputmode="url" placeholder="https://timecalc.<name>.workers.dev" autocomplete="off">' +
