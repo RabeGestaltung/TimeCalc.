@@ -758,6 +758,7 @@
   <button class="drawer-item" data-act="nav" data-view="projects">Projekte</button>
   <button class="drawer-item" data-act="nav" data-view="params">Parameter</button>
   <button class="drawer-item" data-act="nav" data-view="customers">Kunden</button>
+  <button class="drawer-item" data-act="nav" data-view="consumables">Verbrauchsgegenstände</button>
   <button class="drawer-item" data-act="nav" data-view="calendar">Kalkulation</button>
   <button class="drawer-item" data-act="nav" data-view="restore">Restaurierung</button>
   <button class="drawer-item" data-act="nav" data-view="trash">Papierkorb</button>
@@ -909,7 +910,7 @@ function appStart() {
   // Sortieroptionen der Projektliste
   var SORTS = { az: "Name A–Z", za: "Name Z–A", new: "Zuletzt genutzt", old: "Am längsten nicht genutzt", most: "Meiste Zeit", least: "Wenigste Zeit", favs: "Favoriten zuerst", pins: "Angepinnte zuerst" };
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
-  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
+  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_consumables", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
   // Bildgröße in der Cloud: maximale Kante in Pixel und JPEG-Qualität (Originale bleiben auf dem Gerät)
   var IMG_PRESETS = { hoch: [2048, 0.85], standard: [1600, 0.75], sparsam: [1024, 0.6], minimal: [512, 0.5] };
   function imgPreset() {
@@ -1057,7 +1058,7 @@ function appStart() {
   var K_BACKUP = "zeit_backup", K_CONF = "zeit_conflicts", K_SYNCED = "zeit_synced";
   var NO_EXPORT = { zeit_mt: 1, zeit_tomb: 1, zeit_running: 1, zeit_backup: 1, zeit_conflicts: 1, zeit_synced: 1 };
   var LABEL_OF = { zeit_entries: "Arbeitsschritte", zeit_projects: "Projekte", zeit_groups: "Baugruppen", zeit_pmeta: "Projekt-Einstellungen",
-    zeit_customers: "Kunden", zeit_calcs: "Kalkulationen", zeit_costs: "Kosten", zeit_keywords: "Keywords", zeit_prefs: "Einstellungen",
+    zeit_customers: "Kunden", zeit_calcs: "Kalkulationen", zeit_costs: "Kosten", zeit_keywords: "Keywords", zeit_consumables: "Verbrauchsgegenstände", zeit_prefs: "Einstellungen",
     zeit_sort: "Sortierung", zeit_trash: "Papierkorb", zeit_devices: "Geräte" };
   function labelOfKey(k) { return LABEL_OF[k] || (k.indexOf(K_IMG) === 0 ? "Bilder" : k); }
   // lokale Werte setzen, ohne Zeitstempel und ohne Synchronisierung
@@ -1210,6 +1211,10 @@ function appStart() {
   var K_COV = "zeit_cover_";
   var NONE = "__none__";
   var K_KW = "zeit_keywords";
+  var K_CONS = "zeit_consumables";
+  var CONS_CATS = ["Lack", "Brünierung", "Bohrer", "Kohle", "Werkzeug", "Schleifmittel", "Schweißzusatz", "Gas", "Sonstiges"];
+  var CONS_UNITS = ["Stk", "l", "kg", "m", "Dose", "Rolle", "Paket"];
+  function consList() { return load(K_CONS, []) || []; }
   var K_CUST = "zeit_customers";   // Parameter-Keywords   // Ordner „Ohne Baugruppe“ im Projekt   // Vollbild des Titelbilds je Datei
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
   function pref(k) { return prefs[k] !== false; }
@@ -1611,6 +1616,36 @@ function appStart() {
     return head + hint + addBtn + body;
   }
 
+  function consHtml() {
+    var list = consList(), rows = "";
+    CONS_CATS.forEach(function (c) {
+      var items = list.filter(function (x) { return x.category === c; }).sort(function (a, b) { return a.name.localeCompare(b.name, "de", { sensitivity: "base" }); });
+      if (!items.length) return;
+      rows += '<div class="pick-head">' + esc(c) + "</div>" + items.map(function (x) {
+        return '<div class="pref-row"><button class="kw-tap" data-act="cons-edit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> <span class="kw-meta">' +
+          esc(x.unit) + (x.note ? " · " + esc(x.note) : "") + "</span></button></div>";
+      }).join("");
+    });
+    return "<h1>Verbrauchsgegenstände</h1><p class=\"sub\">Produkte und Verbrauchsmaterial, z. B. Lack, Brünierung, Bohrer, Kohle, Schleifmittel</p>" +
+      '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>' +
+      (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
+  }
+  function consForm(item) {
+    var d = item || { id: "", name: "", category: "Sonstiges", unit: "Stk", note: "" };
+    var sel = function (id, opts, val) {
+      return '<select id="' + id + '" class="text-input full">' + opts.map(function (o) { return '<option' + (o === val ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select>";
+    };
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">' + (item ? "Gegenstand bearbeiten" : "Neuer Gegenstand") + "</div>" +
+      '<label class="kw-l">Bezeichnung</label><input id="consName" class="text-input full" value="' + esc(d.name) + '" placeholder="z. B. Brünierlösung" autocomplete="off">' +
+      '<label class="kw-l">Kategorie</label>' + sel("consCat", CONS_CATS, d.category) +
+      '<label class="kw-l">Einheit</label>' + sel("consUnit", CONS_UNITS, d.unit) +
+      '<label class="kw-l">Notiz</label><input id="consNote" class="text-input full" value="' + esc(d.note) + '" placeholder="z. B. Hersteller, Art, Größe" autocomplete="off">' +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+      '<button class="sheet-btn half ok" data-act="cons-save" data-id="' + esc(d.id) + '">Speichern</button></div>' +
+      (item ? '<button class="sheet-btn" data-act="cons-del" data-id="' + esc(d.id) + '">Löschen</button>' : "");
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
   function trashHtml() {
     trashAutoPurge();
     var list = trashList(), sel = st.trashSel || {};
@@ -1634,6 +1669,7 @@ function appStart() {
     else if (st.view === "params") html = paramsHtml();
     else if (st.view === "customers") html = st.custEdit !== null ? custFormHtml() : customersHtml();
     else if (st.view === "restore") html = restoreHtml();
+    else if (st.view === "consumables") html = consHtml();
     else if (st.view === "trash") html = trashHtml();
     else if (st.view === "settings") html = settingsHtml();
     else if (st.view === "calendar") html = calcHtml();
@@ -1932,7 +1968,7 @@ function appStart() {
   }
   function trashDaysLeft(it) { return Math.max(0, TRASH_DAYS - Math.floor((Date.now() - it.deletedAt) / DAY)); }
   function kindName(k) {
-    return { entry: "Arbeitsschritt", project: "Projekt", group: "Baugruppe", customer: "Kunde", calc: "Kalkulation", cost: "Kosten", keyword: "Keyword" }[k] || k;
+    return { entry: "Arbeitsschritt", project: "Projekt", group: "Baugruppe", customer: "Kunde", calc: "Kalkulation", cost: "Kosten", keyword: "Keyword", consumable: "Verbrauchsgegenstand" }[k] || k;
   }
   function trashRestore(id) {
     var it = trashList().filter(function (x) { return x.id === id; })[0];
@@ -1963,6 +1999,9 @@ function appStart() {
       var cc = loadCosts();
       cc[d.type] = cc[d.type].concat([d.item]);
       save("zeit_costs", cc);
+    } else if (it.kind === "consumable") {
+      var cl = consList();
+      if (!cl.some(function (x) { return x.id === d.consumable.id; })) save(K_CONS, cl.concat([d.consumable]));
     } else if (it.kind === "keyword") {
       if (!st.keywords.some(function (k) { return k.word === d.keyword.word; })) { st.keywords = st.keywords.concat([d.keyword]); save(K_KW, st.keywords); }
     }
@@ -2910,6 +2949,29 @@ function appStart() {
       renderMain();
     },
     "kw-pick-proc": function () { captureWord(); procMenu(); },
+    "cons-new": function () { consForm(null); },
+    "cons-edit": function (t, id) {
+      var x = consList().filter(function (y) { return y.id === id; })[0];
+      if (x) consForm(x);
+    },
+    "cons-save": function (t, id) {
+      var name = $("consName").value.trim();
+      if (!name) return;
+      var rec = { id: id || genId(), name: name, category: $("consCat").value, unit: $("consUnit").value, note: $("consNote").value.trim() };
+      var list = consList();
+      save(K_CONS, id ? list.map(function (x) { return x.id === id ? rec : x; }) : list.concat([rec]));
+      closeSheet(); renderMain();
+    },
+    "cons-del": function (t, id) {
+      askDelete("Wirklich löschen?", "Der Gegenstand wird gelöscht und bleibt 30 Tage im Papierkorb.", "cons-del-ok", id);
+    },
+    "cons-del-ok": function (t, id) {
+      closeSheet();
+      var x = consList().filter(function (y) { return y.id === id; })[0];
+      if (x) trashAdd("consumable", x.name, { consumable: x }, x.category);
+      save(K_CONS, consList().filter(function (y) { return y.id !== id; }));
+      renderMain();
+    },
     "proc-grp": function (t) { procUi.g = t.getAttribute("data-val") || ""; procMenu(); },
     "proc-sort": function (t) { procUi.sort = t.getAttribute("data-val") || "kat"; procMenu(); },
     "lib-grp": function (t) { libUi.g = t.getAttribute("data-val") || ""; libMenu(); },
@@ -2993,15 +3055,15 @@ function appStart() {
       captureWord();
       var d = st.kwDraft;
       if (!d || !d.word) return;
-      var clash = st.keywords.some(function (k) { return k.word.toLowerCase() === d.word.toLowerCase() && k.word !== st.kwEditId; });
-      if (clash) return;
       var rec = { word: d.word, process: d.process || "", params: d.params };
-      if (st.kwEditId) st.keywords = st.keywords.map(function (k) { return k.word === st.kwEditId ? rec : k; });
-      else st.keywords = st.keywords.concat([rec]);
-      st.keywords.sort(function (a, b) { return a.word.localeCompare(b.word, "de", { sensitivity: "base" }); });
-      save(K_KW, st.keywords);
-      st.kwDraft = null; st.kwEditId = null;
-      closeSheet(); renderMain();
+      var clash = st.keywords.filter(function (k) { return k.word.toLowerCase() === d.word.toLowerCase() && k.word !== st.kwEditId; })[0];
+      if (clash) { kwPending = rec; kwOverwriteAsk(clash); return; }
+      kwStore(rec, st.kwEditId ? [st.kwEditId] : [], false);
+    },
+    "kw-overwrite": function () {
+      if (!kwPending) return;
+      var rec = kwPending; kwPending = null;
+      kwStore(rec, [rec.word].concat(st.kwEditId ? [st.kwEditId] : []), true);
     },
     "grp-menu": function (t, id) { openSheet(id); },
     "p-menu": function (t, id) { openProjSheet(id); },
@@ -4183,12 +4245,11 @@ function appStart() {
     { name: "Richten", group: "Umformen", params: [R("Richtkraft", "t", 5, 200, 5)] },
     { name: "Nieten", group: "Verbinden", params: [LST("Nietdurchmesser", "mm", ["3", "4", "5", "6", "8"]), R("Nietlänge", "mm", 5, 60, 1), LST("Nietart", "", ["Blindniet", "Vollniet", "Stanzniet"])] },
     { name: "Schraubverbindung", group: "Verbinden", params: [LST("Schraubengröße", "", ["M6", "M8", "M10", "M12", "M16", "M20"]), R("Anzugsmoment", "Nm", 5, 600, 5), LST("Festigkeitsklasse", "", ["8.8", "10.9", "12.9"])] },
-    { name: "Gewindeschneiden", group: "Verbinden", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12"]), R("Drehzahl", "U/min", 20, 300, 10)] },
     { name: "Löten", group: "Verbinden", params: [LST("Lot", "", ["Ag-Lot", "Messinglot", "Weichlot"]), R("Temperatur", "°C", 180, 900, 5)] },
     { name: "Kleben", group: "Verbinden", params: [LST("Klebstoff", "", ["Epoxid", "PUR", "Acryl"]), R("Aushärtezeit", "min", 5, 1440, 5)] },
     { name: "Strahlen", group: "Oberfläche", params: [LST("Strahlmittel", "", ["Korund", "Glasperlen", "Stahlgrit"]), R("Strahldruck", "bar", 2, 8, 0.5), LST("Reinheitsgrad", "", ["Sa 2", "Sa 2½", "Sa 3"])] },
     { name: "Zinkputz", group: "Oberfläche", params: [LST("Art des Bauteils", "", ["Blech", "Rohr", "Profil", "Gussteil", "Schweißbaugruppe", "Stahlkonstruktion", "Geländer", "Tor oder Zaun", "Sonstiges"]), { label: "Maße (Höhe × Breite × Länge)", unit: "mm", type: "text" }] },
-    { name: "Beschichten", group: "Oberfläche", params: [LST("Beschichtungsart", "", ["Zundern", "Wachsen oder Ölen", "Schwarzbrennen", "Nasslack sprühen", "Nasslack streichen", "Brünieren"]), LST("Decklack oder Grundierung", "", ["Grundierung", "Decklack"]), R("Anzahl Anstriche", "", 1, 6, 1), R("Schichtdicke", "µm", 20, 300, 5), R("Trockenzeit", "min", 5, 240, 5)] },
+    { name: "Beschichten", group: "Oberfläche", params: [LST("Beschichtungsart", "", ["Zundern", "Ölen", "Wachsen", "Nasslack sprühen", "Nasslack streichen", "Brünieren"]), LST("Decklack oder Grundierung", "", ["Grundierung", "Decklack"]), R("Anzahl Anstriche", "", 1, 6, 1), R("Schichtdicke", "µm", 20, 300, 5), R("Trockenzeit", "min", 5, 240, 5)] },
     { name: "Verzinken", group: "Oberfläche", params: [R("Zinkschichtdicke", "µm", 40, 200, 5)] }
   ];
 
@@ -4212,8 +4273,7 @@ function appStart() {
     { name: "Bohren (Kernloch)", group: "Zerspanen", params: [R("Kernlochdurchmesser", "mm", 2, 30, 0.1), R("Drehzahl", "U/min", 100, 3000, 50), R("Bohrtiefe", "mm", 1, 200, 1), LST("Bohrertyp", "", ["HSS", "HSS-Co", "Hartmetall"])] },
     { name: "Senken", group: "Zerspanen", params: [R("Senkdurchmesser", "mm", 5, 50, 1), LST("Senkwinkel", "°", ["60", "90", "120"]), R("Drehzahl", "U/min", 100, 1500, 50)] },
     { name: "Reiben", group: "Zerspanen", params: [R("Reibahlendurchmesser", "mm", 3, 30, 0.01), R("Drehzahl", "U/min", 50, 800, 10)] },
-    { name: "Gewindeschneiden (manuell)", group: "Zerspanen", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"]), LST("Gewindebohrer", "", ["HSS", "HSS-E"]), R("Gewindetiefe", "mm", 3, 100, 1), LST("Schneidöl", "", ["Gewindeöl", "trocken"])] },
-    { name: "Gewindeschneiden (Maschine)", group: "Zerspanen", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"]), R("Drehzahl", "U/min", 20, 600, 10), R("Gewindetiefe", "mm", 3, 100, 1), LST("Schneidöl", "", ["Gewindeöl", "Emulsion", "trocken"])] },
+    { name: "Gewindeschneiden", group: "Zerspanen", params: [LST("Verfahren", "", ["Handgewindeschneider", "Maschine", "Dreigang", "Maschinenschneider"]), LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"]), R("Gewindetiefe", "mm", 3, 100, 1), LST("Schneidöl", "", ["Gewindeöl", "Emulsion", "trocken"])] },
     { name: "Gewinde formen", group: "Zerspanen", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"]), R("Drehzahl", "U/min", 50, 600, 10), LST("Gewindeformer", "", ["HSS-E", "Hartmetall"])] },
     { name: "Schmieden", group: "Umformen", params: [LST("Schmiedeverfahren", "", ["Freiformschmieden", "Gesenkschmieden", "Stauchen"]), R("Schmiedetemperatur", "°C", 900, 1250, 10), R("Werkstückgewicht", "kg", 0.1, 200, 0.1)] },
     { name: "Abkanten", group: "Umformen", params: [R("Abkantwinkel", "°", 0, 180, 1), R("Abkantlänge", "mm", 50, 4000, 10), R("Blechdicke", "mm", 0.5, 12, 0.5), R("Abkantkraft", "t", 5, 300, 5)] },
@@ -4259,8 +4319,7 @@ function appStart() {
     "Verzinken": ["Entfetten", "Beizen"], "Zinkputz": ["Entfetten", "Beizen"],
     "Drehen": ["Anreißen"], "Fräsen": ["Anreißen"], "Bohren": ["Anreißen", "Körnen"], "Bohren (Kernloch)": ["Anreißen", "Körnen"],
     "Senken": ["Bohren"], "Reiben": ["Bohren"], "Schleifen": ["Entgraten"],
-    "Gewindeschneiden (manuell)": ["Anreißen", "Körnen", "Bohren (Kernloch)", "Entgraten"],
-    "Gewindeschneiden (Maschine)": ["Anreißen", "Körnen", "Bohren (Kernloch)", "Entgraten"],
+    "Gewindeschneiden": ["Anreißen", "Körnen", "Bohren (Kernloch)", "Entgraten"],
     "Gewinde formen": ["Anreißen", "Körnen", "Bohren (Kernloch)", "Entgraten"],
     "Sichtprüfung": ["Entgraten"], "Farbeindringprüfung": ["Entfetten", "Schleifen"], "Magnetpulverprüfung": ["Entfetten"],
     "Ultraschallprüfung": ["Schleifen"], "Härteprüfung": ["Schleifen"], "Dichtheitsprüfung": ["Entgraten"]
@@ -4268,8 +4327,8 @@ function appStart() {
 
   var PROC_GROUPS = ["Vorbereitung", "Fügen", "Schweißen", "Trennen", "Zerspanen", "Umformen", "Beschichten", "Denkmalschutz", "Zerstörungsfreie Prüfung"];
   var PROC_GROUP_FIX = { "Spanend": "Zerspanen", "Verbinden": "Fügen", "Oberfläche": "Beschichten" };
-  var PROC_NAME_GROUP = { "Strahlen": "Vorbereitung", "Gewindeschneiden": "" };
-  PROC_LIB = PROC_LIB.concat(PROC_NEW).filter(function (pr) { return pr.name !== "Gewindeschneiden"; });
+  var PROC_NAME_GROUP = { "Strahlen": "Vorbereitung" };
+  PROC_LIB = PROC_LIB.concat(PROC_NEW);
   PROC_LIB.forEach(function (pr) {
     if (PROC_NAME_GROUP[pr.name]) pr.group = PROC_NAME_GROUP[pr.name];
     else if (PROC_GROUP_FIX[pr.group]) pr.group = PROC_GROUP_FIX[pr.group];
@@ -4485,6 +4544,29 @@ function appStart() {
   function captureWord() {
     var i = $("kwWord");
     if (i && st.kwDraft) st.kwDraft.word = i.value.trim();
+  }
+  var kwPending = null;
+  function kwStore(rec, removeWords, trashIt) {
+    var gone = st.keywords.filter(function (k) { return removeWords.some(function (w) { return w.toLowerCase() === k.word.toLowerCase(); }); });
+    if (trashIt) gone.forEach(function (k) { trashAdd("keyword", k.word, { keyword: k }, "überschrieben"); });
+    st.keywords = st.keywords.filter(function (k) { return gone.indexOf(k) < 0; }).concat([rec]);
+    st.keywords.sort(function (a, b) { return a.word.localeCompare(b.word, "de", { sensitivity: "base" }); });
+    save(K_KW, st.keywords);
+    st.kwDraft = null; st.kwEditId = null;
+    closeSheet(); renderMain();
+  }
+  function kwOverwriteAsk(old) {
+    var lines = (old.params || []).map(function (p) {
+      return '<div class="kv"><span>' + esc(p.label) + "</span><b>" + esc(paramSummary(p)) + "</b></div>";
+    }).join("");
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Keyword bereits vorhanden</div>' +
+      '<p class="confirm-text">Das Keyword „' + esc(old.word) + "“ ist schon vorhanden" + (old.process ? " (Verfahren: " + esc(old.process) + ")" : "") +
+      ". Wirklich überschreiben? Der bisherige Bestand wird in den Papierkorb verschoben.</p>" +
+      '<div class="card pref-card kw-pad">' + (lines || '<div class="kw-meta">Keine Parameter</div>') + "</div>" +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="kw-back">Abbrechen</button>' +
+      '<button class="sheet-btn half ok" data-act="kw-overwrite">Überschreiben</button></div>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
   }
   var procUi = { q: "", g: "", sort: "kat" };
   var libUi = { q: "", g: "", sort: "kat" };
@@ -4814,15 +4896,15 @@ function appStart() {
 
   // ---------- Start ----------
   // Grunddatensatz: einmalig anlegen, vorhandene Keywords bleiben unverändert, gelöschte kommen nicht zurück
-  if (!load("zeit_kw_seed_v1", false)) {
-    setLocal("zeit_kw_seed_v1", true);
+  if (!load("zeit_kw_seed_v2", false)) {
+    setLocal("zeit_kw_seed_v2", true);
     var SEED = [
       ["zinkputz", "Zinkputz"], ["mag", "MAG-Schweißen"], ["mig", "MIG-Schweißen"], ["wig", "WIG-Schweißen"],
       ["elektrode", "E-Hand-Schweißen"], ["punkt", "Punktschweißen"], ["heften", "Heften"],
       ["brennen", "Brennschneiden"], ["plasma", "Plasmaschneiden"], ["laser", "Laserschneiden"], ["saegen", "Sägen"],
       ["anreissen", "Anreißen"], ["koernen", "Körnen"], ["entgraten", "Entgraten"], ["entfetten", "Entfetten"],
-      ["bohren", "Bohren"], ["kernloch", "Bohren (Kernloch)"], ["gewindeschneiden", "Gewindeschneiden (manuell)"],
-      ["maschinengewinde", "Gewindeschneiden (Maschine)"], ["fraesen", "Fräsen"], ["drehen", "Drehen"], ["schleifen", "Schleifen"],
+      ["bohren", "Bohren"], ["kernloch", "Bohren (Kernloch)"], ["gewinde", "Gewindeschneiden"], ["flex", "Flexschnitt"], ["beschichten", "Beschichten"],
+      ["fraesen", "Fräsen"], ["drehen", "Drehen"], ["schleifen", "Schleifen"],
       ["biegen", "Biegen"], ["abkanten", "Abkanten"], ["schmieden", "Schmieden"], ["strahlen", "Strahlen"],
       ["grundieren", "Grundieren"], ["lackieren", "Spritzlackieren"], ["pulver", "Pulverbeschichten"], ["feuerverzinken", "Feuerverzinken"],
       ["sichtpruefung", "Sichtprüfung"], ["eindringpruefung", "Farbeindringprüfung"]
