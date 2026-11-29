@@ -317,7 +317,7 @@
   /* ---- Untere Leiste: ganz unten, aktueller Bereich blau ---- */
   .bottombar { bottom: 0; padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .nav-round { color: #007AFF; border: 2px solid #007AFF; }
-  .nav-opt.on { box-shadow: inset 0 0 0 1.5px #007AFF; }
+  .nav-opt.on { border: 2px solid #007AFF; padding: 8px 2px; }
   .nav-round svg { width: 28px; height: 28px; }
   .nav-pop { bottom: 74px; width: 196px; gap: 4px; padding: 8px; border-radius: 20px; }
   .nav-opt { padding: 8px 2px; font-size: 11px; gap: 3px; color: #000; }
@@ -1358,7 +1358,7 @@ function appStart() {
   function pref(k) { return prefs[k] !== false; }
   var PREF_ROWS = {
     time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"]],
-    files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"]]
+    files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"], ["pjKunde", "Kunde in der Projektübersicht"], ["pjMat", "Materialliste"], ["pjVerb", "Verbrauchsmaterial"], ["pjStatus", "Status und Liefertermin"]]
   };
 
   function folderIco(color, size) {
@@ -1487,7 +1487,10 @@ function appStart() {
   // ---------- data helpers ----------
   function addProject(n) {
     n = (n || "").trim();
-    if (n && st.projects.indexOf(n) < 0) { st.projects.push(n); save(K_PRJ, st.projects); }
+    if (n && st.projects.indexOf(n) < 0) {
+      st.projects.push(n); save(K_PRJ, st.projects);
+      if (!(PMETA[n] && PMETA[n].created)) { PMETA[n] = Object.assign({}, PMETA[n] || {}, { created: Date.now() }); save(K_PMETA, PMETA); }
+    }
   }
   function statsOf(list) {
     var total = 0, last = 0;
@@ -1502,12 +1505,18 @@ function appStart() {
   var K_SORTMAP = "zeit_sortmap", K_FIRMA = "zeit_firma";
   var SORT_MODES = [["time", "Zeit"], ["created", "Erstellt"], ["alpha", "A–Z"]];
   function sortMap() { return load(K_SORTMAP, {}) || {}; }
-  function sortMode(scope) { var v = sortMap()[scope]; return v === "time" || v === "created" || v === "custom" ? v : "alpha"; }
+  function canCustom(scope) { return scope === "projects" || String(scope).indexOf("folders:") === 0; }
+  function sortMode(scope) {
+    var v = sortMap()[scope];
+    if (v === "time" || v === "created" || v === "custom") return v;
+    return canCustom(scope) ? "created" : "alpha";
+  }
   var K_ORDER = "zeit_order";
   function orderOf(scope) { var o = load(K_ORDER, {}) || {}; return Array.isArray(o[scope]) ? o[scope] : []; }
   function sortBarHtml(scope) {
     var cur = sortMode(scope);
-    return '<div class="seg chip-row sort-bar">' + SORT_MODES.map(function (m) {
+    var modes = canCustom(scope) ? SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : SORT_MODES;
+    return '<div class="seg chip-row sort-bar">' + modes.map(function (m) {
       return '<button class="seg-btn' + (cur === m[0] ? " on" : "") + '" data-act="sort-set" data-id="' + scope + '" data-val="' + m[0] + '">' + m[1] + "</button>";
     }).join("") + "</div>";
   }
@@ -1537,7 +1546,7 @@ function appStart() {
     var es = st.entries.filter(function (e) { return e.project === name; });
     var s = statsOf(es);
     s.name = name;
-    s.created = minStart(es);
+    s.created = (PMETA[name] && PMETA[name].created) || minStart(es);
     return s;
   }
   function groupsOf(project) {
@@ -1734,6 +1743,17 @@ function appStart() {
       '<div class="mat-add"><input id="matName" class="text-input" placeholder="Material, z. B. Blech 3 mm" autocomplete="off"><input id="matQty" class="text-input" placeholder="Menge" style="max-width:110px" autocomplete="off"></div>' +
       '<button class="add-row" data-act="pm-mat-add" data-id="' + esc(name) + '">+ Material hinzufügen</button></div>';
   }
+  // Verbrauchsmaterial dem Projekt zuordnen (Chips antippen)
+  function verbHtml(name) {
+    var sel = (PMETA[name] && PMETA[name].consumables) || [];
+    var all = consList();
+    var chips = all.length ? all.map(function (x) {
+      var on = sel.indexOf(x.id) >= 0;
+      return '<button class="seg-btn' + (on ? " on" : "") + '" data-act="pm-verb" data-id="' + esc(name) + '" data-val="' + esc(x.id) + '">' + esc(x.name) + "</button>";
+    }).join("") : "";
+    return '<div class="sec"><h2>Verbrauchsmaterial</h2></div><div class="card pref-card">' +
+      (chips ? '<div class="seg chip-row">' + chips + "</div>" : '<p class="sub">Noch keine Verbrauchsgegenstände angelegt.</p>') + "</div>";
+  }
   // Anruf- und Routen-Schnellzugriff für einen Kunden
   function custQuick(c) {
     var out = "";
@@ -1759,7 +1779,8 @@ function appStart() {
       '<div class="dh-text">' + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="total-big mono">Gesamt Zeit ' + hms(p.total) + "</p></div>" +
       '<button class="dots-btn dots-inline" data-act="p-menu" data-id="' + esc(name) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
       "</div>" +
-      '<div class="sec"><h2>Kunde</h2></div>' + custCard + projStatusHtml(name) + matHtml(name) +
+      (pref("pjKunde") ? '<div class="sec"><h2>Kunde</h2></div>' + custCard : "") +
+      (pref("pjStatus") ? projStatusHtml(name) : "") + (pref("pjMat") ? matHtml(name) : "") + (pref("pjVerb") ? verbHtml(name) : "") +
       '<div class="sec"><h2>Ordner</h2></div>' +
       '<div class="list">' +
         folderCard(name, "Baugruppen", "open-folders", name, groups.reduce(function (a, g) { return a + g.total; }, 0), groups.length, ["Baugruppe", "Baugruppen"]) +
@@ -1907,14 +1928,21 @@ function appStart() {
     })).join("") + "</div>" : "";
     var rows = list.length ? list.map(function (it) {
       var left = trashDaysLeft(it), on = !!sel[it.id];
-      return '<div class="card file-row trash-row"><input type="checkbox" class="trash-chk" data-act="trash-sel" data-id="' + esc(it.id) + '"' + (on ? " checked" : "") + ">" +
+      return '<div class="card file-row trash-row">' + (st.trashMode ? '<input type="checkbox" class="trash-chk" data-act="trash-sel" data-id="' + esc(it.id) + '"' + (on ? " checked" : "") + ">" : "") +
         '<button class="trash-open" data-act="trash-open" data-id="' + esc(it.id) + '"><div class="file-main"><div class="file-name">' + esc(it.label) + '</div>' +
         '<div class="file-sub mono">' + esc(kindName(it.kind) + (it.sub ? " · " + it.sub : "")) + " · noch " + left + (left === 1 ? " Tag" : " Tage") + "</div></div>" +
         '<span class="chev">' + ICO_R + "</span></button></div>";
     }).join("") : '<div class="empty">Der Papierkorb ist leer.</div>';
-    var btn = list.length ? '<button class="cust-del-bar" data-act="trash-empty">Papierkorb leeren</button>' : "";
+    var nSel = Object.keys(sel).filter(function (k) { return sel[k]; }).length;
+    var allOn = list.length > 0 && list.every(function (x) { return !!sel[x.id]; });
+    var btn = !list.length ? "" : st.trashMode
+      ? '<div class="sheet-row"><button class="sheet-btn half" data-act="trash-mode">Fertig</button>' +
+        '<button class="sheet-btn half danger" data-act="trash-empty"' + (nSel ? "" : " disabled") + ">Ausgewählte löschen" + (nSel ? " (" + nSel + ")" : "") + "</button></div>"
+      : '<button class="cust-del-bar" data-act="trash-empty">Papierkorb leeren</button>';
+    var bar = list.length ? '<div class="sheet-row trash-bar"><button class="sheet-btn half" data-act="trash-mode">' + (st.trashMode ? "Abbrechen" : "Auswählen") + "</button>" +
+      (st.trashMode ? '<button class="sheet-btn half" data-act="trash-all">' + (allOn ? "Keine auswählen" : "Alles auswählen") + "</button>" : "") + "</div>" : "";
     return "<h1>Papierkorb</h1><p class=\"sub\">Gelöschte Dinge bleiben 30 Tage erhalten. Auswählen zum endgültigen Löschen, Antippen zum Wiederherstellen.</p>" +
-      filt + '<div class="list">' + rows + "</div>" + btn;
+      bar + filt + '<div class="list">' + rows + "</div>" + btn;
   }
 
   // ---------- Karten per Halten verschieben (Projekte und Ordner) ----------
@@ -2731,12 +2759,20 @@ function appStart() {
       reloadState();
       renderMain();
     },
+    "trash-mode": function () { st.trashMode = !st.trashMode; st.trashSel = {}; renderMain(); },
+    "trash-all": function () {
+      var list = trashList(); if (st.trashKind) list = list.filter(function (x) { return x.kind === st.trashKind; });
+      var allOn = list.length > 0 && list.every(function (x) { return !!(st.trashSel || {})[x.id]; });
+      var m = {}; if (!allOn) list.forEach(function (x) { m[x.id] = true; });
+      st.trashSel = m; renderMain();
+    },
     "trash-sel": function (t, id) {
       var m = Object.assign({}, st.trashSel);
       if (m[id]) delete m[id]; else m[id] = true;
       st.trashSel = m; renderMain();
     },
     "trash-open": function (t, id) {
+      if (st.trashMode) { H["trash-sel"](t, id); return; }
       var it = trashList().filter(function (x) { return x.id === id; })[0];
       if (!it) return;
       $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">' + esc(it.label) + "</div>" +
@@ -2755,6 +2791,7 @@ function appStart() {
     },
     "trash-empty": function () {
       var n = Object.keys(st.trashSel).filter(function (k) { return st.trashSel[k]; }).length;
+      if (st.trashMode && !n) return;
       askDelete("Wirklich leeren?", (n ? (n === 1 ? "1 ausgewählter Eintrag wird" : n + " ausgewählte Einträge werden") : "Alle Einträge im Papierkorb werden") +
         " endgültig gelöscht, auch aus der Cloud. Das kann nicht rückgängig gemacht werden.", "trash-purge-ok", "");
     },
@@ -2773,6 +2810,12 @@ function appStart() {
       renderMain();
     },
     "entry-new-ok": function () { closeSheet(); startNewEntry(st.newEntryProj); },
+    "pm-verb": function (t, id) {
+      var v = t.getAttribute("data-val");
+      var list = (PMETA[id] && PMETA[id].consumables) || [];
+      pmSet(id, { consumables: list.indexOf(v) >= 0 ? list.filter(function (x) { return x !== v; }) : list.concat([v]) });
+      renderMain();
+    },
     "pm-status": function (t, id) { pmSet(id, { status: t.getAttribute("data-val") }); renderMain(); },
     "pm-mat-add": function (t, id) {
       var nm = ($("matName") && $("matName").value.trim()) || "";
@@ -2817,7 +2860,7 @@ function appStart() {
     "ng-ok": function () {
       var i = $("ngIn"), v = i ? i.value.trim() : "";
       if (v && st.detail) {
-        st.groups.push({ id: genId(), project: st.detail, name: v, view: "list" });
+        st.groups.push({ id: genId(), project: st.detail, name: v, view: "list", created: Date.now() });
         save(K_GRP, st.groups);
       }
       st.showNewGroup = false;
