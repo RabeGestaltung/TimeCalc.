@@ -1329,7 +1329,7 @@ function appStart() {
     searchOpen: false,
     entryId: null,
     entryView: null,
-    keywords: (load(K_KW, null) || [{ word: "bohren", process: "Bohren", params: [{ label: "Bohrdurchmesser", unit: "mm", type: "range", min: 1, max: 30, step: 0.5 }] }]).map(normKw),
+    keywords: (load(K_KW, null) || []).map(normKw),
     kwDraft: null,
     kwEditId: null,
     tmpParams: null,
@@ -4813,8 +4813,26 @@ function appStart() {
   }
 
   // ---------- Start ----------
-  if (!st.keywords.some(function (k) { return k.word === "zinkputz"; })) {
-    st.keywords.push({ word: "zinkputz", process: "Zinkputz", params: copyParams(PROC_LIB.filter(function (pr) { return pr.name === "Zinkputz"; })[0].params) });
+  // Grunddatensatz: einmalig anlegen, vorhandene Keywords bleiben unverändert, gelöschte kommen nicht zurück
+  if (!load("zeit_kw_seed_v1", false)) {
+    setLocal("zeit_kw_seed_v1", true);
+    var SEED = [
+      ["zinkputz", "Zinkputz"], ["mag", "MAG-Schweißen"], ["mig", "MIG-Schweißen"], ["wig", "WIG-Schweißen"],
+      ["elektrode", "E-Hand-Schweißen"], ["punkt", "Punktschweißen"], ["heften", "Heften"],
+      ["brennen", "Brennschneiden"], ["plasma", "Plasmaschneiden"], ["laser", "Laserschneiden"], ["saegen", "Sägen"],
+      ["anreissen", "Anreißen"], ["koernen", "Körnen"], ["entgraten", "Entgraten"], ["entfetten", "Entfetten"],
+      ["bohren", "Bohren"], ["kernloch", "Bohren (Kernloch)"], ["gewindeschneiden", "Gewindeschneiden (manuell)"],
+      ["maschinengewinde", "Gewindeschneiden (Maschine)"], ["fraesen", "Fräsen"], ["drehen", "Drehen"], ["schleifen", "Schleifen"],
+      ["biegen", "Biegen"], ["abkanten", "Abkanten"], ["schmieden", "Schmieden"], ["strahlen", "Strahlen"],
+      ["grundieren", "Grundieren"], ["lackieren", "Spritzlackieren"], ["pulver", "Pulverbeschichten"], ["feuerverzinken", "Feuerverzinken"],
+      ["sichtpruefung", "Sichtprüfung"], ["eindringpruefung", "Farbeindringprüfung"]
+    ];
+    SEED.forEach(function (sd) {
+      if (st.keywords.some(function (k) { return k.word === sd[0]; })) return;
+      var pr = PROC_LIB.filter(function (x) { return x.name === sd[1]; })[0];
+      if (!pr) return;
+      st.keywords.push({ word: sd[0], process: pr.name, params: copyParams(pr.params) });
+    });
     st.keywords.sort(function (a, b) { return a.word.localeCompare(b.word, "de", { sensitivity: "base" }); });
     save(K_KW, st.keywords);
   }
