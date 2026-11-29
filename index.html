@@ -871,6 +871,13 @@
   .add-row span { color: #2A78D6; }
   body.dark .add-row, body.dark .upload, body.dark .empty { border-color: #48484a !important; background: #1c1c1e !important; color: #5A93DE !important; }
   body.dark .add-row span { color: #5A93DE; }
+  /* Hinzufügen-Felder grün, leere Hinweise grau */
+  .add-row, .upload { color: #3FA35E !important; }
+  .add-row span { color: #3FA35E; }
+  .empty { color: #8E8E93 !important; }
+  body.dark .add-row, body.dark .upload { color: #5FBF7E !important; }
+  body.dark .add-row span { color: #5FBF7E; }
+  body.dark .empty { color: #8E8E93 !important; }
 </style>
 </head>
 <body>
@@ -4952,8 +4959,8 @@ function appStart() {
       return '<button class="card proj" data-act="cust-open" data-id="' + esc(c.id) + '">' + av + '<div class="proj-main"><div class="proj-name">' + esc(c.name) +
         '</div><div class="proj-sub">' + esc(c.projectName) + (c.phone ? " · " + esc(c.phone) : "") + '</div></div><span class="chev">' + ICO_R + "</span></button>";
     }).join("") : '<div class="empty">Noch keine Kunden angelegt. Lege den ersten Kunden an, dann kannst du ihm Projekte und Kalkulationen zuordnen.</div>';
-    return "<h1>Kunden</h1><p class=\"sub\">Kontakt und Standort. Jeder Kunde kann mit Projekten verknüpft werden.</p>" + sortBarHtml("customers") +
-      '<button class="add-row" data-act="cust-new"><span style="font-size:20px;line-height:1">+</span> Kunde anlegen</button>' +
+    return "<h1>Kunden</h1><p class=\"sub\">Kontakt und Standort. Jeder Kunde kann mit Projekten verknüpft werden.</p>" +
+      '<button class="add-row" data-act="cust-new"><span style="font-size:20px;line-height:1">+</span> Kunde anlegen</button>' + sortBarHtml("customers") +
       '<div class="list">' + rows + "</div>";
   }
   function custField(id, label, val, type) {
