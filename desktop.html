@@ -2130,7 +2130,7 @@ function appStart() {
     var html;
     if (st.searchOpen && st.query.trim()) html = searchHtml();
     else if (st.entryId && st.view === st.entryView) html = entryHtml(st.entryId);
-    else if (st.view === "params") html = paramsHtml();
+    else if (st.view === "params") html = paramsHtml(true);
     else if (st.view === "customers") html = st.custEdit !== null ? custFormHtml() : customersHtml();
     else if (st.view === "restore") html = restoreHtml();
     else if (st.view === "consumables") html = consHtml();
