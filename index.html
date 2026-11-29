@@ -779,6 +779,7 @@
   .switch.on::after { transform: translateX(20px); }
   .mat-add { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
   .mat-add .text-input { flex: 1 1 120px; }
+  .link-btn { background: none; border: 0; color: #007aff; font: inherit; font-size: 15px; cursor: pointer; }
   .link-del { background: none; border: 0; color: #d70015; font: inherit; font-size: 15px; cursor: pointer; }
   /* Alle Seiten: Inhaltsblöcke direkt unter der Überschrift als weiße Blasen auf grauem Grund */
   #main:not(.ios-set) > *:not(h1):not(h2):not(h3):not(p):not(.sec):not(.sub):not(.back):not(.kw-meta):not(.quick-row):not(.kw-l):not(.list):not(.card):not(.pref-card):not(.kv-card):not(.empty):not(.add-row):not(.cf-card):not(.cf-rec):not(.topbar):not(.nav-round):not(.nav-pop):not(.pill) {
@@ -1825,7 +1826,13 @@ function appStart() {
   }
   function trashHtml() {
     trashAutoPurge();
-    var list = trashList(), sel = st.trashSel || {};
+    var all = trashList(), sel = st.trashSel || {};
+    var kinds = []; all.forEach(function (x) { if (kinds.indexOf(x.kind) < 0) kinds.push(x.kind); });
+    if (st.trashKind && kinds.indexOf(st.trashKind) < 0) st.trashKind = null;
+    var list = st.trashKind ? all.filter(function (x) { return x.kind === st.trashKind; }) : all;
+    var filt = kinds.length > 1 ? '<div class="seg chip-row">' + ['<button class="seg-btn' + (!st.trashKind ? " on" : "") + '" data-act="trash-filter" data-val="">Alle</button>'].concat(kinds.map(function (k) {
+      return '<button class="seg-btn' + (st.trashKind === k ? " on" : "") + '" data-act="trash-filter" data-val="' + esc(k) + '">' + esc(kindName(k)) + "</button>";
+    })).join("") + "</div>" : "";
     var rows = list.length ? list.map(function (it) {
       var left = trashDaysLeft(it), on = !!sel[it.id];
       return '<div class="card file-row trash-row"><input type="checkbox" class="trash-chk" data-act="trash-sel" data-id="' + esc(it.id) + '"' + (on ? " checked" : "") + ">" +
@@ -1835,11 +1842,12 @@ function appStart() {
     }).join("") : '<div class="empty">Der Papierkorb ist leer.</div>';
     var btn = list.length ? '<button class="cust-del-bar" data-act="trash-empty">Papierkorb leeren</button>' : "";
     return "<h1>Papierkorb</h1><p class=\"sub\">Gelöschte Dinge bleiben 30 Tage erhalten. Auswählen zum endgültigen Löschen, Antippen zum Wiederherstellen.</p>" +
-      '<div class="list">' + rows + "</div>" + btn;
+      filt + '<div class="list">' + rows + "</div>" + btn;
   }
 
   function renderMain() {
     ensureDraft();
+    var keepQty = $("qtyInput") ? $("qtyInput").value : "";
     var html;
     if (st.searchOpen && st.query.trim()) html = searchHtml();
     else if (st.entryId && st.view === st.entryView) html = entryHtml(st.entryId);
@@ -1871,6 +1879,8 @@ function appStart() {
         var dd = host.querySelector('[data-act="draft-delete"]');
         if (dd) dd.disabled = !!st.running;
       }
+      // Das Verschieben des Formulars setzt den Stückzahl-Regler zurück; den bisherigen Wert wieder setzen
+      if (keepQty !== "" && $("qtyInput")) setQty(keepQty);
     }
     // Links nur der aktuelle Bereich als runder Knopf; Tippen klappt die Auswahl auf
     var cur = NAV.filter(function (n) { return n.view === st.view; })[0] || NAV[0];
@@ -2748,6 +2758,14 @@ function appStart() {
       diag("Speichern " + (ok ? "erfolgreich" : "nicht möglich"));
       if ($("syncStatus")) $("syncStatus").textContent = ok ? "Gespeichert. Falls der Browser fragt, Zugangsdaten im Passwortmanager oder Schlüsselbund sichern." : "Bitte Adresse und Schlüssel eingeben.";
     },
+    "def-save": function () {
+      var pr = $("defProj").value, q = Math.max(1, parseInt($("defQty").value, 10) || 1);
+      setLocal(K_DEF, { proj: pr, qty: q });
+      renderMain();
+    },
+    "autobk-set": function (t) { setLocal(K_AUTOBK, t.getAttribute("data-val")); if (autoBkMode() !== "off") dailyBackupCheck(); renderMain(); },
+    "daybk-dl": function (t, id) { dayBkDownload(id); },
+    "trash-filter": function (t) { st.trashKind = t.getAttribute("data-val"); renderMain(); },
     "vat-save": function () {
       var v = parseNum($("vatIn").value);
       if (v === "" || v < 0 || v > 100) { alert("Bitte einen Wert zwischen 0 und 100 eingeben."); return; }
@@ -3938,6 +3956,44 @@ function appStart() {
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  // ---------- Tägliche Gesamtsicherung (lokal, ohne Bilder, letzte 7 bleiben) ----------
+  var K_AUTOBK = "zeit_autobk", K_DAYBK = "zeit_tagessicherung", K_DEF = "zeit_defaults";
+  function autoBkMode() { var v = load(K_AUTOBK, "daily"); return (v === "weekly" || v === "off") ? v : "daily"; }
+  function dailyBackupCheck() {
+    var mode = autoBkMode();
+    if (mode === "off") return;
+    var list = (load(K_DAYBK, []) || []).slice();
+    var last = list.length ? list[0].at : 0;
+    var interval = mode === "weekly" ? 7 * 86400000 : 86400000;
+    if (Date.now() - last < interval) return;
+    var data = {};
+    Object.keys(MEM).forEach(function (k) { if (!NO_EXPORT[k] && k.indexOf(K_IMG) !== 0 && MEM[k] !== undefined) data[k] = MEM[k]; });
+    list.unshift({ id: genId(), at: Date.now(), data: JSON.parse(JSON.stringify(data)) });
+    setLocal(K_DAYBK, list.slice(0, 7));
+  }
+  function dayBkDownload(id) {
+    var it = (load(K_DAYBK, []) || []).filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var out = { app: "TimeKalk", version: 1, exportedAt: new Date(it.at).toISOString(), data: it.data };
+    var blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+    var a = document.createElement("a"), d = new Date(it.at);
+    a.href = URL.createObjectURL(blob);
+    a.download = "TimeKalk-Tagessicherung-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function dayBkHtml() {
+    var mode = autoBkMode(), list = load(K_DAYBK, []) || [];
+    var chips = [["daily", "Täglich"], ["weekly", "Wöchentlich"], ["off", "Aus"]].map(function (x) {
+      return '<button class="seg-btn' + (mode === x[0] ? " on" : "") + '" data-act="autobk-set" data-val="' + x[0] + '">' + x[1] + "</button>";
+    }).join("");
+    var rows = list.length ? list.map(function (b) {
+      return '<div class="kv"><span>' + fmtWhen(b.at) + '</span><button class="link-btn" data-act="daybk-dl" data-id="' + esc(b.id) + '">Herunterladen</button></div>';
+    }).join("") : '<p class="kw-meta kw-pad">Noch keine Tagessicherung. Sie entsteht beim nächsten Öffnen der App.</p>';
+    return '<div class="sec"><h2>Tägliche Sicherung</h2><span>' + list.length + "</span></div>" +
+      '<div class="card pref-card"><p class="kw-meta kw-pad">Automatische Kopie aller Daten auf diesem Gerät, ohne Bilder. Die letzten 7 bleiben erhalten.</p>' +
+      '<div class="seg chip-row">' + chips + "</div>" + rows + "</div>";
+  }
   function backupPanelHtml() {
     var conf = (load(K_CONF, []) || []), bk = (load(K_BACKUP, []) || []), devs = load("zeit_devices", {}) || {};
     var me = devId();
@@ -3961,6 +4017,7 @@ function appStart() {
       '<div class="card pref-card"><p class="kw-meta kw-pad">Lädt alle Daten als Datei herunter, z. B. vor einem Gerätewechsel. Einspielen ersetzt die aktuellen Daten, vorher wird automatisch gesichert.</p>' +
       '<button class="sheet-btn bk-row" data-act="backup-export">Sicherung herunterladen</button>' +
       '<button class="sheet-btn bk-row" data-act="backup-import-pick">Sicherung einspielen</button></div>' +
+      dayBkHtml() +
       '<div class="sec"><h2>Konflikte</h2><span>' + conf.length + "</span></div>" +
         (conf.length ? conflicts : '<div class="card pref-card"><p class="kw-meta kw-pad">Keine Konflikte.</p></div>') +
       '<div class="sec"><h2>Automatische Sicherungen</h2><span>' + bk.length + "</span></div>" +
@@ -4135,6 +4192,10 @@ function appStart() {
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
+  function defaults() {
+    var d = load(K_DEF, {}) || {};
+    return { proj: d.proj || "", qty: Math.max(1, parseInt(d.qty, 10) || 1) };
+  }
   function generalHtml() {
     var lang = langNow();
     var en = lang === "en";
@@ -4152,7 +4213,14 @@ function appStart() {
       "</div>" +
       '<div class="sec"><h2>Standardwerte</h2></div>' +
       '<div class="card pref-card"><div class="pref-row cost-preset"><span>MwSt Standard</span><div class="cost-in-wrap"><input type="text" inputmode="decimal" id="vatIn" class="text-input cost-in" value="' + esc(String(prefVat()).replace(".", ",")) + '"><small>%</small></div></div></div>' +
-      '<button class="add-row" data-act="vat-save">MwSt speichern</button>';
+      '<button class="add-row" data-act="vat-save">MwSt speichern</button>' +
+      '<div class="sec"><h2>Vorgaben für neue Einträge</h2></div>' +
+      '<div class="card pref-card"><div class="pref-row cost-preset"><span>Standardprojekt</span><select id="defProj" class="text-input cost-in">' +
+        '<option value="">Keines</option>' + (st.projects || []).map(function (pn) {
+          return '<option value="' + esc(pn) + '"' + (defaults().proj === pn ? " selected" : "") + ">" + esc(pn) + "</option>";
+        }).join("") + '</select></div>' +
+      '<div class="pref-row cost-preset"><span>Standardstückzahl</span><input type="number" min="1" id="defQty" class="text-input cost-in" value="' + defaults().qty + '"></div></div>' +
+      '<button class="add-row" data-act="def-save">Vorgaben speichern</button>';
   }
   function settingsHtml() {
     if (!st.settingsPanel) {
@@ -4363,7 +4431,9 @@ function appStart() {
     renderMain();
   }
   function newDraft() {
-    return { id: genId(), name: "", project: st.startPrj || "", start: null, end: null, dur: 0, groupId: null, qty: 1, params: [], isNew: true };
+    var df = defaults();
+    var proj = st.startPrj || (df.proj && (st.projects || []).indexOf(df.proj) >= 0 ? df.proj : "");
+    return { id: genId(), name: "", project: proj, start: null, end: null, dur: 0, groupId: null, qty: df.qty, params: [], isNew: true };
   }
   function ensureDraft() {
     if (st.view === "timer" && !st.draft && !(st.modal && !st.modal.isNew)) {
@@ -4474,7 +4544,7 @@ function appStart() {
       var av = c.cover ? '<img class="cust-av" src="' + c.cover + '" alt="">' : '<span class="cust-av cust-av-ph">' + esc(ini) + "</span>";
       return '<button class="card proj" data-act="cust-open" data-id="' + esc(c.id) + '">' + av + '<div class="proj-main"><div class="proj-name">' + esc(c.name) +
         '</div><div class="proj-sub">' + esc(c.projectName) + (c.phone ? " · " + esc(c.phone) : "") + '</div></div><span class="chev">' + ICO_R + "</span></button>";
-    }).join("") : '<div class="empty">Noch keine Kunden angelegt.</div>';
+    }).join("") : '<div class="empty">Noch keine Kunden angelegt. Lege den ersten Kunden an, dann kannst du ihm Projekte und Kalkulationen zuordnen.</div>';
     return "<h1>Kunden</h1><p class=\"sub\">Kontakt und Standort. Jeder Kunde kann mit Projekten verknüpft werden.</p>" +
       '<button class="add-row" data-act="cust-new"><span style="font-size:20px;line-height:1">+</span> Kunde anlegen</button>' +
       '<div class="list">' + rows + "</div>";
@@ -5239,6 +5309,7 @@ function appStart() {
     st.keywords.sort(function (a, b) { return a.word.localeCompare(b.word, "de", { sensitivity: "base" }); });
     save(K_KW, st.keywords);
   }
+  try { dailyBackupCheck(); } catch (e) { /* Sicherung ist optional */ }
   renderMain();
   if (st.running) startTick();
 }
