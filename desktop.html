@@ -753,6 +753,7 @@
   <button class="drawer-item" data-act="nav" data-view="customers">Kunden</button>
   <button class="drawer-item" data-act="nav" data-view="calendar">Kalkulation</button>
   <button class="drawer-item" data-act="nav" data-view="restore">Restaurierung</button>
+  <button class="drawer-item" data-act="nav" data-view="trash">Papierkorb</button>
   <div class="drawer-foot">Daten bleiben lokal auf diesem Gerät</div>
   <button class="gear-btn" data-act="settings-open" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </aside>
@@ -901,7 +902,7 @@ function appStart() {
   // Sortieroptionen der Projektliste
   var SORTS = { az: "Name A–Z", za: "Name Z–A", new: "Zuletzt genutzt", old: "Am längsten nicht genutzt", most: "Meiste Zeit", least: "Wenigste Zeit", favs: "Favoriten zuerst", pins: "Angepinnte zuerst" };
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
-  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_prefs", "zeit_sort"];
+  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_prefs", "zeit_sort", "zeit_trash"];
   // Bildgröße in der Cloud: maximale Kante in Pixel und JPEG-Qualität (Originale bleiben auf dem Gerät)
   var IMG_PRESETS = { hoch: [2048, 0.85], standard: [1600, 0.75], sparsam: [1024, 0.6], minimal: [512, 0.5] };
   function imgPreset() {
@@ -1223,6 +1224,7 @@ function appStart() {
     kwEditId: null,
     tmpParams: null,
     customers: load(K_CUST, []),
+    trashSel: {},
     custEdit: null,
     custPrefill: null,
     navOpen: false
@@ -1489,6 +1491,21 @@ function appStart() {
     return head + hint + addBtn + body;
   }
 
+  function trashHtml() {
+    trashAutoPurge();
+    var list = trashList(), sel = st.trashSel || {};
+    var rows = list.length ? list.map(function (it) {
+      var left = trashDaysLeft(it), on = !!sel[it.id];
+      return '<div class="card file-row trash-row"><input type="checkbox" class="trash-chk" data-act="trash-sel" data-id="' + esc(it.id) + '"' + (on ? " checked" : "") + ">" +
+        '<button class="trash-open" data-act="trash-open" data-id="' + esc(it.id) + '"><div class="file-main"><div class="file-name">' + esc(it.label) + '</div>' +
+        '<div class="file-sub mono">' + esc(kindName(it.kind) + (it.sub ? " · " + it.sub : "")) + " · noch " + left + (left === 1 ? " Tag" : " Tage") + "</div></div>" +
+        '<span class="chev">' + ICO_R + "</span></button></div>";
+    }).join("") : '<div class="empty">Der Papierkorb ist leer.</div>';
+    var btn = list.length ? '<button class="cust-del-bar" data-act="trash-empty">Papierkorb leeren</button>' : "";
+    return "<h1>Papierkorb</h1><p class=\"sub\">Gelöschte Dinge bleiben 30 Tage erhalten. Auswählen zum endgültigen Löschen, Antippen zum Wiederherstellen.</p>" +
+      '<div class="list">' + rows + "</div>" + btn;
+  }
+
   function renderMain() {
     ensureDraft();
     var html;
@@ -1497,6 +1514,7 @@ function appStart() {
     else if (st.view === "params") html = paramsHtml();
     else if (st.view === "customers") html = st.custEdit !== null ? custFormHtml() : customersHtml();
     else if (st.view === "restore") html = restoreHtml();
+    else if (st.view === "trash") html = trashHtml();
     else if (st.view === "settings") html = settingsHtml();
     else if (st.view === "calendar") html = calcHtml();
     else if (st.view === "timer") html = timerHtml();
@@ -1772,7 +1790,91 @@ function appStart() {
     save(K_ENT, st.entries);
     save(K_GRP, st.groups);
   }
+  // ---------- Papierkorb: alles Gelöschte bleibt 30 Tage erhalten ----------
+  var K_TRASH = "zeit_trash", TRASH_DAYS = 30, DAY = 864e5;
+  function trashList() { return load(K_TRASH, []) || []; }
+  function imgsOf(id) { return load(K_IMG + id, null); }
+  function trashAdd(kind, label, data, sub) {
+    save(K_TRASH, [{ id: genId(), kind: kind, label: String(label || ""), sub: String(sub || ""), deletedAt: Date.now(), data: data }].concat(trashList()));
+  }
+  function untomb(k) {
+    var t = tombs();
+    if (t[k]) { delete t[k]; MEM.zeit_tomb = t; persistMeta("zeit_tomb", t); }
+  }
+  function restoreImgs(id, imgs) {
+    if (imgs && imgs.length) { untomb(K_IMG + id); save(K_IMG + id, imgs); }
+  }
+  // Einträge, die älter als 30 Tage sind, werden aus dem Papierkorb entfernt
+  function trashAutoPurge() {
+    var lim = Date.now() - TRASH_DAYS * DAY, list = trashList();
+    var keep = list.filter(function (x) { return x.deletedAt >= lim; });
+    if (keep.length !== list.length) save(K_TRASH, keep);
+  }
+  function trashDaysLeft(it) { return Math.max(0, TRASH_DAYS - Math.floor((Date.now() - it.deletedAt) / DAY)); }
+  function kindName(k) {
+    return { entry: "Arbeitsschritt", project: "Projekt", group: "Baugruppe", customer: "Kunde", calc: "Kalkulation", cost: "Kosten", keyword: "Keyword" }[k] || k;
+  }
+  function trashRestore(id) {
+    var it = trashList().filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var d = it.data;
+    if (it.kind === "entry") {
+      if (!st.entries.some(function (e) { return e.id === d.entry.id; })) { st.entries = st.entries.concat([d.entry]); save(K_ENT, st.entries); }
+      restoreImgs(d.entry.id, d.images);
+    } else if (it.kind === "project") {
+      var name = d.name;
+      if (st.projects.indexOf(name) >= 0) name = name + " (wiederhergestellt)";
+      st.projects = st.projects.concat([name]); save(K_PRJ, st.projects);
+      st.entries = st.entries.concat(d.entries.map(function (x) { restoreImgs(x.entry.id, x.images); return Object.assign({}, x.entry, { project: name }); }));
+      save(K_ENT, st.entries);
+      st.groups = st.groups.concat(d.groups.map(function (g) { return Object.assign({}, g, { project: name }); }));
+      save(K_GRP, st.groups);
+      if (d.pmeta) { PMETA[name] = d.pmeta; save(K_PMETA, PMETA); }
+    } else if (it.kind === "group") {
+      if (!st.groups.some(function (g) { return g.id === d.group.id; })) { st.groups = st.groups.concat([d.group]); save(K_GRP, st.groups); }
+      st.entries = st.entries.map(function (e) { return d.entryIds.indexOf(e.id) >= 0 && !e.groupId ? Object.assign({}, e, { groupId: d.group.id }) : e; });
+      save(K_ENT, st.entries);
+    } else if (it.kind === "customer") {
+      if (!st.customers.some(function (c) { return c.id === d.customer.id; })) { st.customers = st.customers.concat([d.customer]); save(K_CUST, st.customers); }
+    } else if (it.kind === "calc") {
+      var cs = load("zeit_calcs", []) || [];
+      if (!cs.some(function (c) { return c.id === d.calc.id; })) save("zeit_calcs", cs.concat([d.calc]));
+    } else if (it.kind === "cost") {
+      var cc = loadCosts();
+      cc[d.type] = cc[d.type].concat([d.item]);
+      save("zeit_costs", cc);
+    } else if (it.kind === "keyword") {
+      if (!st.keywords.some(function (k) { return k.word === d.keyword.word; })) { st.keywords = st.keywords.concat([d.keyword]); save(K_KW, st.keywords); }
+    }
+    save(K_TRASH, trashList().filter(function (x) { return x.id !== id; }));
+  }
+  // Endgültig löschen: lokal und die Bild-Kopien in der Cloud
+  function trashPurge(items) {
+    var suffixes = [];
+    items.forEach(function (it) {
+      if (it.kind === "entry") suffixes.push("zeit_images_" + it.data.entry.id);
+      if (it.kind === "project") it.data.entries.forEach(function (x) { suffixes.push("zeit_images_" + x.entry.id); });
+    });
+    var ids = {};
+    items.forEach(function (it) { ids[it.id] = true; });
+    save(K_TRASH, trashList().filter(function (x) { return !ids[x.id]; }));
+    var conf = syncConf();
+    if (suffixes.length && conf) {
+      fetch(conf.url.replace(/\/+$/, "") + "/purge-trash", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + conf.token, "Content-Type": "application/json" },
+        body: JSON.stringify({ suffixes: suffixes })
+      }).catch(function (err) { console.error(err); });
+    }
+  }
+
   function deleteProject(name) {
+    trashAdd("project", name, {
+      name: name,
+      entries: st.entries.filter(function (e) { return e.project === name; }).map(function (e) { return { entry: e, images: imgsOf(e.id) }; }),
+      groups: st.groups.filter(function (g) { return g.project === name; }),
+      pmeta: PMETA[name] || null
+    }, "");
     st.entries.forEach(function (e) { if (e.project === name) del(K_IMG + e.id); });
     st.entries = st.entries.filter(function (e) { return e.project !== name; });
     st.groups = st.groups.filter(function (g) { return g.project !== name; });
@@ -2029,6 +2131,8 @@ function appStart() {
     });
   }
   function delEntry(id) {
+    var de = st.entries.filter(function (e) { return e.id === id; })[0];
+    if (de) trashAdd("entry", de.name || "Unbenannter Eintrag", { entry: de, images: imgsOf(id) }, de.project || "");
     st.entries = st.entries.filter(function (e) { return e.id !== id; });
     save(K_ENT, st.entries);
     del(K_IMG + id);
@@ -2074,6 +2178,42 @@ function appStart() {
       if (dirty) { st.newEntryProj = id; askChange("Neuer Arbeitsschritt", "Die aktuelle, noch nicht gespeicherte Eingabe wird ersetzt. Fortfahren?", "entry-new-ok"); return; }
       startNewEntry(id);
     },
+    "trash-sel": function (t, id) {
+      var m = Object.assign({}, st.trashSel);
+      if (m[id]) delete m[id]; else m[id] = true;
+      st.trashSel = m; renderMain();
+    },
+    "trash-open": function (t, id) {
+      var it = trashList().filter(function (x) { return x.id === id; })[0];
+      if (!it) return;
+      $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">' + esc(it.label) + "</div>" +
+        '<p class="confirm-text">' + esc(kindName(it.kind)) + (it.sub ? " · " + esc(it.sub) : "") + " · Gelöscht am " +
+        new Date(it.deletedAt).toLocaleDateString("de-DE") + " · noch " + trashDaysLeft(it) + (trashDaysLeft(it) === 1 ? " Tag" : " Tage") + "</p>" +
+        '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Zurück</button>' +
+        '<button class="sheet-btn half ok" data-act="trash-restore" data-id="' + esc(id) + '">Wiederherstellen</button></div>';
+      $("sheetOverlay").classList.add("open");
+      $("sheet").classList.add("open");
+    },
+    "trash-restore": function (t, id) {
+      closeSheet();
+      trashRestore(id);
+      st.trashSel = {};
+      renderMain();
+    },
+    "trash-empty": function () {
+      var n = Object.keys(st.trashSel).filter(function (k) { return st.trashSel[k]; }).length;
+      askDelete("Wirklich leeren?", (n ? (n === 1 ? "1 ausgewählter Eintrag wird" : n + " ausgewählte Einträge werden") : "Alle Einträge im Papierkorb werden") +
+        " endgültig gelöscht, auch aus der Cloud. Das kann nicht rückgängig gemacht werden.", "trash-purge-ok", "");
+    },
+    "trash-purge-ok": function () {
+      closeSheet();
+      var list = trashList();
+      var sel = st.trashSel;
+      var items = list.filter(function (x) { return Object.keys(sel).some(function (k) { return sel[k]; }) ? !!sel[x.id] : true; });
+      trashPurge(items);
+      st.trashSel = {};
+      renderMain();
+    },
     "open-einzel": function (t, id) {
       st.view = "projects"; st.entryId = null; st.calcId = null;
       st.detail = id; st.group = NONE + ":" + id; st.showNewGroup = false;
@@ -2110,6 +2250,8 @@ function appStart() {
       var mm = st.modal;
       $("modalOverlay").classList.remove("open");
       if (mm && mm.isNew === false && mm.id) {
+        var de2 = st.entries.filter(function (e) { return e.id === mm.id; })[0];
+        if (de2) trashAdd("entry", de2.name || "Unbenannter Eintrag", { entry: de2, images: imgsOf(mm.id) }, de2.project || "");
         st.entries = st.entries.filter(function (e) { return e.id !== mm.id; });
         save(K_ENT, st.entries);
         st.view = "projects";
@@ -2163,6 +2305,8 @@ function appStart() {
     },
     "calc-del-ok": function (t, id) {
       closeSheet();
+      var kc = (load("zeit_calcs", []) || []).filter(function (x) { return x.id === id; })[0];
+      if (kc) trashAdd("calc", kc.project || kc.name || "Kalkulation", { calc: kc }, "");
       save("zeit_calcs", load("zeit_calcs", []).filter(function (x) { return x.id !== id; }));
       st.calcId = null;
       renderMain();
@@ -2265,6 +2409,8 @@ function appStart() {
       var parts = id.split("|"), type = parts[0], cid = parts[1];
       closeSheet();
       var c = loadCosts();
+      var ci = (c[type] || []).filter(function (x) { return x.id === cid; })[0];
+      if (ci) trashAdd("cost", ci.name || "Kosten", { type: type, item: ci }, type === "fixed" ? "Fixkosten" : "Variable Kosten");
       c[type] = c[type].filter(function (x) { return x.id !== cid; });
       save("zeit_costs", c);
       renderMain();
@@ -2315,6 +2461,8 @@ function appStart() {
     },
     "del-group-ok": function (t, id) {
       closeSheet();
+      var dg = st.groups.filter(function (g) { return g.id === id; })[0];
+      if (dg) trashAdd("group", dg.name, { group: dg, entryIds: st.entries.filter(function (e) { return e.groupId === id; }).map(function (e) { return e.id; }) }, dg.project || "");
       st.groups = st.groups.filter(function (g) { return g.id !== id; });
       st.entries = st.entries.map(function (e) { return e.groupId === id ? Object.assign({}, e, { groupId: null }) : e; });
       save(K_GRP, st.groups);
@@ -2507,6 +2655,8 @@ function appStart() {
     "cust-del-ask": function (t, id) { openCustDelConfirm(id); },
     "cust-del-ok": function (t, id) {
       closeSheet();
+      var dc = st.customers.filter(function (x) { return x.id === id; })[0];
+      if (dc) trashAdd("customer", dc.name, { customer: dc }, "");
       st.customers = st.customers.filter(function (x) { return x.id !== id; });
       save(K_CUST, st.customers);
       st.custEdit = null;
@@ -2514,6 +2664,8 @@ function appStart() {
     },
     "cust-del": function (t, id) {
       if (!window.confirm("Kunde löschen? Der Projektordner bleibt erhalten.")) return;
+      var dc2 = st.customers.filter(function (x) { return x.id === id; })[0];
+      if (dc2) trashAdd("customer", dc2.name, { customer: dc2 }, "");
       st.customers = st.customers.filter(function (x) { return x.id !== id; });
       save(K_CUST, st.customers);
       st.custEdit = null;
@@ -2593,6 +2745,8 @@ function appStart() {
     },
     "kw-del-ok": function (t, id) {
       closeSheet();
+      var dk = st.keywords.filter(function (k) { return k.word === id; })[0];
+      if (dk) trashAdd("keyword", id, { keyword: dk }, "");
       st.keywords = st.keywords.filter(function (k) { return k.word !== id; });
       save(K_KW, st.keywords);
       renderMain();
