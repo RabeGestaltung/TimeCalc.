@@ -878,6 +878,13 @@
   body.dark .add-row, body.dark .upload { color: #5FBF7E !important; }
   body.dark .add-row span { color: #5FBF7E; }
   body.dark .empty { color: #8E8E93 !important; }
+  /* Firmenkopf-Formular: saubere Abstände innerhalb der Karte */
+  .card.pref-card.firma-form, .firma-form { padding: 16px !important; display: flex; flex-direction: column; gap: 14px; }
+  .firma-form > .firma-field { padding: 0 !important; }
+  .firma-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .firma-field .kw-l { margin: 0; padding: 0; }
+  .firma-field input { width: 100%; box-sizing: border-box; margin: 0; }
+  #firmaPreview { padding: 16px; }
 </style>
 </head>
 <body>
@@ -4579,7 +4586,7 @@ function appStart() {
     return { name: g("firmaName"), addr: g("firmaAddr"), tel: g("firmaTel"), mail: g("firmaMail"), ust: g("firmaUst") };
   }
   function firmaField(id, label, val, ph) {
-    return '<label class="kw-l">' + label + '</label><input id="' + id + '" class="text-input full" value="' + esc(val || "") + '" placeholder="' + esc(ph || "") + '" autocomplete="off">';
+    return '<div class="firma-field"><label class="kw-l" for="' + id + '">' + label + '</label><input id="' + id + '" class="text-input full" value="' + esc(val || "") + '" placeholder="' + esc(ph || "") + '" autocomplete="off"></div>';
   }
   function firmaHeadHtml(f) {
     var lines = [];
@@ -4623,7 +4630,7 @@ function appStart() {
       '<div class="pref-row cost-preset"><span>Standardstückzahl</span><input type="number" min="1" id="defQty" class="text-input cost-in" value="' + defaults().qty + '"></div></div>' +
       '<button class="add-row" data-act="def-save">Vorgaben speichern</button>' +
       '<div class="sec"><h2>Firmenkopf</h2></div>' +
-      '<div class="card pref-card">' + firmaField("firmaName", "Firmenname", firmaNow().name, "z. B. Musterfirma Metallbau") +
+      '<div class="card pref-card firma-form">' + firmaField("firmaName", "Firmenname", firmaNow().name, "z. B. Musterfirma Metallbau") +
         firmaField("firmaAddr", "Anschrift", firmaNow().addr, "Straße, PLZ Ort") + firmaField("firmaTel", "Telefon", firmaNow().tel, "") +
         firmaField("firmaMail", "E-Mail", firmaNow().mail, "") + firmaField("firmaUst", "USt-IdNr. / Steuernummer", firmaNow().ust, "") + "</div>" +
       '<div class="sec"><h2>Vorschau auf dem Angebot</h2></div><div class="card pref-card" id="firmaPreview">' + firmaPreviewHtml(firmaNow()) + "</div>" +
