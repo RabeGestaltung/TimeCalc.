@@ -885,6 +885,8 @@
   .firma-field .kw-l { margin: 0; padding: 0; }
   .firma-field input { width: 100%; box-sizing: border-box; margin: 0; }
   #firmaPreview { padding: 16px; }
+.kw-group-h { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; color: #8E8E93; letter-spacing: .2px; }
+.kw-group-h:first-child { padding-top: 16px; }
 </style>
 </head>
 <body>
@@ -1776,8 +1778,8 @@ function appStart() {
         '<button class="btn-ok" data-act="np-ok">Anlegen</button><button class="btn-ghost cancel-red" data-act="np-cancel">Abbrechen</button></div>'
       : '<button class="add-row" data-act="new-project"><span style="font-size:20px;line-height:1">+</span> Neues Projekt</button>';
     return "<h1>Projekte</h1><p class=\"sub\">Deine Projekte auf einen Blick</p>" + search +
-      sortBarHtml("projects") +
-      add + '<div class="list" id="projList" data-dl="projects">' + projRows() + "</div>";
+      add + sortBarHtml("projects") +
+      '<div class="list" id="projList" data-dl="projects">' + projRows() + "</div>";
   }
 
   function groupCard(gs) {
@@ -5759,10 +5761,16 @@ function appStart() {
     libRender();
   }
   function paramsHtml(collapsible) {
+    var grouped = sortMode("params") === "process", lastG = null;
     var rows = sortItems(st.keywords.map(function (k) { return { name: k.word || "", time: 0, created: k.created || 0, obj: k }; }), "params").map(function (v) {
-      var k = v.obj;
+      var k = v.obj, head = "";
+      if (grouped) {
+        var pr = PROC_LIB.filter(function (x) { return x.name === k.process; })[0];
+        var g = pr ? pr.group : "Ohne Verfahren";
+        if (g !== lastG) { head = '<div class="kw-group-h">' + esc(g) + "</div>"; lastG = g; }
+      }
       var labels = (k.params || []).map(function (p) { return p.label; }).join(", ");
-      return '<div class="pref-row"><button class="kw-tap" data-act="kw-edit" data-id="' + esc(k.word) + '"><b>' + esc(k.word) +
+      return head + '<div class="pref-row"><button class="kw-tap" data-act="kw-edit" data-id="' + esc(k.word) + '"><b>' + esc(k.word) +
         '</b> <span class="kw-meta">' + esc((k.process ? k.process + " · " : "") + labels) + "</span></button>" +
         '<button class="kw-del" data-act="kw-del" data-id="' + esc(k.word) + '">Löschen</button></div>';
     }).join("");
