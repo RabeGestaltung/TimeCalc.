@@ -925,7 +925,7 @@
     <nav class="dtop" id="dtop">
       <button class="dtop-btn" data-act="nav" data-view="timer">Zeiterfassung</button>
       <button class="dtop-btn" data-act="nav" data-view="projects">Projekte</button>
-      <button class="dtop-btn" data-act="nav" data-view="params">Parameter</button>
+      <button class="dtop-btn" data-act="nav" data-view="params">Keywords</button>
       <button class="dtop-btn" data-act="nav" data-view="customers">Kunden</button>
       <button class="dtop-btn" data-act="nav" data-view="calendar">Kalkulation</button>
       <button class="dtop-btn" data-act="nav" data-view="restore">Restaurierung</button>
@@ -956,7 +956,7 @@
   </div>
   <button class="drawer-item" data-act="nav" data-view="timer">Zeiterfassung</button>
   <button class="drawer-item" data-act="nav" data-view="projects">Projekte</button>
-  <button class="drawer-item" data-act="nav" data-view="params">Parameter</button>
+  <button class="drawer-item" data-act="nav" data-view="params">Keywords</button>
   <button class="drawer-item" data-act="nav" data-view="customers">Kunden</button>
   <button class="drawer-item" data-act="nav" data-view="consumables">Verbrauchsgegenstände</button>
   <button class="drawer-item" data-act="nav" data-view="calendar">Kalkulation</button>
@@ -1481,7 +1481,7 @@ function appStart() {
     { view: "projects", label: "Projekte", icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="3" width="10" height="2.4" rx="1.2" opacity=".45"/><rect x="5" y="6" width="14" height="2.4" rx="1.2" opacity=".7"/><rect x="3" y="9.5" width="18" height="11.5" rx="2.5"/></svg>' },
     { view: "calendar", label: "Kalk.", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="4.8" width="9" height="4" rx="1" fill="#FFFFFF"/><circle cx="8.6" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="18.2" r="1.1" fill="#FFFFFF"/></svg>' },
     { view: "timer", label: "Track", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><line x1="12" y1="13" x2="12" y2="9"/><line x1="10" y1="3" x2="14" y2="3"/><line x1="12" y1="5" x2="12" y2="3"/></svg>' },
-    { view: "params", label: "Parameter", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="8" cy="18" r="2" fill="#fff"/></svg>' }
+    { view: "params", label: "Keywords", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="8" cy="18" r="2" fill="#fff"/></svg>' }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -3706,7 +3706,7 @@ function appStart() {
     "kw-par-del": function (t) {
       var pi = t.getAttribute("data-val");
       var pp = st.kwDraft && st.kwDraft.params ? st.kwDraft.params[parseInt(pi, 10)] : null;
-      askDelete("Wirklich löschen?", "Der Parameter „" + esc(pp ? pp.label : "") + "“ wird aus dem Keyword entfernt.", "kw-par-del-ok", pi);
+      askDelete("Wirklich löschen?", "Das Feld „" + esc(pp ? pp.label : "") + "“ wird aus dem Keyword entfernt.", "kw-par-del-ok", pi);
     },
     "kw-par-del-ok": function (t, id) {
       closeSheet();
@@ -4200,7 +4200,7 @@ function appStart() {
   function cfBreakdown() {
     var img = 0, imgN = 0, data = 0, trash = 0, groups = {};
     var GROUP = { zeit_entries: "Arbeitsschritte", zeit_projects: "Projekte und Baugruppen", zeit_groups: "Projekte und Baugruppen", zeit_pmeta: "Projekte und Baugruppen",
-      zeit_customers: "Kunden und Kalkulationen", zeit_calcs: "Kunden und Kalkulationen", zeit_keywords: "Keywords und Parameter", zeit_costs: "Kosten und Einstellungen",
+      zeit_customers: "Kunden und Kalkulationen", zeit_calcs: "Kunden und Kalkulationen", zeit_keywords: "Keywords", zeit_costs: "Kosten und Einstellungen",
       zeit_consumables: "Verbrauchsgegenstände", zeit_prefs: "Kosten und Einstellungen", zeit_sort: "Kosten und Einstellungen", zeit_devices: "Kosten und Einstellungen" };
     Object.keys(MEM).forEach(function (k) {
       if (SYNC_KEYS.indexOf(k) < 0 && k.indexOf(K_IMG) !== 0) return;
@@ -4505,7 +4505,7 @@ function appStart() {
     }
     setTimeout(fillImgSamples, 0);
     return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
-      "<h1>Speicher</h1><p class=\"sub\">Platz für Zeiten, Bilder und Parameter</p>" +
+      "<h1>Speicher</h1><p class=\"sub\">Platz für Zeiten, Bilder und Keywords</p>" +
       '<div class="card pref-card kv-card">' +
         '<div class="kv"><span>Eigene Daten (diese App)</span><b>' + fmtMB(used) + "</b></div>" +
         '<div class="kv"><span>Belegt auf diesem Gerät</span><b id="stUsage">wird ermittelt …</b></div>' +
@@ -4544,7 +4544,7 @@ function appStart() {
       "</form>";
   }
   // ---------- Sprache und Farbdarstellung ----------
-  var EN = {"Zeiterfassung": "Time tracking", "Projekte": "Projects", "Parameter": "Parameters", "Kunden": "Customers", "Restaurierung": "Restore", "Kalk.": "Calc", "Kalkulation": "Calculation", "Einstellungen": "Settings", "Allgemein": "General", "Zurück": "Back", "Speichern": "Save", "Abbrechen": "Cancel", "Löschen": "Delete", "Bearbeiten": "Edit", "Fertig": "Done", "Start": "Start", "Pause": "Pause", "Stop": "Stop", "Weiter": "Continue", "Neues Projekt": "New project", "Neue Baugruppe": "New group", "Neuer Kunde": "New customer", "Arbeitsschritte": "Work steps", "Arbeitsschritt": "Work step", "Baugruppen": "Groups", "Baugruppe": "Group", "Projekt": "Project", "Bilder": "Images", "Bilder hinzufügen": "Add images", "+ Bilder hinzufügen": "+ Add images", "Stückzahl": "Quantity", "Dauer": "Duration", "Details": "Details", "Keine Bilder": "No images", "Keine Arbeitsschritte in diesem Ordner.": "No work steps in this folder.", "Titel/Beschreibung des Arbeitsschrittes": "Title / description of work step", "Titel eingeben": "Enter title", "Menü": "Menu", "Sprache": "Language", "Farbdarstellung": "Color mode", "Hell": "Light", "Dunkel": "Dark", "System": "System", "Dateien": "Files", "Speicher": "Storage", "Eintrag bearbeiten": "Edit entry", "Zeit erfassen": "Track time", "Eintrag löschen?": "Delete entry?", "Dauerhaft löschen": "Delete permanently", "Ohne Baugruppe": "No group", "Projekt wählen …": "Choose project …", "Umbenennen": "Rename", "Titelbild ändern": "Change cover image", "Name ändern": "Change name", "Titelbild": "Cover image", "Foto aufnehmen": "Take photo", "Aus Mediathek wählen": "Choose from library", "Bild entfernen": "Remove image", "Neues Verfahren": "New process", "Verfahren wählen": "Choose process", "Parameter hinzufügen": "Add parameter", "Deine Projekte auf einen Blick": "Your projects at a glance", "Arbeitszeit mit Bildern erfassen": "Track work time with images", "Wähle, was angezeigt wird": "Choose what is shown", "Was auf den Seiten angezeigt wird": "What is shown on the pages", "Daten bleiben lokal auf diesem Gerät": "Data stays on this device", "Suchen": "Search", "Anwendungen suchen": "Search", "Sortieren nach": "Sort by", "Noch keine Zeit erfasst": "No time recorded yet", "Keine Zeit erfasst": "No time recorded", "Ohne Beschreibung": "No description", "Ohne Projekt": "No project", "Unbenannter Eintrag": "Unnamed entry", "Kunde": "Customer", "Name": "Name", "Telefon": "Phone", "E-Mail": "Email", "Website": "Website", "Anschrift": "Address", "Info": "Info", "Gesamtzeit": "Total time", "Abbrechen ": "Cancel ", "Bestätigen": "Confirm", "Zeitprotokoll": "Time log"};
+  var EN = {"Zeiterfassung": "Time tracking", "Projekte": "Projects", "Keywords": "Keywords", "Kunden": "Customers", "Restaurierung": "Restore", "Kalk.": "Calc", "Kalkulation": "Calculation", "Einstellungen": "Settings", "Allgemein": "General", "Zurück": "Back", "Speichern": "Save", "Abbrechen": "Cancel", "Löschen": "Delete", "Bearbeiten": "Edit", "Fertig": "Done", "Start": "Start", "Pause": "Pause", "Stop": "Stop", "Weiter": "Continue", "Neues Projekt": "New project", "Neue Baugruppe": "New group", "Neuer Kunde": "New customer", "Arbeitsschritte": "Work steps", "Arbeitsschritt": "Work step", "Baugruppen": "Groups", "Baugruppe": "Group", "Projekt": "Project", "Bilder": "Images", "Bilder hinzufügen": "Add images", "+ Bilder hinzufügen": "+ Add images", "Stückzahl": "Quantity", "Dauer": "Duration", "Details": "Details", "Keine Bilder": "No images", "Keine Arbeitsschritte in diesem Ordner.": "No work steps in this folder.", "Titel/Beschreibung des Arbeitsschrittes": "Title / description of work step", "Titel eingeben": "Enter title", "Menü": "Menu", "Sprache": "Language", "Farbdarstellung": "Color mode", "Hell": "Light", "Dunkel": "Dark", "System": "System", "Dateien": "Files", "Speicher": "Storage", "Eintrag bearbeiten": "Edit entry", "Zeit erfassen": "Track time", "Eintrag löschen?": "Delete entry?", "Dauerhaft löschen": "Delete permanently", "Ohne Baugruppe": "No group", "Projekt wählen …": "Choose project …", "Umbenennen": "Rename", "Titelbild ändern": "Change cover image", "Name ändern": "Change name", "Titelbild": "Cover image", "Foto aufnehmen": "Take photo", "Aus Mediathek wählen": "Choose from library", "Bild entfernen": "Remove image", "Neues Verfahren": "New process", "Verfahren wählen": "Choose process", "Parameter hinzufügen": "Add parameter", "Deine Projekte auf einen Blick": "Your projects at a glance", "Arbeitszeit mit Bildern erfassen": "Track work time with images", "Wähle, was angezeigt wird": "Choose what is shown", "Was auf den Seiten angezeigt wird": "What is shown on the pages", "Daten bleiben lokal auf diesem Gerät": "Data stays on this device", "Suchen": "Search", "Anwendungen suchen": "Search", "Sortieren nach": "Sort by", "Noch keine Zeit erfasst": "No time recorded yet", "Keine Zeit erfasst": "No time recorded", "Ohne Beschreibung": "No description", "Ohne Projekt": "No project", "Unbenannter Eintrag": "Unnamed entry", "Kunde": "Customer", "Name": "Name", "Telefon": "Phone", "E-Mail": "Email", "Website": "Website", "Anschrift": "Address", "Info": "Info", "Gesamtzeit": "Total time", "Abbrechen ": "Cancel ", "Bestätigen": "Confirm", "Zeitprotokoll": "Time log"};
   function trStr(src) {
     var t = src.trim();
     if (!t) return src;
@@ -5401,9 +5401,9 @@ function appStart() {
     });
     var kp = $("kwPanel");
     kp.innerHTML =
-      '<div class="kp-head"><button class="back" data-act="kp-cancel">' + ICO_L + ' Zurück</button><b>Parameter</b></div>' +
+      '<div class="kp-head"><button class="back" data-act="kp-cancel">' + ICO_L + ' Zurück</button><b>Keywords</b></div>' +
       '<div class="kp-grid">' + right + "</div>" +
-      '<button class="kp-check" data-act="proc-confirm" aria-label="Parameter speichern">' +
+      '<button class="kp-check" data-act="proc-confirm" aria-label="Keyword speichern">' +
       '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></button>';
     kp.classList.add("open");
     var wheels = kp.querySelectorAll(".pw");
@@ -5448,7 +5448,7 @@ function appStart() {
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Keyword bereits vorhanden</div>' +
       '<p class="confirm-text">Das Keyword „' + esc(old.word) + "“ ist schon vorhanden" + (old.process ? " (Verfahren: " + esc(old.process) + ")" : "") +
       ". Wirklich überschreiben? Der bisherige Bestand wird in den Papierkorb verschoben.</p>" +
-      '<div class="card pref-card kw-pad">' + (lines || '<div class="kw-meta">Keine Parameter</div>') + "</div>" +
+      '<div class="card pref-card kw-pad">' + (lines || '<div class="kw-meta">Keine Keywords</div>') + "</div>" +
       '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="kw-back">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="kw-overwrite">Überschreiben</button></div>';
     $("sheetOverlay").classList.add("open");
@@ -5748,8 +5748,8 @@ function appStart() {
       '<label class="kw-l">Keyword</label><input id="kwWord" class="text-input full" value="' + esc(d.word) + '" placeholder="z. B. wig" autocomplete="off">' +
       '<label class="kw-l">Verfahren</label><button class="sheet-btn" data-act="kw-pick-proc">' + esc(d.process || "Verfahren wählen …") + " ›</button>" +
       (procReqOf(d.process).length ? '<label class="kw-l">Vorher nötig</label><div class="kw-meta kw-pad">' + esc(procReqOf(d.process).join(" · ")) + "</div>" : "") +
-      '<label class="kw-l">Parameter</label><div class="card pref-card">' + (rows || '<div class="kw-meta kw-pad">Noch keine Parameter</div>') + "</div>" +
-      '<button class="sheet-btn" data-act="kw-par-add">+ Parameter hinzufügen</button>' +
+      '<label class="kw-l">Keywords</label><div class="card pref-card">' + (rows || '<div class="kw-meta kw-pad">Noch keine Keywords</div>') + "</div>" +
+      '<button class="sheet-btn" data-act="kw-par-add">+ Keyword hinzufügen</button>' +
       '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="kw-save">Speichern</button></div>';
     $("sheetOverlay").classList.add("open");
@@ -5760,7 +5760,7 @@ function appStart() {
     var p = idx >= 0 ? d.params[idx] : { label: "", unit: "", type: "range", min: 0, max: 100, step: 1, options: [] };
     var isList = p.type === "list";
     $("sheet").innerHTML =
-      '<div class="grab"></div><div class="sheet-title">Parameter</div>' +
+      '<div class="grab"></div><div class="sheet-title">Keywords</div>' +
       '<label class="kw-l">Bezeichnung</label><input id="kpLabel" class="text-input full" value="' + esc(p.label) + '">' +
       '<label class="kw-l">Einheit</label><input id="kpUnit" class="text-input full" value="' + esc(p.unit || "") + '">' +
       '<label class="kw-l">Typ</label><div class="seg"><button class="seg-btn' + (!isList ? " on" : "") + '" data-act="kp-type" data-val="range">Bereich</button>' +
@@ -5807,14 +5807,14 @@ function appStart() {
     if (box) box.innerHTML = out.map(function (o, i) {
       return '<button class="sheet-btn" data-act="kw-lib" data-val="' + i + '">' + esc(o.p.label) + (o.p.unit ? " (" + esc(o.p.unit) + ")" : "") +
         '<span class="kw-meta kw-inline">' + esc(o.pr.name) + " · " + esc(paramSummary(o.p)) + "</span></button>";
-    }).join("") || '<div class="kw-meta kw-pad">Kein Parameter gefunden.</div>';
+    }).join("") || '<div class="kw-meta kw-pad">Kein Keyword gefunden.</div>';
   }
   function libMenu() {
-    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Parameter hinzufügen</div>' +
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Keyword hinzufügen</div>' +
       '<input type="search" id="libSearch" class="text-input full" placeholder="Suchen, z. B. Strom, Schichtdicke" autocomplete="off" value="' + esc(libUi.q) + '">' +
       groupChips(libUi, "lib-grp") + sortRow(libUi, "lib-sort") +
       '<div id="libList"></div>' +
-      '<button class="sheet-btn" data-act="kw-par-new">Eigener Parameter</button>' +
+      '<button class="sheet-btn" data-act="kw-par-new">Eigenes Keyword</button>' +
       '<button class="sheet-btn" data-act="kw-back">Zurück</button>';
     var si = $("libSearch");
     if (si) si.addEventListener("input", function () { libUi.q = si.value; libRender(); });
@@ -5858,7 +5858,7 @@ function appStart() {
   }
   function kwInnerHtml() {
     return '<div class="card kw-bar"><div class="kw-search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
-      '<input type="search" id="kwSearch" class="text-input full kw-search" placeholder="Keyword, Verfahren oder Parameter suchen" autocomplete="off" value="' + esc(st.kwQuery || "") + '"></div>' +
+      '<input type="search" id="kwSearch" class="text-input full kw-search" placeholder="Keyword oder Verfahren suchen" autocomplete="off" value="' + esc(st.kwQuery || "") + '"></div>' +
       sortBarHtml("params") + "</div>" +
       '<div id="kwBody">' + kwBodyHtml() + "</div>";
   }
@@ -5875,7 +5875,7 @@ function appStart() {
       var open = !!st.kwListOpen;
       listHtml = '<button class="kw-fold' + (open ? " on" : "") + '" data-act="kw-fold" aria-expanded="' + open + '">Vorhandene Keywords (' + st.keywords.length + ')<span class="kw-fold-ico">' + (open ? "▾" : "▸") + "</span></button>" + (open ? listHtml : "");
     }
-    return "<h1>Parameter</h1><p class=\"sub\">Keywords mit Eingabefenster für Arbeitsschritte</p>" + addHtml + listHtml;
+    return "<h1>Keywords</h1><p class=\"sub\">Keywords mit Eingabefenster für Arbeitsschritte</p>" + addHtml + listHtml;
   }
 
   // ---------- Start ----------
