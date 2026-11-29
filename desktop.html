@@ -921,6 +921,17 @@
 .navwrap .nav-round svg, body.dark .nav-round svg { width: 26px; height: 26px; }
 body.dark .nav-round, body.dark .nav-round * { stroke: #fff !important; }
 .nav-pop, body.dark .nav-pop { bottom: 64px !important; }
+/* Schnellauswahl als Pill-Rahmen wie die Aktionsleiste, gleiche Höhe */
+.navwrap { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px; height: 60px; min-width: 0; box-sizing: border-box; align-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.navwrap .nav-round, .bottombar .nav-round, body.dark .nav-round, body.dark .bottombar .nav-round { width: 128px; height: 48px; min-width: 128px; border-radius: 999px; border: none !important; background: #2A78D6 !important; color: #fff !important; box-shadow: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; font-size: 15px; font-weight: 600; }
+.navwrap .nav-round svg, body.dark .nav-round svg { width: 18px; height: 18px; flex: none; }
+.nav-lbl { color: #fff; }
+body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
+.nav-pop, body.dark .nav-pop { bottom: 72px !important; }
+/* Aktionsknöpfe: immer gleich breit */
+.actions .ctl, body.dark .actions .ctl { width: 128px; min-width: 128px; }
+/* Bilder hinzufügen: blau und etwas kleiner */
+.upload.upload, .draft-host .upload { color: #2A78D6 !important; font-size: 12px !important; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -2236,7 +2247,7 @@ function appStart() {
       return '<button class="nav-opt' + (n.view === st.view ? " on" : "") + '" data-act="nav" data-view="' + n.view + '"><span class="nav-ico">' + n.icon + "</span><span>" + n.label + "</span></button>";
     }).join("") + "</div>" : "";
     $("bottombar").innerHTML = '<div class="navwrap">' + pop +
-      '<button class="nav-round" data-act="nav-toggle" aria-label="Auswahl">' + cur.icon + "</button></div>" +
+      '<button class="nav-round" data-act="nav-toggle" aria-label="Auswahl">' + cur.icon + '<span class="nav-lbl">' + cur.label + "</span></button></div>" +
       '<div class="pill actions" id="actions"></div>';
     document.querySelectorAll(".dtop-btn, .drawer-item").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === st.view); });
     renderCtrl();
