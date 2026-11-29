@@ -777,6 +777,15 @@
   .switch::after { top: 1px; left: 1px; }
   .switch.on { background: #34c759 !important; border-color: #8e8e93 !important; }
   .switch.on::after { transform: translateX(20px); }
+  /* Alle Seiten: Inhaltsblöcke direkt unter der Überschrift als weiße Blasen auf grauem Grund */
+  #main:not(.ios-set) > *:not(h1):not(h2):not(h3):not(p):not(.sec):not(.sub):not(.back):not(.kw-meta):not(.quick-row):not(.kw-l):not(.list):not(.card):not(.pref-card):not(.kv-card):not(.empty):not(.add-row):not(.cf-card):not(.cf-rec):not(.topbar):not(.nav-round):not(.nav-pop):not(.pill) {
+    background: #FFFFFF; border: 1px solid #E5E5EA; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  #main:not(.ios-set) > .draft-host { background: #FFFFFF; border: 1px solid #E5E5EA; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  body.dark #main:not(.ios-set) > .draft-host { background: #30302e; border-color: #6b6b68; }
+  body.dark #main:not(.ios-set) > *:not(h1):not(h2):not(h3):not(p):not(.sec):not(.sub):not(.back):not(.kw-meta):not(.quick-row):not(.kw-l):not(.list):not(.card):not(.pref-card):not(.kv-card):not(.empty):not(.add-row):not(.cf-card):not(.cf-rec):not(.topbar):not(.nav-round):not(.nav-pop):not(.pill) {
+    background: #30302e; border-color: #6b6b68;
+  }
   body.dark .switch { background: #3a3a3c !important; border-color: #8e8e93 !important; }
   body.dark .switch.on { background: #30d158 !important; }
   body.dark #main.ios-set .pref-card, body.dark #main.ios-set .kv-card, body.dark #main.ios-set .list, body.dark #main.ios-set .add-row, body.dark #main.ios-set .empty, body.dark #main.ios-set .cf-card {
