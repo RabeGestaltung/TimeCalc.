@@ -887,7 +887,12 @@
   #firmaPreview { padding: 16px; }
 .kw-group-h { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; color: #8E8E93; letter-spacing: .2px; }
 .kw-group { margin-bottom: 12px; }
-.conn-warn { display: flex; justify-content: center; margin: 4px 0 8px; }
+.conn-warn { display: flex; justify-content: center; margin: 4px 0 12px; }
+.conn-ico { width: 64px; height: 64px; border-radius: 16px; background: #FFC400; display: flex; align-items: center; justify-content: center; }
+.conn-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 4px; }
+.conn-btn { border: 1px solid #C7C7CC; background: #fff; color: #000; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.conn-btn.conn-btn-ok { background: #2A78D6; border-color: #2A78D6; color: #fff; }
+.conn-btn.cancel-red { color: #E10600; }
 .conn-text { text-align: center; margin: 0 0 14px; }
 #connStatus { min-height: 1em; text-align: center; }
 .kw-group-h { padding-top: 14px; }
@@ -5872,14 +5877,14 @@ function appStart() {
   function openConnectSheet() {
     $("sheet").innerHTML =
       '<div class="grab"></div>' +
-      '<div class="conn-warn"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L22 20 H2 Z" fill="#F5B301" stroke="#D99A00" stroke-width="1" stroke-linejoin="round"/><rect x="11" y="9" width="2" height="6" rx="1" fill="#1C1C1E"/><circle cx="12" cy="17.5" r="1.2" fill="#1C1C1E"/></svg></div>' +
+      '<div class="conn-warn"><div class="conn-ico"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="10.4" y="3.5" width="3.2" height="11" rx="1.6" fill="#000"/><circle cx="12" cy="19" r="1.9" fill="#000"/></svg></div></div>' +
       '<div class="sheet-title">Keine Cloud-Synchronisation</div>' +
       '<p class="kw-meta conn-text">Die App ist noch nicht mit dem Cloudflare-R2-Speicher verbunden. Trage Adresse und Schlüssel ein und synchronisiere.</p>' +
       '<input type="text" id="connUrl" class="text-input full" inputmode="url" placeholder="https://timecalc.<name>.workers.dev" autocomplete="off">' +
       '<input type="password" id="connToken" class="text-input full" placeholder="Schlüssel" autocomplete="current-password">' +
-      '<button class="sheet-btn ok" data-act="conn-sync">Speichern und synchronisieren</button>' +
+      '<div class="conn-btns"><button class="conn-btn conn-btn-ok" data-act="conn-sync">Speichern und synchronisieren</button>' +
       '<p class="kw-meta" id="connStatus"></p>' +
-      '<button class="sheet-btn cancel-red" data-act="sheet-close">Später verbinden</button>';
+      '<button class="conn-btn cancel-red" data-act="sheet-close">Später verbinden</button></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
