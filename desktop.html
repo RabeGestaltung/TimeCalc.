@@ -910,11 +910,16 @@
 .kw-bar .kw-search { margin: 0; padding-left: 40px; }
 /* Zeiterfassung: runde Icon-Buttons in der Farbpalette der App */
 .actions .ctl, body.dark .actions .ctl { width: 52px; height: 52px; min-width: 52px; padding: 0; border-radius: 50%; border: none; font-size: 0; gap: 0; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
-.actions .ctl svg { width: 22px; height: 22px; }
+.actions .ctl svg { width: 26px; height: 26px; }
 .actions .ctl.start, .actions .ctl.resume { background: var(--green); }
 .actions .ctl.save { background: #2A78D6; }
-.actions .ctl.pause, body.dark .actions .ctl.pause { background: #FFC400; color: #000 !important; }
+.actions .ctl.pause, body.dark .actions .ctl.pause { background: #E9965A; color: #000 !important; }
 .actions .ctl.stop, .actions .ctl.del { background: #E10600; }
+/* Schnellauswahl links: blauer Rundknopf in Größe und Form wie Start/Stop */
+.navwrap .nav-round, .bottombar .nav-round, body.dark .nav-round, body.dark .bottombar .nav-round { width: 52px; height: 52px; min-width: 52px; border-radius: 50%; background: #2A78D6 !important; border: none !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.navwrap .nav-round svg, body.dark .nav-round svg { width: 26px; height: 26px; }
+body.dark .nav-round, body.dark .nav-round * { stroke: #fff !important; }
+.nav-pop, body.dark .nav-pop { bottom: 64px !important; }
 </style>
 </head>
 <body>
@@ -1474,7 +1479,7 @@ function appStart() {
   var STOP = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
   var PAUSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   var PLAY_BTN = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>';
-  var PAUSE_BTN = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.6"/><rect x="14" y="5" width="4" height="14" rx="1.6"/></svg>';
+  var PAUSE_BTN = '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.6" fill="#000"/><rect x="14" y="5" width="4" height="14" rx="1.6" fill="#000"/></svg>';
   var SAVE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>';
   var TRASH_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>';
   var CLOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>';
