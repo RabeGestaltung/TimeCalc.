@@ -3004,6 +3004,19 @@ function appStart() {
       closeSheet(); if (st.modal) renderGroupField();
     },
     "conn-later": function () { st.connOpen = false; closeSheet(); },
+    "conn-test": function () {
+      var u = ($("connUrl") ? $("connUrl").value : "").trim().replace(/\/+$/, ""), k = ($("connToken") ? $("connToken").value : "").trim(), out = $("connStatus");
+      if (!u || !k) { if (out) out.textContent = "Bitte Adresse und Schlüssel eingeben."; return; }
+      if (out) out.textContent = "Teste Verbindung …";
+      fetch(u + "/zeit_verbindungstest", { headers: { Authorization: "Bearer " + k } })
+        .then(function (r) {
+          var msg = r.status === 401 ? "Fehler: Schlüssel stimmt nicht."
+            : r.status === 404 || r.ok ? "Verbunden."
+            : "Fehler: HTTP " + r.status + ".";
+          if (out) out.textContent = msg;
+        })
+        .catch(function () { if (out) out.textContent = "Fehler: Worker nicht erreichbar."; });
+    },
     "draft-delete": function () { openDraftDelConfirm(); },
     "dd-cancel": function () { closeSheet(); },
     "dd-ok": function () {
@@ -5896,7 +5909,8 @@ function appStart() {
       '<p class="kw-meta conn-text">Die App ist noch nicht mit dem Cloudflare-R2-Speicher verbunden. Trage Adresse und Schlüssel ein und synchronisiere.</p>' +
       '<input type="text" id="connUrl" class="text-input full" inputmode="url" placeholder="https://timecalc.<name>.workers.dev" autocomplete="off">' +
       '<input type="password" id="connToken" class="text-input full" placeholder="Schlüssel" autocomplete="current-password">' +
-      '<div class="conn-btns"><button class="conn-btn conn-btn-ok" data-act="conn-sync">Speichern und synchronisieren</button>' +
+      '<div class="conn-btns"><button class="conn-btn" data-act="conn-test">Verbindung testen</button>' +
+      '<button class="conn-btn conn-btn-ok" data-act="conn-sync">Speichern und synchronisieren</button>' +
       '<p class="kw-meta" id="connStatus"></p>' +
       '<button class="conn-btn cancel-red" data-act="conn-later">Später verbinden</button></div></div>';
     $("sheetOverlay").classList.add("open");
