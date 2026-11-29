@@ -5753,13 +5753,13 @@ function appStart() {
         '</b> <span class="kw-meta">' + esc((k.process ? k.process + " · " : "") + labels) + "</span></button>" +
         '<button class="kw-del" data-act="kw-del" data-id="' + esc(k.word) + '">Löschen</button></div>';
     }).join("");
-    var listHtml = st.keywords.length ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Keywords.</div>';
+    var listHtml = st.keywords.length ? sortBarHtml("params") + '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Keywords.</div>';
+    var addHtml = '<button class="add-row" data-act="kw-new"><span style="font-size:20px;line-height:1">+</span> Keyword erstellen</button>';
     if (collapsible) {
       var open = !!st.kwListOpen;
       listHtml = '<button class="kw-fold' + (open ? " on" : "") + '" data-act="kw-fold" aria-expanded="' + open + '">Vorhandene Keywords (' + st.keywords.length + ')<span class="kw-fold-ico">' + (open ? "▾" : "▸") + "</span></button>" + (open ? listHtml : "");
     }
-    return "<h1>Parameter</h1><p class=\"sub\">Keywords mit Eingabefenster für Arbeitsschritte</p>" + sortBarHtml("params") +
-      '<button class="add-row" data-act="kw-new"><span style="font-size:20px;line-height:1">+</span> Keyword erstellen</button>' + listHtml;
+    return "<h1>Parameter</h1><p class=\"sub\">Keywords mit Eingabefenster für Arbeitsschritte</p>" + addHtml + listHtml;
   }
 
   // ---------- Start ----------
