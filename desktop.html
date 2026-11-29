@@ -909,14 +909,14 @@
 .kw-search-wrap:focus-within svg { stroke: #2A78D6; }
 .kw-bar .kw-search { margin: 0; padding-left: 40px; }
 /* Zeiterfassung: runde Icon-Buttons in der Farbpalette der App */
-.actions .ctl, body.dark .actions .ctl { width: 52px; height: 52px; min-width: 52px; padding: 0; border-radius: 50%; border: none; font-size: 0; gap: 0; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.actions .ctl, body.dark .actions .ctl { width: 52px; height: 52px; min-width: 52px; padding: 0; border-radius: 50%; border: 3px solid #fff; font-size: 0; gap: 0; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
 .actions .ctl svg { width: 26px; height: 26px; }
 .actions .ctl.start, .actions .ctl.resume { background: var(--green); }
 .actions .ctl.save { background: #2A78D6; }
 .actions .ctl.pause, body.dark .actions .ctl.pause { background: #E9965A; color: #000 !important; }
 .actions .ctl.stop, .actions .ctl.del { background: #E10600; }
 /* Schnellauswahl links: blauer Rundknopf in Größe und Form wie Start/Stop */
-.navwrap .nav-round, .bottombar .nav-round, body.dark .nav-round, body.dark .bottombar .nav-round { width: 52px; height: 52px; min-width: 52px; border-radius: 50%; background: #2A78D6 !important; border: none !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.navwrap .nav-round, .bottombar .nav-round, body.dark .nav-round, body.dark .bottombar .nav-round { width: 52px; height: 52px; min-width: 52px; border-radius: 50%; background: #2A78D6 !important; border: 3px solid #fff !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
 .navwrap .nav-round svg, body.dark .nav-round svg { width: 26px; height: 26px; }
 body.dark .nav-round, body.dark .nav-round * { stroke: #fff !important; }
 .nav-pop, body.dark .nav-pop { bottom: 64px !important; }
@@ -1489,7 +1489,7 @@ function appStart() {
     { view: "projects", label: "Projekte", icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="3" width="10" height="2.4" rx="1.2" opacity=".45"/><rect x="5" y="6" width="14" height="2.4" rx="1.2" opacity=".7"/><rect x="3" y="9.5" width="18" height="11.5" rx="2.5"/></svg>' },
     { view: "calendar", label: "Kalk.", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="4.8" width="9" height="4" rx="1" fill="#FFFFFF"/><circle cx="8.6" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="18.2" r="1.1" fill="#FFFFFF"/></svg>' },
     { view: "timer", label: "Track", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><line x1="12" y1="13" x2="12" y2="9"/><line x1="10" y1="3" x2="14" y2="3"/><line x1="12" y1="5" x2="12" y2="3"/></svg>' },
-    { view: "params", label: "Keywords", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="8" cy="18" r="2" fill="#fff"/></svg>' }
+    { view: "params", label: "Keywords", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4.5" y="2.5" width="15" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="6.5" width="9" height="1.9" rx="0.95" fill="#FFFFFF"/><rect x="7.5" y="11" width="9" height="1.9" rx="0.95" fill="#FFFFFF"/><rect x="7.5" y="15.5" width="9" height="1.9" rx="0.95" fill="#FFFFFF"/><circle cx="10" cy="7.45" r="1.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="14" cy="11.95" r="1.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="9" cy="16.45" r="1.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.2"/></svg>' }
   ];
 
   function $(id) { return document.getElementById(id); }
