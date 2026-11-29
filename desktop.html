@@ -215,7 +215,11 @@
   .qty-lens { position: absolute; top: 0; bottom: 0; left: calc(50% - 28px); width: 56px; background: rgba(28,31,36,.04); border-left: 1px solid var(--line2); border-right: 1px solid var(--line2); border-radius: 4px; pointer-events: auto; cursor: text; }
   input[type=file] { display: none; }
   /* ---- Stil: weiß mit schwarzen Linien ---- */
-  :root { --bg: #FFFFFF; --card: #FFFFFF; --line: #E5E5EA; --line2: #C7C7CC; --ink: #000000; --muted: #8E8E93; --soft: #F2F2F7; }
+  :root { --bg: #F2F2F7; --card: #FFFFFF; --line: #E5E5EA; --line2: #C7C7CC; --ink: #000000; --muted: #8E8E93; --soft: #F2F2F7; }
+  /* Einheitlicher iOS-Look in der ganzen App: grauer Grund, weiße Blasen mit abgerundeten Ecken */
+  .card, .kv-card, .pref-card, .cust-proj-item, .entry-edit-btn, .ent-edit-pill, .cf-card, .empty, .add-row { border-radius: 14px; }
+  .card, .kv-card, .pref-card { background: #FFFFFF; border: 1px solid #E5E5EA; }
+  .topbar { background: var(--bg); }
   h1 { font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
   .sec h2 { font-weight: 600; }
   .bottombar { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); background: transparent; border: none; box-shadow: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 16px; z-index: 16; pointer-events: none; }
