@@ -104,7 +104,7 @@
   .proj-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .proj-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
   .chev { color: var(--muted); flex-shrink: 0; display: flex; }
-  .back { background: none; border: none; color: var(--muted); font-size: 14px; padding: 4px 0 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  .back { background: none; border: none; color: #007AFF; font-size: 14px; padding: 4px 0 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
   .detail-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
   .detail-head h1 { font-size: 26px; margin: 0; }
   .detail-head .sub { margin: 4px 0 0; }
@@ -139,11 +139,23 @@
   .drawer-head b { font-size: 16px; }
   .drawer-item { width: 100%; text-align: left; background: none; border: none; padding: 14px 12px; border-radius: 12px; font-size: 16px; font-weight: 500; color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 12px; }
   .drawer-item:hover { background: var(--soft); }
+  .drawer-item.on { color: #007AFF; border: 2px solid #007AFF; padding: 12px 10px; font-weight: 600; }
   .drawer-foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 4px; }
   .close-x { background: none; border: none; font-size: 26px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; }
 
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 18px 18px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateY(105%); transition: transform .25s ease; z-index: 61; box-shadow: 0 -8px 30px rgba(0,0,0,.12); }
   .sheet.open { transform: translateY(0); }
+  /* Dialoge: immer mittig, auf Handy und Desktop gleich */
+  .sheet { left: 50% !important; right: auto !important; top: 50% !important; bottom: auto !important; width: min(420px, calc(100vw - 40px)); max-height: 80vh; overflow-y: auto; border-radius: 20px; padding: 20px 20px 22px; transform: translate(-50%, -50%) scale(.96) !important; opacity: 0; pointer-events: none; transition: transform .2s ease, opacity .2s ease; }
+  .sheet.open { transform: translate(-50%, -50%) scale(1) !important; opacity: 1; pointer-events: auto; }
+  .sheet .grab { display: none; }
+  .sheet-btn { border-radius: 999px; padding: 12px 18px; font-size: 16px; font-weight: 500; }
+  .sheet-btn.ok { background: #007AFF; color: #fff; }
+  .sheet-btn.danger { background: #FF3B30; color: #fff; }
+  .chip-btn { border: 1px solid #c7c7cc; background: #fff; color: #000; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .chip-btn.ok { background: #007AFF; border-color: #007AFF; color: #fff; }
+  .cust-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+  body.dark .chip-btn { background: #2c2c2e; border-color: #48484a; color: #fff; }
   .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line2); margin: 0 auto 12px; }
   .sheet-title { font-size: 14px; font-weight: 600; color: var(--muted); text-align: center; margin-bottom: 12px; }
   .sheet-btn { width: 100%; padding: 14px; border: none; background: var(--soft); border-radius: 12px; font-size: 16px; color: var(--ink); margin-bottom: 8px; cursor: pointer; text-align: center; }
@@ -1506,6 +1518,7 @@ function appStart() {
   var SORT_MODES = [["time", "Zeit"], ["created", "Erstellt"], ["alpha", "A–Z"]];
   function sortMap() { return load(K_SORTMAP, {}) || {}; }
   function canCustom(scope) { return scope === "projects" || String(scope).indexOf("folders:") === 0; }
+  function projOrderFirst() { var v = load("zeit_projorder", "folders"); return v === "info" ? "info" : "folders"; }
   function sortMode(scope) {
     var v = sortMap()[scope];
     if (v === "time" || v === "created" || v === "custom") return v;
@@ -1774,18 +1787,19 @@ function appStart() {
         (cu.email ? '<div class="kv"><span>E-Mail</span><b>' + esc(cu.email) + "</b></div>" : "") +
         custQuick(cu) + '<button class="add-row" data-act="proj-cust-open" data-id="' + esc(cu.id) + '">Kundenkontakt öffnen</button></div>'
       : '<div class="card pref-card"><p class="sub">Noch kein Kunde verknüpft. Im Projektmenü über „Zu Kundenprofil hinzufügen“ verknüpfen.</p></div>';
+    var infoBlk = (pref("pjKunde") ? '<div class="sec"><h2>Kunde</h2></div>' + custCard : "") +
+      (pref("pjStatus") ? projStatusHtml(name) : "") + (pref("pjMat") ? matHtml(name) : "") + (pref("pjVerb") ? verbHtml(name) : "");
+    var foldBlk = '<div class="sec"><h2>Ordner</h2></div>' +
+      '<div class="list">' +
+        folderCard(name, "Baugruppen", "open-folders", name, groups.reduce(function (a, g) { return a + g.total; }, 0), groups.length, ["Baugruppe", "Baugruppen"]) +
+        folderCard(name, "Einzelarbeitsschritte", "open-group", NONE + ":" + name, folderSum(noneEntries), noneEntries.length, ["Arbeitsschritt", "Arbeitsschritte"]) +
+      "</div>";
     return '<button class="back" data-act="back">' + ICO_L + " Projekte</button>" +
       '<div class="detail-head">' + iconBox("p", name, c.bg, c.dot, 30, true) +
       '<div class="dh-text">' + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="total-big mono">Gesamt Zeit ' + hms(p.total) + "</p></div>" +
       '<button class="dots-btn dots-inline" data-act="p-menu" data-id="' + esc(name) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
       "</div>" +
-      (pref("pjKunde") ? '<div class="sec"><h2>Kunde</h2></div>' + custCard : "") +
-      (pref("pjStatus") ? projStatusHtml(name) : "") + (pref("pjMat") ? matHtml(name) : "") + (pref("pjVerb") ? verbHtml(name) : "") +
-      '<div class="sec"><h2>Ordner</h2></div>' +
-      '<div class="list">' +
-        folderCard(name, "Baugruppen", "open-folders", name, groups.reduce(function (a, g) { return a + g.total; }, 0), groups.length, ["Baugruppe", "Baugruppen"]) +
-        folderCard(name, "Einzelarbeitsschritte", "open-group", NONE + ":" + name, folderSum(noneEntries), noneEntries.length, ["Arbeitsschritt", "Arbeitsschritte"]) +
-      "</div>";
+      (projOrderFirst() === "info" ? infoBlk + foldBlk : foldBlk + infoBlk);
   }
   // Baugruppen eines Projekts (Ordnerliste)
   function foldersHtml(name) {
@@ -2085,7 +2099,7 @@ function appStart() {
     $("bottombar").innerHTML = '<div class="navwrap">' + pop +
       '<button class="nav-round" data-act="nav-toggle" aria-label="Auswahl">' + cur.icon + "</button></div>" +
       '<div class="pill actions" id="actions"></div>';
-    document.querySelectorAll(".dtop-btn").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === st.view); });
+    document.querySelectorAll(".dtop-btn, .drawer-item").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === st.view); });
     renderCtrl();
     syncTopbar();
     if (st.showNew) { var i = $("npIn"); if (i) i.focus(); }
@@ -3020,6 +3034,7 @@ function appStart() {
     "autobk-set": function (t) { setLocal(K_AUTOBK, t.getAttribute("data-val")); if (autoBkMode() !== "off") dailyBackupCheck(); renderMain(); },
     "daybk-dl": function (t, id) { dayBkDownload(id); },
     "trash-filter": function (t) { st.trashKind = t.getAttribute("data-val"); renderMain(); },
+    "porder-set": function (t) { setLocal("zeit_projorder", t.getAttribute("data-val")); renderMain(); },
     "sort-set": function (t, id) { var m = sortMap(); m[id] = t.getAttribute("data-val"); setLocal(K_SORTMAP, m); renderMain(); },
     "firma-save": function () {
       save(K_FIRMA, firmaRead());
@@ -4547,6 +4562,10 @@ function appStart() {
     if (panel === "backup") return backupPanelHtml();
     if (panel === "report") return reportHtml();
     var title = panel === "time" ? "Zeiterfassung" : "Projekte";
+    var ordHtml = panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div><div class="card pref-card"><div class="seg chip-row">' +
+      [["folders", "Ordner oben"], ["info", "Infos oben"]].map(function (o) {
+        return '<button class="seg-btn' + (projOrderFirst() === o[0] ? " on" : "") + '" data-act="porder-set" data-val="' + o[0] + '">' + o[1] + "</button>";
+      }).join("") + '</div><p class="kw-meta kw-pad">Ordner oben setzt die Baugruppen direkt unter die Titelkarte. Infos oben zeigt zuerst Kunde, Status, Material.</p></div>' : "";
     var rows = PREF_ROWS[panel].map(function (r) {
       return '<div class="pref-row"><span>' + r[1] + '</span><button class="switch' + (pref(r[0]) ? " on" : "") +
         '" role="switch" aria-checked="' + pref(r[0]) + '" data-act="pref-toggle" data-key="' + r[0] +
@@ -4554,7 +4573,7 @@ function appStart() {
     }).join("");
     return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
       "<h1>" + title + '</h1><p class="sub">Wähle, was angezeigt wird</p>' +
-      '<div class="card pref-card">' + rows + "</div>";
+      '<div class="card pref-card">' + rows + "</div>" + ordHtml;
   }
 
   // ---------- Kalender: Zeiten nach Tagen ----------
@@ -4897,12 +4916,12 @@ function appStart() {
     var mapsBtn = c.maps ? '<a class="add-row cust-link" href="' + esc(c.maps) + '" target="_blank" rel="noopener">' + (c.address ? esc(c.address) : "Standort auf Karte öffnen") + "</a>" : "";
     var projBtn = "";
     var delTop = !isNew ? '<button class="cust-edit-btn danger" data-act="cust-del-ask" data-id="' + esc(c.id) + '">Kunde löschen</button>' : "";
-    var bottom = isNew
-      ? '<div class="sheet-row"><button class="sheet-btn half" data-act="cust-back">Abbrechen</button>' +
-        '<button class="sheet-btn half ok" data-act="cust-save">Speichern</button></div>'
-      : '<div class="sheet-row"><button class="sheet-btn half" data-act="cust-cancel-edit">Abbrechen</button>' +
-        '<button class="sheet-btn half ok" data-act="cust-save-ask">Änderungen übernehmen</button></div>';
-    return '<div class="cust-top"><button class="back" data-act="cust-back">' + ICO_L + " Kunden</button>" + delTop + "</div>" +
+    var topActs = isNew
+      ? '<button class="chip-btn" data-act="cust-back">Abbrechen</button><button class="chip-btn ok" data-act="cust-save">Speichern</button>'
+      : '<button class="chip-btn" data-act="cust-cancel-edit">Abbrechen</button><button class="chip-btn ok" data-act="cust-save-ask">Änderungen übernehmen</button>';
+    var bottom = "";
+    return '<div class="cust-top"><button class="back" data-act="cust-back">' + ICO_L + " Kunden</button>" +
+      '<div class="cust-acts">' + delTop + topActs + "</div></div>" +
       (isNew ? "<h1>Neuer Kunde</h1>" : "") +
       '<div class="card pref-card cust-form">' +
         custField("cf_name", "Name", c.name) + custProjectsHtml(c) + custCalcsHtml(c) +
