@@ -2740,6 +2740,61 @@ function appStart() {
     }
   };
 
+  // ---------- Wischen am Handy: nach rechts zurück, nach links Startseite des Bereichs ----------
+  (function () {
+    var mq = window.matchMedia("(max-width: 899px)");
+    var sx = 0, sy = 0, t0 = 0, active = false;
+    function overlayOpen() {
+      return !!document.querySelector("#sheetOverlay.open, #modalOverlay.open, #kwPanel.open, #sheet.open") || !!st.navOpen || !!st.searchOpen;
+    }
+    function blocked(t) {
+      if (!t || !t.closest) return true;
+      if (t.closest("input, textarea, select, [contenteditable], .qty-wheel-wrap, .qty-wheel, .pw, .pw-wrap, .modal, .dtop, .sbox, .drawer")) return true;
+      var a = document.activeElement;
+      if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) return true;
+      // Kunde im Bearbeitungsmodus oder neuer Kunde: ungespeicherte Eingaben nicht verwerfen
+      if (st.view === "customers" && st.custEdit !== null && (st.custEdit === "new" || st.custReadOnly === false)) return true;
+      return false;
+    }
+    // Eine Seite zurück (wie der Zurück-Knopf)
+    function goBack() {
+      if (st.view === "settings") { H["settings-back"](); return true; }
+      if (st.entryId) { H["entry-back"](); return true; }
+      if (st.view === "customers" && st.custEdit !== null) {
+        if (st.custEdit !== "new" && st.custReadOnly === false) H["cust-cancel-edit"](); else H["cust-back"]();
+        return true;
+      }
+      if (st.view === "calendar" && st.calcId) { st.calcId = null; renderMain(); return true; }
+      if (st.group || st.detail) { H["back"](); return true; }
+      return false;
+    }
+    // Startseite des aktuellen Bereichs
+    function goHome() {
+      if (st.view === "settings") { st.settingsPanel = null; renderMain(); return true; }
+      st.entryId = null;
+      if (st.view === "projects") { st.detail = null; st.group = null; st.showNew = false; st.showNewGroup = false; }
+      else if (st.view === "customers") { st.custEdit = null; st.custPrefill = null; st.custReadOnly = true; }
+      else if (st.view === "calendar") { st.calcId = null; }
+      renderMain();
+      return true;
+    }
+    document.addEventListener("touchstart", function (e) {
+      active = false;
+      if (!mq.matches || e.touches.length !== 1 || overlayOpen() || blocked(e.target)) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now(); active = true;
+    }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (!active) return;
+      active = false;
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Date.now() - t0 > 700) return;
+      if (Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+      if (overlayOpen()) return;
+      if (dx > 0) goBack(); else goHome();
+    }, { passive: true });
+  })();
+
   // Lange drücken auf die Überschrift einer Baugruppe öffnet das Einstellungen-Fenster
   var lpTimer = null, lpFired = false;
   document.addEventListener("pointerdown", function (ev) {
