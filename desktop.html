@@ -955,7 +955,7 @@ function appStart() {
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
   var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_consumables", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
   // Bildgröße in der Cloud: maximale Kante in Pixel und JPEG-Qualität (Originale bleiben auf dem Gerät)
-  var IMG_PRESETS = { hoch: [2048, 0.85], standard: [1600, 0.75], sparsam: [1024, 0.6], minimal: [512, 0.5] };
+  var IMG_PRESETS = { hoch: [2048, 0.85], standard: [1600, 0.75], sparsam: [1024, 0.6], minimal: [512, 0.5], original: [0, 1] };
   function imgPreset() {
     try { var v = localStorage.getItem("zeitsync_img"); return IMG_PRESETS[v] ? v : "sparsam"; } catch (e) { return "sparsam"; }
   }
@@ -989,7 +989,7 @@ function appStart() {
   // Foto verkleinern und als JPEG speichern; bleibt erkennbar, ist aber deutlich kleiner
   function shrinkImage(src, maxSide, q) {
     return new Promise(function (res) {
-      if (!src || src.indexOf("data:image") !== 0) return res(src);
+      if (!src || src.indexOf("data:image") !== 0 || !maxSide) return res(src);   // 0 = Originalauflösung, unverändert hochladen
       var im = new Image();
       im.onload = function () {
         var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, maxSide / Math.max(w, h));
@@ -3752,7 +3752,7 @@ function appStart() {
   function fillImgSamples() {
     var box = $("imgSamples");
     if (!box) return;
-    var names = { hoch: "Hoch", standard: "Standard", sparsam: "Sparsam", minimal: "Minimal" };
+    var names = { hoch: "Hoch", standard: "Standard", sparsam: "Sparsam", minimal: "Minimal", original: "Original" };
     var cur = imgPreset();
     var draw = function (list) {
       box.innerHTML = list.map(function (o) {
@@ -3908,10 +3908,10 @@ function appStart() {
           return '<button type="button" class="seg-btn' + ((o[0] === "0") === imgCloudOff() ? " on" : "") + '" data-act="img-cloud" data-val="' + o[0] + '">' + o[1] + "</button>";
         }).join("") + "</div>" +
         '<label class="kw-l">Bildgröße in der Cloud</label>' +
-        '<div class="seg seg-full sync-img-seg">' + [["hoch", "Hoch"], ["standard", "Standard"], ["sparsam", "Sparsam"], ["minimal", "Minimal"]].map(function (o) {
+        '<div class="seg seg-full sync-img-seg">' + [["hoch", "Hoch"], ["standard", "Standard"], ["sparsam", "Sparsam"], ["minimal", "Minimal"], ["original", "Original"]].map(function (o) {
           return '<button type="button" class="seg-btn' + (imgPreset() === o[0] ? " on" : "") + '" data-act="sync-img" data-val="' + o[0] + '">' + o[1] + "</button>";
         }).join("") + "</div>" +
-        '<p class="kw-meta">Hoch 2048 px · Standard 1600 px · Sparsam 1024 px · Minimal 512 px. KB-Angaben je Foto. Texte werden immer komprimiert, Bilder in der Cloud verkleinert. Voreinstellung ist Sparsam. Bei „Nur auf diesem Gerät“ werden keine neuen Bilder hochgeladen, vorhandene Cloud-Kopien bleiben erhalten.</p>' +
+        '<p class="kw-meta">Hoch 2048 px · Standard 1600 px · Sparsam 1024 px · Minimal 512 px. KB-Angaben je Foto. Texte werden immer komprimiert, Bilder in der Cloud verkleinert. Original lädt die Bilder unverkleinert und unkomprimiert hoch, das braucht sehr viel Speicher (oft 3 bis 5 MB je Foto). Voreinstellung ist Sparsam. Bei „Nur auf diesem Gerät“ werden keine neuen Bilder hochgeladen, vorhandene Cloud-Kopien bleiben erhalten.</p>' +
         '<div id="imgSamples" class="img-samples"></div>' +
 
         '<button type="button" class="sheet-btn ok" data-act="sync-now">Jetzt synchronisieren</button>' +
