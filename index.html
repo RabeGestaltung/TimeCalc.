@@ -15,7 +15,7 @@
   :root {
     --bg: #F3F4F6; --card: #FFFFFF; --line: #E5E7EB; --line2: #D1D5DB;
     --ink: #1C1F24; --muted: #6B7280; --soft: #EEF0F3;
-    --amber: #E3A23C; --red: #E2665A; --red2: #D9483B; --green: #3FA35E; --blue: #007AFF; --red-t: #CC0605;
+    --amber: #E3A23C; --red: #E10600; --red2: #E10600; --green: #3FA35E; --blue: #007AFF; --red-t: #E10600;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -152,9 +152,7 @@
   .sheet-btn { border-radius: 999px; padding: 12px 18px; font-size: 16px; font-weight: 500; }
   .sheet-btn.ok { background: #007AFF; color: #fff; }
   .sheet-btn.danger { background: var(--red-t); color: #fff; border: none; }
-  .sheet-btn.cancel-red, .btn-ghost.cancel-red, button.cancel-red, .chip-btn.cancel-red { color: #E10600 !important; font-weight: 700; }
-  .sheet-btn.cancel-red { border: 1.5px solid #E10600; background: var(--card); }
-  .chip-btn.cancel { color: #E10600 !important; border-color: #E10600; font-weight: 700; }
+  .sheet-btn.cancel-red, .btn-ghost.cancel-red, button.cancel-red, .chip-btn.cancel-red, .chip-btn.cancel { color: #E10600 !important; font-weight: 700; border: 1px solid #C7C7CC !important; background: #fff !important; }
   .chip-btn { border: 1px solid #c7c7cc; background: #fff; color: #000; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; white-space: nowrap; }
   .chip-btn.ok { background: #007AFF; border-color: #007AFF; color: #fff; }
   .cust-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
@@ -580,9 +578,8 @@
   body.dark .seg-btn.on { background-color: #4a4a47 !important; }
   body.dark .switch.on, body.dark .sheet-btn.ok { background-color: #0A84FF !important; color: #ffffff !important; }
   body.dark .sheet-btn.danger { color: #fff !important; background: var(--red-t) !important; }
-  body.dark .cancel-red, body.dark .chip-btn.cancel { color: #ff3b30 !important; }
-  body.dark .sheet-btn.cancel-red { border-color: #ff3b30 !important; }
-  body.dark .del, body.dark .ctl.del { color: #ff8a7a !important; }
+  body.dark .cancel-red, body.dark .chip-btn.cancel { color: #E10600 !important; border-color: #636366 !important; background: #1c1c1e !important; }
+  body.dark .del, body.dark .ctl.del { color: #E10600 !important; }
   body.dark [data-act="dd-cancel"], body.dark [data-act="rn-cancel"], body.dark [data-act="sheet-close"],
   body.dark [data-act="kw-back"], body.dark .cancel { color: inherit !important; }
   body.dark .sub, body.dark .proj-sub, body.dark .sr-sub, body.dark .file-sub, body.dark .kw-meta,
@@ -651,7 +648,7 @@
   /* ---- Schnellauswahl unten links bleibt im Dunkelmodus blau ---- */
   body.dark .nav-round { background-color: #1c1c1e !important; border-color: #0A84FF !important; color: #0A84FF !important; }
   body.dark .nav-round, body.dark .nav-round * { color: #0A84FF !important; stroke: #0A84FF !important; }
-  .cust-del-bar { display: block; width: 100%; margin-top: 14px; padding: 16px; border: none; border-radius: 14px; background: #c8372d; color: #ffffff; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .cust-del-bar { display: block; width: 100%; margin-top: 14px; padding: 16px; border: none; border-radius: 14px; background: #E10600; color: #ffffff; font-size: 17px; font-weight: 600; cursor: pointer; }
   .cost-preset { gap: 12px; }
   .cost-in-wrap { display: flex; align-items: center; gap: 8px; width: 180px; max-width: 55%; }
   /* Einstellungen: alle Eingabefelder und Auswahlen rechts in gleicher Breite */
