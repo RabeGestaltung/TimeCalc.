@@ -893,6 +893,8 @@
 .conn-btn { border: 1px solid #C7C7CC; background: #fff; color: #000; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .conn-btn.conn-btn-ok { background: #2A78D6; border-color: #2A78D6; color: #fff; }
 .conn-btn.cancel-red { color: #E10600; }
+.conn-box.shake { animation: connShake .42s ease; }
+@keyframes connShake { 0%, 100% { transform: translateX(0); } 15% { transform: translateX(-10px); } 30% { transform: translateX(9px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(5px); } 75% { transform: translateX(-3px); } 90% { transform: translateX(2px); } }
 .conn-text { text-align: center; margin: 0 0 14px; }
 #connStatus { min-height: 1em; text-align: center; }
 .kw-group-h { padding-top: 14px; }
@@ -2997,7 +2999,11 @@ function appStart() {
       st.showNewGroup = false;
       renderMain();
     },
-    "sheet-close": function () { closeSheet(); if (st.modal) renderGroupField(); },
+    "sheet-close": function () {
+      if (st.connOpen) { shakeConnect(); return; }
+      closeSheet(); if (st.modal) renderGroupField();
+    },
+    "conn-later": function () { st.connOpen = false; closeSheet(); },
     "draft-delete": function () { openDraftDelConfirm(); },
     "dd-cancel": function () { closeSheet(); },
     "dd-ok": function () {
@@ -3205,8 +3211,8 @@ function appStart() {
       if (out) out.textContent = "Synchronisiere …";
       syncNow().then(function (r) {
         if (r && r.pulled) { location.reload(); return; }
-        $("sheetOverlay").classList.remove("open");
-        $("sheet").classList.remove("open");
+        st.connOpen = false;
+        closeSheet();
         renderMain();
       }).catch(function () { if (out) out.textContent = "Fehler: Synchronisation fehlgeschlagen."; });
     },
@@ -5874,8 +5880,16 @@ function appStart() {
   }
   try { dailyBackupCheck(); } catch (e) { /* Sicherung ist optional */ }
   // Startfenster, solange keine Cloud-Verbindung hinterlegt ist
+  function shakeConnect() {
+    var b = document.querySelector("#sheet .conn-box");
+    if (!b) return;
+    b.classList.remove("shake");
+    void b.offsetWidth;
+    b.classList.add("shake");
+  }
   function openConnectSheet() {
-    $("sheet").innerHTML =
+    st.connOpen = true;
+    $("sheet").innerHTML = '<div class="conn-box">' +
       '<div class="grab"></div>' +
       '<div class="conn-warn"><div class="conn-ico"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="10.4" y="3.5" width="3.2" height="11" rx="1.6" fill="#000"/><circle cx="12" cy="19" r="1.9" fill="#000"/></svg></div></div>' +
       '<div class="sheet-title">Keine Cloud-Synchronisation</div>' +
@@ -5884,7 +5898,7 @@ function appStart() {
       '<input type="password" id="connToken" class="text-input full" placeholder="Schlüssel" autocomplete="current-password">' +
       '<div class="conn-btns"><button class="conn-btn conn-btn-ok" data-act="conn-sync">Speichern und synchronisieren</button>' +
       '<p class="kw-meta" id="connStatus"></p>' +
-      '<button class="conn-btn cancel-red" data-act="sheet-close">Später verbinden</button></div>';
+      '<button class="conn-btn cancel-red" data-act="conn-later">Später verbinden</button></div></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
