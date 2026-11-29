@@ -5471,7 +5471,13 @@ function appStart() {
           return '<button class="card calc-item" data-act="calc-open" data-id="' + esc(c.id) + '"><b>' + esc(title) + "</b></button>";
         }).join("")
       : '<div class="empty">Noch keine Kalkulation.</div>';
-    return "<h1>Kalkulation</h1>" + sortBarHtml("calcs") +
+    return "<h1>Kalkulation</h1>" +
+      '<div class="card calc-panel calc-panel-new">' +
+        '<div class="calc-panel-title">Neue Kalkulation anlegen</div>' +
+        '<p class="sub calc-panel-sub">Lege eine Kalkulation an und ordne ihr danach Kunde und Projekt zu.</p>' +
+        '<button class="add-row calc-new-btn" data-act="calc-new">+ Neue Kalkulation anlegen</button>' +
+      "</div>" +
+      sortBarHtml("calcs") +
       '<div class="calc-page">' +
         '<div class="card calc-panel calc-panel-list">' +
           '<div class="calc-panel-title">Bereits Kalkuliert</div>' +
@@ -5480,11 +5486,6 @@ function appStart() {
             '<div id="calcSuggest" class="calc-dd calc-suggest" hidden></div>' +
           "</div>" +
           '<div class="calc-list">' + items + "</div>" +
-        "</div>" +
-        '<div class="card calc-panel calc-panel-new">' +
-          '<div class="calc-panel-title">Neue Kalkulation anlegen</div>' +
-          '<p class="sub calc-panel-sub">Lege eine Kalkulation an und ordne ihr danach Kunde und Projekt zu.</p>' +
-          '<button class="add-row calc-new-btn" data-act="calc-new">+ Neue Kalkulation anlegen</button>' +
         "</div>" +
       "</div>";
   }
