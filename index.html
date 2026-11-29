@@ -866,6 +866,11 @@
   #main.ios-set h1 { margin-bottom: 14px; }
   #main.ios-set .bk-row { display: block; width: 100%; background: transparent; border: 0; border-top: 0.5px solid var(--ios-sep); border-radius: 0; box-shadow: none; color: #2A78D6; font-size: 17px; text-align: left; padding: 12px 16px; margin: 0; }
   #main.ios-set .bk-row:first-of-type { border-top: 0.5px solid var(--ios-sep); }
+  /* Einheitliche Zusatz-Felder: weiße Box, grauer Rahmen, blauer Text */
+  .add-row, .upload, .empty { border: 1px solid #C7C7CC !important; background: #fff !important; color: #2A78D6 !important; font-weight: 600; }
+  .add-row span { color: #2A78D6; }
+  body.dark .add-row, body.dark .upload, body.dark .empty { border-color: #48484a !important; background: #1c1c1e !important; color: #5A93DE !important; }
+  body.dark .add-row span { color: #5A93DE; }
 </style>
 </head>
 <body>
@@ -1559,6 +1564,7 @@ function appStart() {
   // ---------- Sortierung (Zeit, Erstellt, A–Z) für jede Liste ----------
   var K_SORTMAP = "zeit_sortmap", K_FIRMA = "zeit_firma";
   var SORT_MODES = [["time", "Zeit"], ["created", "Erstellt"], ["alpha", "A–Z"]];
+  var KW_SORT_MODES = [["alpha", "A–Z"], ["alphaDesc", "Z–A"], ["process", "Nach Fertigungsverfahrensgruppen"]];
   var PROJ_SORT_MODES = [["time", "Zeit"], ["createdasc", "Datum älteste zuerst"], ["created", "Datum neueste zuerst"]];
   function sortMap() { return load(K_SORTMAP, {}) || {}; }
   function canCustom(scope) { return scope === "projects" || String(scope).indexOf("folders:") === 0; }
@@ -1576,14 +1582,14 @@ function appStart() {
   function psecVisible(k) { return k === "folders" || pref(PSEC_PREF[k]); }
   function sortMode(scope) {
     var v = sortMap()[scope];
-    if (v === "time" || v === "created" || v === "createdasc" || v === "custom") return v;
+    if (v === "time" || v === "created" || v === "createdasc" || v === "custom" || v === "alpha" || v === "alphaDesc" || v === "process") return v;
     return (canCustom(scope) || scope === "calcs") ? "created" : "alpha";
   }
   var K_ORDER = "zeit_order";
   function orderOf(scope) { var o = load(K_ORDER, {}) || {}; return Array.isArray(o[scope]) ? o[scope] : []; }
   function sortBarHtml(scope) {
     var cur = sortMode(scope);
-    var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : SORT_MODES;
+    var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : scope === "params" ? KW_SORT_MODES : SORT_MODES;
     return '<div class="seg chip-row sort-bar">' + modes.map(function (m) {
       return '<button class="seg-btn' + (cur === m[0] ? " on" : "") + '" data-act="sort-set" data-id="' + scope + '" data-val="' + m[0] + '">' + m[1] + "</button>";
     }).join("") + "</div>";
@@ -1604,6 +1610,11 @@ function appStart() {
     var cmp = mode === "time" ? function (a, b) { return (b.time - a.time) || az(a, b); }
       : mode === "created" ? function (a, b) { return (b.created - a.created) || az(a, b); }
       : mode === "createdasc" ? function (a, b) { return (a.created - b.created) || az(a, b); } : az;
+    if (mode === "alphaDesc") cmp = function (a, b) { return az(b, a); };
+    if (mode === "process") cmp = function (a, b) {
+      var pa = (a.obj && a.obj.process) || "", pb = (b.obj && b.obj.process) || "";
+      return (pa === "" ? 1 : 0) - (pb === "" ? 1 : 0) || pa.localeCompare(pb, "de", { sensitivity: "base" }) || az(a, b);
+    };
     return items.slice().sort(cmp);
   }
   function minStart(es) {
