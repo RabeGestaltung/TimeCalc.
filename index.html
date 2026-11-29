@@ -1484,7 +1484,8 @@ function appStart() {
     var hint = "";
     var body = (g && g.view === "photos") ? photosHtml(entries)
       : '<div class="sec"><h2>Arbeitsschritte</h2><span>' + entries.length + "</span></div>" + fileList(entries.slice().sort(byNewest));
-    return head + hint + body;
+    var addBtn = !g ? '<button class="add-row" data-act="new-entry-for" data-id="' + esc(project) + '"><span style="font-size:20px;line-height:1">+</span> Arbeitsschritt hinzufügen</button>' : "";
+    return head + hint + addBtn + body;
   }
 
   function renderMain() {
@@ -2064,6 +2065,15 @@ function appStart() {
     },
     "open-project": function (t, id) { st.detail = id; st.group = null; st.showNewGroup = false; renderMain(); },
     "open-group": function (t, id) { st.group = id; st.showNewGroup = false; renderMain(); },
+    "new-entry-for": function (t, id) {
+      // Laufende Aufzeichnung bleibt unberührt: nur zur Zeitseite wechseln
+      if (st.running) { st.view = "timer"; st.detail = null; st.group = null; st.entryId = null; renderMain(); return; }
+      var typed = $("nameInput") && $("nameInput").value.trim();
+      var dirty = !!st.draft && (st.draft.dur > 0 || (st.imgs && st.imgs.length) || typed);
+      if (dirty) { st.newEntryProj = id; askChange("Neuer Arbeitsschritt", "Die aktuelle, noch nicht gespeicherte Eingabe wird ersetzt. Fortfahren?", "entry-new-ok"); return; }
+      startNewEntry(id);
+    },
+    "entry-new-ok": function () { closeSheet(); startNewEntry(st.newEntryProj); },
     "open-folders": function (t, id) { st.group = "FOLDERS:" + id; st.showNewGroup = false; renderMain(); },
     "proj-cust-open": function (t, id) {
       st.view = "customers"; st.custEdit = id; st.custReadOnly = true; st.custPrefill = null;
@@ -3557,6 +3567,14 @@ function appStart() {
     renderMain();
   }
 
+  // Zeitseite mit einem neuen Arbeitsschritt im Projekt öffnen (ohne Baugruppe), bereit zum Start
+  function startNewEntry(project) {
+    st.view = "timer"; st.detail = null; st.group = null; st.entryId = null; st.calcId = null;
+    st.startPrj = project;
+    st.draft = newDraft(); st.draft.project = project; st.draft.groupId = null;
+    fillForm(st.draft, []);
+    renderMain();
+  }
   function newDraft() {
     return { id: genId(), name: "", project: st.startPrj || "", start: null, end: null, dur: 0, groupId: null, qty: 1, params: [], isNew: true };
   }
