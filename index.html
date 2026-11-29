@@ -1551,6 +1551,17 @@ function appStart() {
           return '<button class="quick-chip" data-act="new-entry-for" data-id="' + esc(p) + '">' + esc(p) + "</button>";
         }).join("") + "</div>";
       }
+      var combos = {}, rep3 = [];
+      st.entries.slice().sort(byNewest).forEach(function (e) {
+        var key = e.project + "|" + e.name + "|" + (e.groupId || "");
+        if (combos[key] || rep3.length >= 3 || st.projects.indexOf(e.project) < 0) return;
+        combos[key] = true; rep3.push(e);
+      });
+      if (rep3.length) {
+        head += '<div class="quick-row"><span class="kw-meta">Wiederholen:</span>' + rep3.map(function (e) {
+          return '<button class="quick-chip" data-act="repeat-entry" data-id="' + esc(e.id) + '">' + esc(e.name) + " · " + esc(e.project) + "</button>";
+        }).join("") + "</div>";
+      }
     }
     var elapsed = st.running ? elapsedOf(st.running) : (st.draft ? (st.draft.dur || 0) : 0);
     var clock = '<div class="time-bar top-time" id="timerDisplay">' + hms(elapsed) + "</div>";
@@ -2552,6 +2563,14 @@ function appStart() {
       renderMain();
     },
     "entry-new-ok": function () { closeSheet(); startNewEntry(st.newEntryProj); },
+    "repeat-entry": function (t, id) {
+      if (st.running) { st.view = "timer"; renderMain(); return; }
+      var typed = $("nameInput") && $("nameInput").value.trim();
+      var dirty = !!st.draft && (st.draft.dur > 0 || (st.imgs && st.imgs.length) || typed);
+      if (dirty) { st.repeatId = id; askChange("Wiederholen", "Die aktuelle, noch nicht gespeicherte Eingabe wird ersetzt. Fortfahren?", "entry-repeat-ok"); return; }
+      repeatEntry(id);
+    },
+    "entry-repeat-ok": function () { closeSheet(); repeatEntry(st.repeatId); },
     "open-folders": function (t, id) { st.group = "FOLDERS:" + id; st.showNewGroup = false; renderMain(); },
     "proj-cust-open": function (t, id) {
       st.view = "customers"; st.custEdit = id; st.custReadOnly = true; st.custPrefill = null;
@@ -4264,6 +4283,21 @@ function appStart() {
   }
 
   // Zeitseite mit einem neuen Arbeitsschritt im Projekt öffnen (ohne Baugruppe), bereit zum Start
+  // Letzten Arbeitsschritt mit Titel, Projekt, Baugruppe, Maßen, Stückzahl und Parametern als neuen Entwurf übernehmen
+  function repeatEntry(id) {
+    var src = st.entries.filter(function (e) { return e.id === id; })[0];
+    if (!src) return;
+    var d = newDraft();
+    d.name = src.name || ""; d.project = src.project || ""; d.qty = src.qty || 1; d.dims = src.dims || "";
+    d.groupId = (src.groupId && st.groups.some(function (g) { return g.id === src.groupId && g.project === src.project; })) ? src.groupId : null;
+    d.params = JSON.parse(JSON.stringify(Array.isArray(src.params) ? src.params : []));
+    st.startPrj = d.project;
+    st.view = "timer"; st.detail = null; st.group = null; st.entryId = null; st.calcId = null;
+    st.draft = d;
+    fillForm(d, []);
+    renderMain();
+    setQty(d.qty);
+  }
   function startNewEntry(project) {
     st.view = "timer"; st.detail = null; st.group = null; st.entryId = null; st.calcId = null;
     st.startPrj = project;
