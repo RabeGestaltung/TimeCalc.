@@ -714,6 +714,7 @@
   .chip-row .seg-btn { flex: 0 0 auto; white-space: nowrap; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--soft); color: inherit; }
   .chip-row .seg-btn.on { background: #fff; color: #000; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .sort-seg { margin-bottom: 10px; }
+  .cons-shop { flex: 0 0 auto; align-self: center; margin: 0 12px 0 4px; font-size: 13px; color: #2563eb; text-decoration: none; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1623,12 +1624,19 @@ function appStart() {
       if (!items.length) return;
       rows += '<div class="pick-head">' + esc(c) + "</div>" + items.map(function (x) {
         return '<div class="pref-row"><button class="kw-tap" data-act="cons-edit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> <span class="kw-meta">' +
-          esc(x.unit) + (x.note ? " · " + esc(x.note) : "") + "</span></button></div>";
+          esc(x.unit) + (x.supplier ? " · " + esc(x.supplier) : "") + (x.note ? " · " + esc(x.note) : "") + "</span></button>" +
+          (x.link ? '<a class="cons-shop" href="' + esc(x.link) + '" target="_blank" rel="noopener">Shop ↗</a>' : "") + "</div>";
       }).join("");
     });
     return "<h1>Verbrauchsgegenstände</h1><p class=\"sub\">Produkte und Verbrauchsmaterial, z. B. Lack, Brünierung, Bohrer, Kohle, Schleifmittel</p>" +
       '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>' +
       (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
+  }
+  function normLink(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    return /^https?:\/\/\S+$/i.test(v) ? v : "";
   }
   function consForm(item) {
     var d = item || { id: "", name: "", category: "Sonstiges", unit: "Stk", note: "" };
@@ -1639,6 +1647,10 @@ function appStart() {
       '<label class="kw-l">Bezeichnung</label><input id="consName" class="text-input full" value="' + esc(d.name) + '" placeholder="z. B. Brünierlösung" autocomplete="off">' +
       '<label class="kw-l">Kategorie</label>' + sel("consCat", CONS_CATS, d.category) +
       '<label class="kw-l">Einheit</label>' + sel("consUnit", CONS_UNITS, d.unit) +
+      '<label class="kw-l">Lieferant / Shop</label><input id="consSupplier" class="text-input full" value="' + esc(d.supplier || "") + '" placeholder="z. B. Würth, Hornbach" autocomplete="off">' +
+      '<label class="kw-l">Link zum Produkt</label><input id="consLink" class="text-input full" value="' + esc(d.link || "") + '" placeholder="https://…" autocomplete="off">' +
+      '<button class="sheet-btn" data-act="cons-search">Im Web suchen (Google öffnen)</button>' +
+      '<p class="kw-meta kw-pad">Google öffnet sich in einem neuen Tab. Dort den Produktlink kopieren und oben einfügen.</p>' +
       '<label class="kw-l">Notiz</label><input id="consNote" class="text-input full" value="' + esc(d.note) + '" placeholder="z. B. Hersteller, Art, Größe" autocomplete="off">' +
       '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="cons-save" data-id="' + esc(d.id) + '">Speichern</button></div>' +
@@ -2957,10 +2969,17 @@ function appStart() {
     "cons-save": function (t, id) {
       var name = $("consName").value.trim();
       if (!name) return;
-      var rec = { id: id || genId(), name: name, category: $("consCat").value, unit: $("consUnit").value, note: $("consNote").value.trim() };
+      var rec = { id: id || genId(), name: name, category: $("consCat").value, unit: $("consUnit").value, note: $("consNote").value.trim(),
+        supplier: $("consSupplier").value.trim(), link: normLink($("consLink").value) };
       var list = consList();
       save(K_CONS, id ? list.map(function (x) { return x.id === id ? rec : x; }) : list.concat([rec]));
       closeSheet(); renderMain();
+    },
+    "cons-search": function () {
+      var n = ($("consName") ? $("consName").value : "").trim();
+      var sup = ($("consSupplier") ? $("consSupplier").value : "").trim();
+      if (!n) return;
+      window.open("https://www.google.com/search?q=" + encodeURIComponent([n, sup, "kaufen"].filter(Boolean).join(" ")), "_blank", "noopener");
     },
     "cons-del": function (t, id) {
       askDelete("Wirklich löschen?", "Der Gegenstand wird gelöscht und bleibt 30 Tage im Papierkorb.", "cons-del-ok", id);
