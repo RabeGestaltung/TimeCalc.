@@ -817,13 +817,17 @@
   .sort-bar { margin: 8px 0 12px; }
   .s-btn.on, .s-btn.on svg { color: #007AFF !important; stroke: #007AFF !important; }
   .sort-bar { flex-wrap: wrap; overflow: visible; }
-  .calc-panel-list .sort-bar { width: 100%; margin: 0 0 8px; padding: 0; }
   .calc-panel-list .calc-panel-title { margin-bottom: 8px; }
   .calc-panel-list .calc-search-wrap { margin-top: 0; }
   .chip-row .seg-btn.on, .sort-bar .seg-btn.on { background: #007AFF !important; color: #fff !important; box-shadow: none; font-weight: 600; }
   .sec-col { width: 50%; min-width: 200px; margin: 6px 0 4px; }
   .sec-box { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid #E5E5EA; border-radius: 14px; padding: 10px; }
-  .sec-chip { padding: 10px 14px; border-radius: 999px; background: #EAF3FF; color: #007AFF; font-weight: 600; font-size: 15px; text-align: center; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .sec-chip { padding: 10px 14px; border-radius: 999px; background: #F2F2F7; color: #000; border: 1px solid #D1D1D6; font-weight: 600; font-size: 15px; text-align: center; cursor: grab; user-select: none; -webkit-user-select: none; }
+  body.dark .sec-chip { background: #2c2c2e; color: #fff; border-color: #48484a; }
+  .calc-chip-del { color: #E10600 !important; font-weight: 700; }
+  .calc-chip-save { color: #007AFF !important; font-weight: 700; }
+  .sheet-btn.cancel-blue { color: #007AFF; border: 1.5px solid #007AFF; background: var(--card); font-weight: 700; }
+  body.dark .sheet-btn.cancel-blue { color: #0A84FF !important; border-color: #0A84FF !important; }
   .sec-chip.drag-on { cursor: grabbing; }
   .sec-note { margin: 6px 16px 14px; }
   body.dark .sec-box { background: #1c1c1e; border-color: #38383a; }
@@ -1392,6 +1396,21 @@ function appStart() {
     files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"], ["pjKunde", "Kunde in der Projektübersicht"], ["pjMat", "Materialliste"], ["pjVerb", "Verbrauchsmaterial"], ["pjStatus", "Status und Liefertermin"]]
   };
 
+  var K_TSEC = "zeit_tsecs";
+  var TSEC_DEF = ["name", "qty", "project", "group", "images", "dims"];
+  var TSEC_LABEL = { name: "Name", qty: "Stückzahl", project: "Projekt", group: "Baugruppe", images: "Bilder", dims: "Bauteilabmessung (H × B × L)" };
+  function tsecOrder() {
+    var v = load(K_TSEC, null), out = [];
+    if (Array.isArray(v)) v.forEach(function (k) { if (TSEC_DEF.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
+    TSEC_DEF.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
+    return out;
+  }
+  function timeOrderHtml() {
+    return '<div class="sec"><h2>Reihenfolge der Felder</h2></div>' +
+      '<div class="sec-col"><div class="sec-box" data-dl="tsecs">' + tsecOrder().filter(function (k) { return pref(k); }).map(function (k) {
+        return '<div class="sec-chip" data-dk="' + k + '">' + TSEC_LABEL[k] + "</div>";
+      }).join("") + '</div></div><p class="kw-meta sec-note">Gedrückt halten und verschieben. Die Reihenfolge wird sofort gespeichert.</p>';
+  }
   function folderIco(color, size) {
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
   }
@@ -1553,13 +1572,13 @@ function appStart() {
   function sortMode(scope) {
     var v = sortMap()[scope];
     if (v === "time" || v === "created" || v === "createdasc" || v === "custom") return v;
-    return canCustom(scope) ? "created" : "alpha";
+    return (canCustom(scope) || scope === "calcs") ? "created" : "alpha";
   }
   var K_ORDER = "zeit_order";
   function orderOf(scope) { var o = load(K_ORDER, {}) || {}; return Array.isArray(o[scope]) ? o[scope] : []; }
   function sortBarHtml(scope) {
     var cur = sortMode(scope);
-    var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : SORT_MODES;
+    var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : SORT_MODES;
     return '<div class="seg chip-row sort-bar">' + modes.map(function (m) {
       return '<button class="seg-btn' + (cur === m[0] ? " on" : "") + '" data-act="sort-set" data-id="' + scope + '" data-val="' + m[0] + '">' + m[1] + "</button>";
     }).join("") + "</div>";
@@ -2032,6 +2051,14 @@ function appStart() {
     var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", swallow, true); };
     document.addEventListener("click", swallow, true);
     setTimeout(function () { document.removeEventListener("click", swallow, true); }, 400);
+    if (d.scope === "tsecs") {
+      if (d.moved) {
+        var tshown = Array.prototype.filter.call(d.box.children, function (c) { return c.hasAttribute("data-dk"); }).map(function (c) { return c.getAttribute("data-dk"); });
+        setLocal(K_TSEC, tshown.concat(tsecOrder().filter(function (k) { return tshown.indexOf(k) < 0; })));
+        renderMain();
+      }
+      return;
+    }
     if (d.scope === "projsecs") {
       if (d.moved) {
         var shown = Array.prototype.filter.call(d.box.children, function (c) { return c.hasAttribute("data-dk"); }).map(function (c) { return c.getAttribute("data-dk"); });
@@ -2250,7 +2277,7 @@ function appStart() {
       '<div class="sheet-title" style="color:#000">Arbeitsschritt löschen?</div>' +
       '<p class="confirm-text">Der Arbeitsschritt wird in den Papierkorb verschoben und bleibt dort 30 Tage erhalten.</p>' +
       '<div class="sheet-row">' +
-        '<button class="sheet-btn half cancel-red" data-act="dd-cancel">Abbrechen</button>' +
+        '<button class="sheet-btn half cancel-blue" data-act="dd-cancel">Abbrechen</button>' +
         '<button class="sheet-btn half danger" data-act="dd-ok">Dauerhaft löschen</button>' +
       "</div>";
     $("sheetOverlay").classList.add("open");
@@ -4056,6 +4083,10 @@ function appStart() {
     M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
       el.style.display = pref(el.getAttribute("data-f")) ? "" : "none";
     });
+    var tord = tsecOrder();
+    M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
+      var i = tord.indexOf(el.getAttribute("data-f")); el.style.order = i >= 0 ? String(i) : "";
+    });
   }
   function fmtMB(b) {
     return (b / 1048576).toFixed(b < 10485760 ? 2 : 1).replace(".", ",") + " MB";
@@ -4601,7 +4632,7 @@ function appStart() {
     if (panel === "backup") return backupPanelHtml();
     if (panel === "report") return reportHtml();
     var title = panel === "time" ? "Zeiterfassung" : "Projekte";
-    var ordHtml = panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div>' +
+    var ordHtml = panel === "time" ? timeOrderHtml() : panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div>' +
       '<div class="sec-col"><div class="sec-box" data-dl="projsecs">' + psecOrder().filter(psecVisible).map(function (k) {
         return '<div class="sec-chip" data-dk="' + k + '">' + PSEC_LABEL[k] + "</div>";
       }).join("") + '</div></div><p class="kw-meta sec-note">Gedrückt halten und verschieben. Die Reihenfolge wird sofort gespeichert.</p>' : "";
@@ -5397,10 +5428,10 @@ function appStart() {
           return '<button class="card calc-item" data-act="calc-open" data-id="' + esc(c.id) + '"><b>' + esc(title) + "</b></button>";
         }).join("")
       : '<div class="empty">Noch keine Kalkulation.</div>';
-    return "<h1>Kalkulation</h1>" +
+    return "<h1>Kalkulation</h1>" + sortBarHtml("calcs") +
       '<div class="calc-page">' +
         '<div class="card calc-panel calc-panel-list">' +
-          '<div class="calc-panel-title">Bereits Kalkuliert</div>' + sortBarHtml("calcs") +
+          '<div class="calc-panel-title">Bereits Kalkuliert</div>' +
           '<div class="calc-search-wrap">' +
             '<input type="search" id="calcSearch" class="text-input full calc-search" placeholder="Projekt- oder Kalkulationstitel suchen" autocomplete="off">' +
             '<div id="calcSuggest" class="calc-dd calc-suggest" hidden></div>' +
@@ -5579,7 +5610,13 @@ function appStart() {
     var projList = dd === "proj" ? '<div class="calc-dd">' + st.projects.map(function (pn) {
           return '<button class="calc-dd-item" data-act="calc-proj" data-id="' + esc(pn) + '">' + esc(pn) + "</button>";
         }).join("") + '<button class="calc-dd-item calc-dd-new" data-act="calc-proj-new">+ Neues Projekt</button></div>' : "";
-    return '<h1>Kalkulation</h1>' + textBlock +
+    var topBar = '<div class="seg chip-row sort-bar calc-top-bar">' +
+      '<button class="seg-btn" data-act="calc-dd" data-val="cust">' + (cu ? "Kunde: " + esc(cu.name) : "Kundenprofil hinzufügen") + " ›</button>" +
+      '<button class="seg-btn" data-act="calc-dd" data-val="proj">' + (c.project ? "Projekt: " + esc(c.project) : "Projekt zuordnen") + " ›</button>" +
+      '<button class="seg-btn calc-chip-del" data-act="calc-del" data-id="' + esc(id) + '">Löschen</button>' +
+      '<button class="seg-btn calc-chip-save" data-act="calc-save">Speichern</button></div>' +
+      '<div class="calc-assign"><div class="calc-assign-col">' + custList + '</div><div class="calc-assign-col">' + projList + "</div></div>";
+    return '<h1>Kalkulation</h1>' + topBar + textBlock +
       '<div class="sec"><h2>Positionen</h2></div>' +
       '<div class="calc-lines">' + rows + "</div>" +
       '<button class="add-row" data-act="calc-line-add">+ Position hinzufügen</button>' +
@@ -5592,12 +5629,7 @@ function appStart() {
       '<div class="sheet-row"><button class="sheet-btn half" data-act="calc-tpl-save">Als Vorlage speichern</button>' +
       '<button class="sheet-btn half" data-act="calc-tpl-pick">Aus Vorlage übernehmen</button></div>' +
       '<button class="sheet-btn" data-act="offer-open" data-id="' + esc(id) + '">Angebot anzeigen und drucken</button>' +
-      '<div class="calc-assign">' +
-        '<div class="calc-assign-col"><button class="sheet-btn" data-act="calc-dd" data-val="cust">' + (cu ? "Kunde: " + esc(cu.name) : "Kundenprofil hinzufügen") + " ›</button>" + custList + "</div>" +
-        '<div class="calc-assign-col"><button class="sheet-btn" data-act="calc-dd" data-val="proj">' + (c.project ? "Projekt: " + esc(c.project) : "Projekt zuordnen") + " ›</button>" + projList + "</div>" +
-      "</div>" +
-      '<div class="sheet-row calc-actions"><button class="sheet-btn half danger" data-act="calc-del" data-id="' + esc(id) + '">Löschen</button>' +
-      '<button class="sheet-btn half ok" data-act="calc-save">Speichern</button></div>';
+      '';
   }
   function kwEditor() {
     var d = st.kwDraft;
