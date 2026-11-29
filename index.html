@@ -777,6 +777,9 @@
   .switch::after { top: 1px; left: 1px; }
   .switch.on { background: #34c759 !important; border-color: #8e8e93 !important; }
   .switch.on::after { transform: translateX(20px); }
+  .mat-add { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .mat-add .text-input { flex: 1 1 120px; }
+  .link-del { background: none; border: 0; color: #d70015; font: inherit; font-size: 15px; cursor: pointer; }
   /* Alle Seiten: Inhaltsblöcke direkt unter der Überschrift als weiße Blasen auf grauem Grund */
   #main:not(.ios-set) > *:not(h1):not(h2):not(h3):not(p):not(.sec):not(.sub):not(.back):not(.kw-meta):not(.quick-row):not(.kw-l):not(.list):not(.card):not(.pref-card):not(.kv-card):not(.empty):not(.add-row):not(.cf-card):not(.cf-rec):not(.topbar):not(.nav-round):not(.nav-pop):not(.pill) {
     background: #FFFFFF; border: 1px solid #E5E5EA; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
@@ -1583,7 +1586,7 @@ function appStart() {
   function projCard(p) {
     var c = colorFor(p.name), m = PMETA[p.name] || {};
     var when = p.last ? "Zuletzt: " + fmtWhen(p.last) : "Noch keine Zeit erfasst";
-    var badges = (m.pin ? '<span class="badge">Angepinnt</span>' : "") + (m.fav ? '<span class="badge">Favorit</span>' : "");
+    var badges = (m.pin ? '<span class="badge">Angepinnt</span>' : "") + (m.fav ? '<span class="badge">Favorit</span>' : "") + (m.status ? '<span class="badge">' + esc(statusLabel(m.status)) + "</span>" : "");
     var cust = customerNameOfProject(p.name);
     return '<button class="card proj" data-act="open-project" data-id="' + esc(p.name) + '">' +
       iconBox("p", p.name, c.bg, c.dot, 26) +
@@ -1651,6 +1654,37 @@ function appStart() {
     return (st.customers || []).filter(function (x) { return x.id === cid; })[0] || null;
   }
   // Projektübersicht: Kundeninfo, Baugruppenordner und Einzelarbeitsschritte
+  // ---------- Projektstatus, Liefertermin, Materialliste, Kontakt-Schnellzugriff ----------
+  var PSTATUS = [["offen", "Offen"], ["arbeit", "In Arbeit"], ["fertig", "Fertig"], ["geliefert", "Geliefert"]];
+  function pmSet(name, patch) { PMETA[name] = Object.assign({}, PMETA[name] || {}, patch); save(K_PMETA, PMETA); }
+  function statusLabel(v) { var f = PSTATUS.filter(function (x) { return x[0] === v; })[0]; return f ? f[1] : ""; }
+  function projStatusHtml(name) {
+    var m = PMETA[name] || {}, cur = m.status || "";
+    var chips = PSTATUS.map(function (x) {
+      return '<button class="seg-btn' + (cur === x[0] ? " on" : "") + '" data-act="pm-status" data-id="' + esc(name) + '" data-val="' + x[0] + '">' + x[1] + "</button>";
+    }).join("");
+    return '<div class="sec"><h2>Status und Liefertermin</h2></div>' +
+      '<div class="card pref-card"><div class="seg chip-row">' + chips + "</div>" +
+      '<div class="kv"><span>Liefertermin</span><input type="date" id="pmDue" data-name="' + esc(name) + '" class="text-input" value="' + esc(m.due || "") + '"></div></div>';
+  }
+  function matHtml(name) {
+    var list = (PMETA[name] && PMETA[name].materials) || [];
+    var rows = list.map(function (it, i) {
+      return '<div class="kv"><span>' + esc(it.name) + (it.qty ? " · " + esc(it.qty) : "") + '</span><button class="link-del" data-act="pm-mat-del" data-id="' + esc(name) + '" data-val="' + i + '">Entfernen</button></div>';
+    }).join("");
+    return '<div class="sec"><h2>Materialliste</h2></div><div class="card pref-card">' +
+      (rows || '<p class="sub">Noch kein Material eingetragen.</p>') +
+      '<div class="mat-add"><input id="matName" class="text-input" placeholder="Material, z. B. Blech 3 mm" autocomplete="off"><input id="matQty" class="text-input" placeholder="Menge" style="max-width:110px" autocomplete="off"></div>' +
+      '<button class="add-row" data-act="pm-mat-add" data-id="' + esc(name) + '">+ Material hinzufügen</button></div>';
+  }
+  // Anruf- und Routen-Schnellzugriff für einen Kunden
+  function custQuick(c) {
+    var out = "";
+    if (c.phone) out += '<a class="add-row cust-link" href="tel:' + esc(String(c.phone).replace(/\s/g, "")) + '">Anrufen: ' + esc(c.phone) + "</a>";
+    if (c.address) out += '<a class="add-row cust-link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(c.address) + '">Route anzeigen</a>';
+    return out;
+  }
+
   function projectDetailHtml(name) {
     var p = projectStats(name), c = colorFor(name);
     var groups = groupsOf(name).map(groupStats);
@@ -1661,14 +1695,14 @@ function appStart() {
         (cu.address ? '<div class="kv"><span>Anschrift</span><b>' + esc(cu.address) + "</b></div>" : "") +
         (cu.phone ? '<div class="kv"><span>Telefon</span><b>' + esc(cu.phone) + "</b></div>" : "") +
         (cu.email ? '<div class="kv"><span>E-Mail</span><b>' + esc(cu.email) + "</b></div>" : "") +
-        '<button class="add-row" data-act="proj-cust-open" data-id="' + esc(cu.id) + '">Kundenkontakt öffnen</button></div>'
+        custQuick(cu) + '<button class="add-row" data-act="proj-cust-open" data-id="' + esc(cu.id) + '">Kundenkontakt öffnen</button></div>'
       : '<div class="card pref-card"><p class="sub">Noch kein Kunde verknüpft. Im Projektmenü über „Zu Kundenprofil hinzufügen“ verknüpfen.</p></div>';
     return '<button class="back" data-act="back">' + ICO_L + " Projekte</button>" +
       '<div class="detail-head">' + iconBox("p", name, c.bg, c.dot, 30, true) +
       '<div class="dh-text">' + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="total-big mono">Gesamt Zeit ' + hms(p.total) + "</p></div>" +
       '<button class="dots-btn dots-inline" data-act="p-menu" data-id="' + esc(name) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
       "</div>" +
-      '<div class="sec"><h2>Kunde</h2></div>' + custCard +
+      '<div class="sec"><h2>Kunde</h2></div>' + custCard + projStatusHtml(name) + matHtml(name) +
       '<div class="sec"><h2>Ordner</h2></div>' +
       '<div class="list">' +
         folderCard(name, "Baugruppen", "open-folders", name, groups.reduce(function (a, g) { return a + g.total; }, 0), groups.length, ["Baugruppe", "Baugruppen"]) +
@@ -2563,6 +2597,26 @@ function appStart() {
       renderMain();
     },
     "entry-new-ok": function () { closeSheet(); startNewEntry(st.newEntryProj); },
+    "pm-status": function (t, id) { pmSet(id, { status: t.getAttribute("data-val") }); renderMain(); },
+    "pm-mat-add": function (t, id) {
+      var nm = ($("matName") && $("matName").value.trim()) || "";
+      if (!nm) return;
+      var qty = ($("matQty") && $("matQty").value.trim()) || "";
+      var list = (PMETA[id] && PMETA[id].materials) || [];
+      pmSet(id, { materials: list.concat([{ name: nm, qty: qty }]) });
+      renderMain();
+    },
+    "pm-mat-del": function (t, id) {
+      st.matDelProj = id; st.matDelIdx = parseInt(t.getAttribute("data-val"), 10);
+      askDelete("Wirklich löschen?", "Das Material wird aus der Liste entfernt.", "pm-mat-del-ok", id);
+    },
+    "pm-mat-del-ok": function () {
+      closeSheet();
+      var id = st.matDelProj, idx = st.matDelIdx;
+      var list = (PMETA[id] && PMETA[id].materials) || [];
+      pmSet(id, { materials: list.filter(function (_, k) { return k !== idx; }) });
+      renderMain();
+    },
     "repeat-entry": function (t, id) {
       if (st.running) { st.view = "timer"; renderMain(); return; }
       var typed = $("nameInput") && $("nameInput").value.trim();
@@ -3440,6 +3494,9 @@ function appStart() {
     if (fn) fn(t, t.getAttribute("data-id"));
   });
 
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.id === "pmDue") { pmSet(ev.target.getAttribute("data-name"), { due: ev.target.value }); return; }
+  });
   document.addEventListener("change", function (ev) {
     var t = ev.target;
     if (t.id === "ptitle") {
@@ -4458,7 +4515,7 @@ function appStart() {
       '<div class="card pref-card cust-form">' +
         row("Anschrift", c.address) + row("Telefon", c.phone) + row("E-Mail", c.email) + row("Website", c.website) + row("Info", c.info) +
         custProjectsHtml(c) + custCalcsHtml(c) +
-      "</div>" + mapsBtn;
+      "</div>" + mapsBtn + custQuick(c);
   }
   function custFormHtml() {
     var isNew = st.custEdit === "new";
