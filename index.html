@@ -718,6 +718,17 @@
   .cons-return-card { width: 100%; max-width: 520px; background: #fff; color: #000; border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.2); }
   body.dark .cons-return-card { background: #2a2a28; color: #f5f5f5; }
   .cons-shop { flex: 0 0 auto; align-self: center; margin: 0 12px 0 4px; font-size: 13px; color: #2563eb; text-decoration: none; white-space: nowrap; }
+  .cf-card { padding: 16px; margin-bottom: 14px; }
+  .cf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .cf-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #e5e7eb; }
+  .cf-bar i { display: block; height: 100%; }
+  .cf-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; }
+  .cf-legend span { display: flex; align-items: center; gap: 6px; }
+  .cf-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .cf-rec { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .cf-rec:last-child { border-bottom: 0; }
+  .cf-rec > div { display: flex; flex-direction: column; gap: 2px; }
+  .cf-rec .sheet-btn { flex: 0 0 auto; width: auto; margin: 0; padding: 8px 14px; }
 </style>
 </head>
 <body>
@@ -1228,7 +1239,7 @@ function appStart() {
   function fmtEur(n) { return n === "" || n == null ? "" : Number(n).toFixed(2).replace(".", ",") + " €"; }
   function consPriceText(x) {
     if (x.priceNet === "" || x.priceNet == null) return "";
-    var v = x.vat === "" || x.vat == null ? 19 : x.vat;
+    var v = x.vat === "" || x.vat == null ? prefVat() : x.vat;
     return fmtEur(x.priceNet) + " netto · " + fmtEur(x.priceNet * (1 + v / 100)) + " brutto";
   }
   document.addEventListener("click", function (ev) {
@@ -1683,7 +1694,7 @@ function appStart() {
       '<label class="kw-l">Preis</label><div class="sheet-row">' +
         '<div style="flex:1"><label class="kw-l">Netto €</label><input id="consNet" inputmode="decimal" class="text-input full" value="' + esc(d.priceNet === "" || d.priceNet == null ? "" : String(d.priceNet).replace(".", ",")) + '"></div>' +
         '<div style="flex:1"><label class="kw-l">Brutto €</label><input id="consGross" inputmode="decimal" class="text-input full" value=""></div>' +
-        '<div style="flex:1"><label class="kw-l">MwSt %</label><input id="consVat" inputmode="decimal" class="text-input full" value="' + esc(String(d.vat === "" || d.vat == null ? 19 : d.vat).replace(".", ",")) + '"></div>' +
+        '<div style="flex:1"><label class="kw-l">MwSt %</label><input id="consVat" inputmode="decimal" class="text-input full" value="' + esc(String(d.vat === "" || d.vat == null ? prefVat() : d.vat).replace(".", ",")) + '"></div>' +
       "</div>" +
       '<label class="kw-l">Lieferant / Shop</label><input id="consSupplier" class="text-input full" value="' + esc(d.supplier || "") + '" placeholder="z. B. Würth, Hornbach" autocomplete="off">' +
       '<label class="kw-l">Link zum Produkt</label><input id="consLink" class="text-input full" value="' + esc(d.link || "") + '" placeholder="https://…" autocomplete="off">' +
@@ -2597,6 +2608,11 @@ function appStart() {
       diag("Speichern " + (ok ? "erfolgreich" : "nicht möglich"));
       if ($("syncStatus")) $("syncStatus").textContent = ok ? "Gespeichert. Falls der Browser fragt, Zugangsdaten im Passwortmanager oder Schlüsselbund sichern." : "Bitte Adresse und Schlüssel eingeben.";
     },
+    "vat-save": function () {
+      var v = parseNum($("vatIn").value);
+      if (v === "" || v < 0 || v > 100) { alert("Bitte einen Wert zwischen 0 und 100 eingeben."); return; }
+      prefs.vat = v; save(K_PREFS, prefs); renderMain();
+    },
     "img-cloud": function (t) {
       var off = t.getAttribute("data-val") === "0";
       try { localStorage.setItem("zeitsync_noimg", off ? "1" : "0"); } catch (e) {}
@@ -3021,7 +3037,7 @@ function appStart() {
       if (!name) return;
       var vat = parseNum($("consVat").value);
       var rec = { id: id || genId(), name: name, category: $("consCat").value, unit: $("consUnit").value, note: $("consNote").value.trim(),
-        supplier: $("consSupplier").value.trim(), link: normLink($("consLink").value), priceNet: parseNum($("consNet").value), vat: vat === "" ? 19 : vat };
+        supplier: $("consSupplier").value.trim(), link: normLink($("consLink").value), priceNet: parseNum($("consNet").value), vat: vat === "" ? prefVat() : vat };
       var list = consList();
       save(K_CONS, id ? list.map(function (x) { return x.id === id ? rec : x; }) : list.concat([rec]));
       closeSheet(); renderMain();
@@ -3566,6 +3582,61 @@ function appStart() {
     CF_CACHE = { ver: MEM_VER, val: n };
     return n;
   }
+  // Aufteilung des Cloud-Speichers wie in iOS: Bilder, Daten, Papierkorb, frei
+  function cfBreakdown() {
+    var img = 0, imgN = 0, data = 0, trash = 0, groups = {};
+    var GROUP = { zeit_entries: "Arbeitsschritte", zeit_projects: "Projekte und Baugruppen", zeit_groups: "Projekte und Baugruppen", zeit_pmeta: "Projekte und Baugruppen",
+      zeit_customers: "Kunden und Kalkulationen", zeit_calcs: "Kunden und Kalkulationen", zeit_keywords: "Keywords und Parameter", zeit_costs: "Kosten und Einstellungen",
+      zeit_consumables: "Verbrauchsgegenstände", zeit_prefs: "Kosten und Einstellungen", zeit_sort: "Kosten und Einstellungen", zeit_devices: "Kosten und Einstellungen" };
+    Object.keys(MEM).forEach(function (k) {
+      if (SYNC_KEYS.indexOf(k) < 0 && k.indexOf(K_IMG) !== 0) return;
+      var n = new Blob([JSON.stringify(MEM[k])]).size;
+      if (k.indexOf(K_IMG) === 0) { img += n; imgN += (MEM[k] || []).length; return; }
+      if (k === "zeit_trash") { trash += n; return; }
+      data += n;
+      var g = GROUP[k] || "Sonstiges";
+      groups[g] = (groups[g] || 0) + n;
+    });
+    return { img: img, imgN: imgN, data: data, trash: trash, groups: groups, used: img + data + trash };
+  }
+  function cfBarHtml() {
+    var b = cfBreakdown(), pct = function (n) { return Math.max(0, Math.min(100, n / CF_FREE * 100)); };
+    var off = imgCloudOff(), pr = imgPreset();
+    var recs = "";
+    if (b.img > 0 && !off && pr !== "sparsam") {
+      recs += '<div class="cf-rec"><div><b>Bildgröße auf Sparsam stellen</b><span class="kw-meta">Die Bilder brauchen in der Cloud deutlich weniger Platz, meist etwa 60 % weniger.</span></div>' +
+        '<button class="sheet-btn half" data-act="sync-img" data-val="sparsam">Sparsam</button></div>';
+    }
+    if (b.img > 0 && !off) {
+      recs += '<div class="cf-rec"><div><b>Bilder nur auf diesem Gerät</b><span class="kw-meta">Neue Bilder werden nicht mehr hochgeladen. Vorhandene Cloud-Kopien bleiben.</span></div>' +
+        '<button class="sheet-btn half" data-act="img-cloud" data-val="0">Umstellen</button></div>';
+    }
+    if (b.trash > 0) {
+      recs += '<div class="cf-rec"><div><b>Papierkorb prüfen</b><span class="kw-meta">Gelöschte Dinge bleiben 30 Tage im Speicher. Endgültig Gelöschtes wird aus der Cloud entfernt.</span></div>' +
+        '<button class="sheet-btn half" data-act="nav" data-view="trash">Öffnen</button></div>';
+    }
+    if (!recs) recs = '<div class="kw-meta kw-pad">Keine Empfehlungen. Der Speicher ist gut ausgelastet.</div>';
+    var list = Object.keys(b.groups).sort(function (a, c) { return b.groups[c] - b.groups[a]; }).map(function (g) {
+      return '<div class="kv"><span>' + esc(g) + "</span><b>" + fmtMB(b.groups[g]) + "</b></div>";
+    }).join("");
+    return '<div class="card cf-card">' +
+      '<div class="cf-head"><b>Cloud-Speicher</b><span class="kw-meta">' + fmtMB(b.used) + " von 10 GB verwendet</span></div>" +
+      '<div class="cf-bar">' +
+        '<i style="width:' + pct(b.img) + '%;background:#ef4444"></i>' +
+        '<i style="width:' + pct(b.data) + '%;background:#f59e0b"></i>' +
+        '<i style="width:' + pct(b.trash) + '%;background:#9ca3af"></i></div>' +
+      '<div class="cf-legend">' +
+        '<span><i style="background:#ef4444"></i>Bilder ' + fmtMB(b.img) + " (" + b.imgN + ")</span>" +
+        '<span><i style="background:#f59e0b"></i>Daten ' + fmtMB(b.data) + "</span>" +
+        '<span><i style="background:#9ca3af"></i>Papierkorb ' + fmtMB(b.trash) + "</span>" +
+        '<span><i style="background:#e5e7eb"></i>Frei ' + fmtMB(Math.max(0, CF_FREE - b.used)) + "</span></div>" +
+    "</div>" +
+    '<div class="sec"><h2>Empfehlungen</h2></div>' +
+    '<div class="card pref-card">' + recs + "</div>" +
+    '<div class="sec"><h2>Nach Art</h2></div>' +
+    '<div class="card pref-card kv-card">' + (list || '<div class="kw-meta kw-pad">Noch keine Daten in der Cloud.</div>') + "</div>";
+  }
+  function prefVat() { var v = parseNum(prefs.vat); return v === "" ? 19 : v; }
   function cfWarnHtml() {
     var pct = cfLevelUsed() / CF_FREE * 100;
     if (pct < 80) return "";
@@ -3785,11 +3856,8 @@ function appStart() {
         '<div class="kv"><span>Verfügbar für diese Seite</span><b id="stQuota">wird ermittelt …</b></div>' +
       "</div>" +
       '<div class="sec"><h2>Cloud-Speicher (Cloudflare, kostenlos)</h2></div>' +
-      '<div class="card pref-card kv-card">' +
-        '<div class="kv"><span>Verbindung</span><b>' + (syncConf() ? "Verbunden" : "Nicht verbunden") + "</b></div>" +
-        '<div class="kv"><span>Belegt durch die App</span><b>' + fmtMB(cfLevelUsed()) + " von 10 GB</b></div>" +
-        '<div class="kv"><span>Frei</span><b>' + fmtMB(Math.max(0, CF_FREE - cfLevelUsed())) + "</b></div>" +
-      "</div>" +
+      '<div class="card pref-card kv-card"><div class="kv"><span>Verbindung</span><b>' + (syncConf() ? "Verbunden" : "Nicht verbunden") + "</b></div></div>" +
+      cfBarHtml() +
       cfWarnHtml() +
       '<a class="add-row cf-link" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare-Konto öffnen (Abo erweitern)</a>' +
       '<p class="kw-meta">Die Größe ist eine Schätzung aus den Daten der App. Den genauen Verbrauch zeigt Cloudflare in deinem Konto.</p>' +
@@ -3935,7 +4003,10 @@ function appStart() {
       '<div class="card pref-card gen-card">' +
         '<div class="pref-row pref-stack"><span>' + (en ? "Language" : "Sprache") + "</span>" +
           '<button class="lang-cur" data-act="lang-open">' + names[lang] + ' <span class="lang-caret">' + (st.langOpen ? "▴" : "▾") + "</span></button>" + dd + "</div>" +
-      "</div>";
+      "</div>" +
+      '<div class="sec"><h2>Standardwerte</h2></div>' +
+      '<div class="card pref-card"><div class="pref-row cost-preset"><span>MwSt Standard</span><div class="cost-in-wrap"><input type="text" inputmode="decimal" id="vatIn" class="text-input cost-in" value="' + esc(String(prefVat()).replace(".", ",")) + '"><small>%</small></div></div></div>' +
+      '<button class="add-row" data-act="vat-save">MwSt speichern</button>';
   }
   function settingsHtml() {
     if (!st.settingsPanel) {
