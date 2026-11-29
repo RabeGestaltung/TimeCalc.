@@ -15,7 +15,7 @@
   :root {
     --bg: #F3F4F6; --card: #FFFFFF; --line: #E5E7EB; --line2: #D1D5DB;
     --ink: #1C1F24; --muted: #6B7280; --soft: #EEF0F3;
-    --amber: #E3A23C; --red: #E2665A; --red2: #D9483B; --green: #3FA35E;
+    --amber: #E3A23C; --red: #E2665A; --red2: #D9483B; --green: #007AFF;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -184,7 +184,7 @@
   .pref-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 4px; border-bottom: 1px solid var(--line); font-size: 16px; }
   .switch { position: relative; width: 51px; height: 31px; border-radius: 16px; border: none; background: #E5E7EB; cursor: pointer; flex-shrink: 0; transition: background .2s; padding: 0; }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
-  .switch.on { background: var(--green); }
+  .switch.on { background: #007AFF; }
   .switch.on::after { transform: translateX(20px); }
   .clock { text-align: center; padding: 18px 0 10px; }
   .clock-time { font-size: 44px; font-weight: 300; letter-spacing: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -328,7 +328,7 @@
   .actions { height: 64px; }
   /* ---- Untere Leiste: ganz unten, aktueller Bereich blau ---- */
   .bottombar { bottom: 0; padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .nav-round { color: #007AFF; border: 2px solid #007AFF; }
+  .nav-round { color: #fff; background: #007AFF; border: 2px solid #007AFF; }
   .nav-opt.on { border: 2px solid #007AFF; padding: 8px 2px; }
   .nav-round svg { width: 28px; height: 28px; }
   .nav-pop { bottom: 74px; width: 196px; gap: 4px; padding: 8px; border-radius: 20px; }
@@ -574,7 +574,7 @@
     background-color: #30302e !important; color: #ffffff !important; border-color: #6b6b68 !important;
   }
   body.dark .seg-btn.on { background-color: #4a4a47 !important; }
-  body.dark .switch.on, body.dark .sheet-btn.ok { background-color: #5a9a68 !important; color: #ffffff !important; }
+  body.dark .switch.on, body.dark .sheet-btn.ok { background-color: #0A84FF !important; color: #ffffff !important; }
   body.dark .sheet-btn.danger, body.dark .del, body.dark .ctl.del { color: #ff8a7a !important; }
   body.dark [data-act="dd-cancel"], body.dark [data-act="rn-cancel"], body.dark [data-act="sheet-close"],
   body.dark [data-act="kw-back"], body.dark .cancel { color: inherit !important; }
@@ -642,8 +642,8 @@
   .ent-grid .ent-tile { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
   .ent-grid .ent-tile img { border-radius: 0 !important; }
   /* ---- Schnellauswahl unten links bleibt im Dunkelmodus blau ---- */
-  body.dark .nav-round { background-color: #ffffff !important; border-color: #007AFF !important; color: #007AFF !important; }
-  body.dark .nav-round, body.dark .nav-round * { color: #007AFF !important; stroke: #007AFF !important; }
+  body.dark .nav-round { background-color: #007AFF !important; border-color: #007AFF !important; color: #fff !important; }
+  body.dark .nav-round, body.dark .nav-round * { color: #fff !important; stroke: #fff !important; }
   .cust-del-bar { display: block; width: 100%; margin-top: 14px; padding: 16px; border: none; border-radius: 14px; background: #c8372d; color: #ffffff; font-size: 17px; font-weight: 600; cursor: pointer; }
   .cost-preset { gap: 12px; }
   .cost-in-wrap { display: flex; align-items: center; gap: 8px; width: 180px; max-width: 55%; }
@@ -666,7 +666,7 @@
   .calc-dd-item { display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 15px; cursor: pointer; }
   .calc-dd-item:last-child { border-bottom: none; }
   .calc-dd-new { color: #007AFF; font-weight: 600; }
-  .calc-actions .ok { background: #5a9a68; color: #fff; }
+  .calc-actions .ok { background: #007AFF; color: #fff; }
   .dtop { display: none; }
   .dtop-gear { display: none; }
   /* ---- Desktop: ab 900 px Breite. Handy-Ansicht bleibt unverändert. ---- */
@@ -791,7 +791,7 @@
   #main.ios-set .cf-card { border: 1px solid #d1d1d6; border-radius: 14px; background: #fff; margin: 0 0 14px; }
   .switch { border: 1.5px solid #8e8e93 !important; box-sizing: border-box; background: #e9e9eb !important; }
   .switch::after { top: 1px; left: 1px; }
-  .switch.on { background: #34c759 !important; border-color: #8e8e93 !important; }
+  .switch.on { background: #007AFF !important; border-color: #007AFF !important; }
   .switch.on::after { transform: translateX(20px); }
   #offerPanel { position: fixed; inset: 0; z-index: 80; background: #fff; color: #000; overflow-y: auto; display: none; }
   #offerPanel .offer-bar { position: sticky; top: 0; display: flex; gap: 8px; padding: 12px 16px; background: #f2f2f7; border-bottom: 1px solid #d1d1d6; }
@@ -808,6 +808,13 @@
   .cl-pass { display: block; margin: 4px 2px 10px; }
   #main .proj-name, #main .dh-text h1, #main .dh-text .title-in { white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .sort-bar { margin: 8px 0 12px; }
+  .chip-row .seg-btn.on, .sort-bar .seg-btn.on { background: #007AFF !important; color: #fff !important; box-shadow: none; font-weight: 600; }
+  .sec-col { width: 50%; min-width: 200px; margin: 6px 0 4px; }
+  .sec-box { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid #E5E5EA; border-radius: 14px; padding: 10px; }
+  .sec-chip { padding: 10px 14px; border-radius: 999px; background: #EAF3FF; color: #007AFF; font-weight: 600; font-size: 15px; text-align: center; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .sec-chip.drag-on { cursor: grabbing; }
+  .sec-note { margin: 6px 16px 14px; }
+  body.dark .sec-box { background: #1c1c1e; border-color: #38383a; }
   [data-dk] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   [data-dk].drag-on { box-shadow: 0 12px 30px rgba(0,0,0,.25); opacity: .95; transform: scale(1.02); position: relative; z-index: 5; }
   body.dragging { touch-action: none; }
@@ -832,7 +839,7 @@
     background: #30302e; border-color: #6b6b68;
   }
   body.dark .switch { background: #3a3a3c !important; border-color: #8e8e93 !important; }
-  body.dark .switch.on { background: #30d158 !important; }
+  body.dark .switch.on { background: #0A84FF !important; }
   body.dark #main.ios-set .pref-card, body.dark #main.ios-set .kv-card, body.dark #main.ios-set .list, body.dark #main.ios-set .add-row, body.dark #main.ios-set .empty, body.dark #main.ios-set .cf-card {
     background: #1c1c1e !important; border-color: #48484a !important; }
   #main.ios-set h1 { margin-bottom: 14px; }
@@ -1518,7 +1525,18 @@ function appStart() {
   var SORT_MODES = [["time", "Zeit"], ["created", "Erstellt"], ["alpha", "A–Z"]];
   function sortMap() { return load(K_SORTMAP, {}) || {}; }
   function canCustom(scope) { return scope === "projects" || String(scope).indexOf("folders:") === 0; }
-  function projOrderFirst() { var v = load("zeit_projorder", "folders"); return v === "info" ? "info" : "folders"; }
+  // Abschnitte der Projektseite: Reihenfolge und Sichtbarkeit
+  var K_PSEC = "zeit_projsecs";
+  var PSEC_DEF = ["folders", "kunde", "status", "mat", "verb"];
+  var PSEC_PREF = { kunde: "pjKunde", status: "pjStatus", mat: "pjMat", verb: "pjVerb" };
+  var PSEC_LABEL = { folders: "Ordner", kunde: "Kunde", status: "Status und Liefertermin", mat: "Materialliste", verb: "Verbrauchsmaterial" };
+  function psecOrder() {
+    var v = load(K_PSEC, null), out = [];
+    if (Array.isArray(v)) v.forEach(function (k) { if (PSEC_DEF.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
+    PSEC_DEF.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
+    return out;
+  }
+  function psecVisible(k) { return k === "folders" || pref(PSEC_PREF[k]); }
   function sortMode(scope) {
     var v = sortMap()[scope];
     if (v === "time" || v === "created" || v === "custom") return v;
@@ -1787,9 +1805,8 @@ function appStart() {
         (cu.email ? '<div class="kv"><span>E-Mail</span><b>' + esc(cu.email) + "</b></div>" : "") +
         custQuick(cu) + '<button class="add-row" data-act="proj-cust-open" data-id="' + esc(cu.id) + '">Kundenkontakt öffnen</button></div>'
       : '<div class="card pref-card"><p class="sub">Noch kein Kunde verknüpft. Im Projektmenü über „Zu Kundenprofil hinzufügen“ verknüpfen.</p></div>';
-    var infoBlk = (pref("pjKunde") ? '<div class="sec"><h2>Kunde</h2></div>' + custCard : "") +
-      (pref("pjStatus") ? projStatusHtml(name) : "") + (pref("pjMat") ? matHtml(name) : "") + (pref("pjVerb") ? verbHtml(name) : "");
-    var foldBlk = '<div class="sec"><h2>Ordner</h2></div>' +
+    var blk = { kunde: '<div class="sec"><h2>Kunde</h2></div>' + custCard, status: projStatusHtml(name), mat: matHtml(name), verb: verbHtml(name) };
+    blk.folders = '<div class="sec"><h2>Ordner</h2></div>' +
       '<div class="list">' +
         folderCard(name, "Baugruppen", "open-folders", name, groups.reduce(function (a, g) { return a + g.total; }, 0), groups.length, ["Baugruppe", "Baugruppen"]) +
         folderCard(name, "Einzelarbeitsschritte", "open-group", NONE + ":" + name, folderSum(noneEntries), noneEntries.length, ["Arbeitsschritt", "Arbeitsschritte"]) +
@@ -1799,7 +1816,7 @@ function appStart() {
       '<div class="dh-text">' + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="total-big mono">Gesamt Zeit ' + hms(p.total) + "</p></div>" +
       '<button class="dots-btn dots-inline" data-act="p-menu" data-id="' + esc(name) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
       "</div>" +
-      (projOrderFirst() === "info" ? infoBlk + foldBlk : foldBlk + infoBlk);
+      psecOrder().filter(psecVisible).map(function (k) { return blk[k]; }).join("");
   }
   // Baugruppen eines Projekts (Ordnerliste)
   function foldersHtml(name) {
@@ -2001,6 +2018,15 @@ function appStart() {
     var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", swallow, true); };
     document.addEventListener("click", swallow, true);
     setTimeout(function () { document.removeEventListener("click", swallow, true); }, 400);
+    if (d.scope === "projsecs") {
+      if (d.moved) {
+        var shown = Array.prototype.filter.call(d.box.children, function (c) { return c.hasAttribute("data-dk"); }).map(function (c) { return c.getAttribute("data-dk"); });
+        var full = shown.concat(psecOrder().filter(function (k) { return shown.indexOf(k) < 0; }));
+        setLocal(K_PSEC, full);
+        renderMain();
+      }
+      return;
+    }
     if (d.moved && d.scope) {
       var keys = Array.prototype.filter.call(d.box.children, function (c) { return c.hasAttribute("data-dk"); }).map(function (c) { return c.getAttribute("data-dk"); });
       var o = load(K_ORDER, {}) || {};
@@ -3034,7 +3060,6 @@ function appStart() {
     "autobk-set": function (t) { setLocal(K_AUTOBK, t.getAttribute("data-val")); if (autoBkMode() !== "off") dailyBackupCheck(); renderMain(); },
     "daybk-dl": function (t, id) { dayBkDownload(id); },
     "trash-filter": function (t) { st.trashKind = t.getAttribute("data-val"); renderMain(); },
-    "porder-set": function (t) { setLocal("zeit_projorder", t.getAttribute("data-val")); renderMain(); },
     "sort-set": function (t, id) { var m = sortMap(); m[id] = t.getAttribute("data-val"); setLocal(K_SORTMAP, m); renderMain(); },
     "firma-save": function () {
       save(K_FIRMA, firmaRead());
@@ -4562,10 +4587,10 @@ function appStart() {
     if (panel === "backup") return backupPanelHtml();
     if (panel === "report") return reportHtml();
     var title = panel === "time" ? "Zeiterfassung" : "Projekte";
-    var ordHtml = panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div><div class="card pref-card"><div class="seg chip-row">' +
-      [["folders", "Ordner oben"], ["info", "Infos oben"]].map(function (o) {
-        return '<button class="seg-btn' + (projOrderFirst() === o[0] ? " on" : "") + '" data-act="porder-set" data-val="' + o[0] + '">' + o[1] + "</button>";
-      }).join("") + '</div><p class="kw-meta kw-pad">Ordner oben setzt die Baugruppen direkt unter die Titelkarte. Infos oben zeigt zuerst Kunde, Status, Material.</p></div>' : "";
+    var ordHtml = panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div>' +
+      '<div class="sec-col"><div class="sec-box" data-dl="projsecs">' + psecOrder().filter(psecVisible).map(function (k) {
+        return '<div class="sec-chip" data-dk="' + k + '">' + PSEC_LABEL[k] + "</div>";
+      }).join("") + '</div></div><p class="kw-meta sec-note">Gedrückt halten und verschieben. Die Reihenfolge wird sofort gespeichert.</p>' : "";
     var rows = PREF_ROWS[panel].map(function (r) {
       return '<div class="pref-row"><span>' + r[1] + '</span><button class="switch' + (pref(r[0]) ? " on" : "") +
         '" role="switch" aria-checked="' + pref(r[0]) + '" data-act="pref-toggle" data-key="' + r[0] +
