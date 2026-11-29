@@ -282,6 +282,8 @@
   .cust-form { padding: 6px 16px 14px; margin-bottom: 14px; }
   .proj-cust { font-weight: 600; color: var(--ink); }
   .inline-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .quick-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
+  .quick-chip { border: 1px solid var(--line2); border-radius: 999px; padding: 8px 12px; background: var(--card); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
   .cust-link { text-decoration: none; color: var(--ink); justify-content: center; }
   .cust-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
   .cust-edit-btn { background: none; border: 1px solid var(--line2); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; white-space: nowrap; }
@@ -902,7 +904,7 @@ function appStart() {
   // Sortieroptionen der Projektliste
   var SORTS = { az: "Name A–Z", za: "Name Z–A", new: "Zuletzt genutzt", old: "Am längsten nicht genutzt", most: "Meiste Zeit", least: "Wenigste Zeit", favs: "Favoriten zuerst", pins: "Angepinnte zuerst" };
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
-  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_prefs", "zeit_sort", "zeit_trash"];
+  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
   // Bildgröße in der Cloud: maximale Kante in Pixel und JPEG-Qualität (Originale bleiben auf dem Gerät)
   var IMG_PRESETS = { hoch: [2048, 0.85], standard: [1600, 0.75], sparsam: [1024, 0.6], minimal: [512, 0.5] };
   function imgPreset() {
@@ -1046,10 +1048,103 @@ function appStart() {
       if (SYNC_PENDING) { SYNC_PENDING = false; scheduleSync(); }
     });
   }
+  // ---------- Sicherung, Konflikte und Geräte ----------
+  var K_BACKUP = "zeit_backup", K_CONF = "zeit_conflicts", K_SYNCED = "zeit_synced";
+  var NO_EXPORT = { zeit_mt: 1, zeit_tomb: 1, zeit_running: 1, zeit_backup: 1, zeit_conflicts: 1, zeit_synced: 1 };
+  var LABEL_OF = { zeit_entries: "Arbeitsschritte", zeit_projects: "Projekte", zeit_groups: "Baugruppen", zeit_pmeta: "Projekt-Einstellungen",
+    zeit_customers: "Kunden", zeit_calcs: "Kalkulationen", zeit_costs: "Kosten", zeit_keywords: "Keywords", zeit_prefs: "Einstellungen",
+    zeit_sort: "Sortierung", zeit_trash: "Papierkorb", zeit_devices: "Geräte" };
+  function labelOfKey(k) { return LABEL_OF[k] || (k.indexOf(K_IMG) === 0 ? "Bilder" : k); }
+  // lokale Werte setzen, ohne Zeitstempel und ohne Synchronisierung
+  function setLocal(k, v) { MEM[k] = v; persistMeta(k, v); }
+  function devId() {
+    try {
+      var d = localStorage.getItem("zeitsync_dev");
+      if (!d) { d = genId(); localStorage.setItem("zeitsync_dev", d); }
+      return d;
+    } catch (e) { return "geraet"; }
+  }
+  function devName() {
+    var ua = navigator.userAgent || "", plat = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "Gerät";
+    var mq = window.matchMedia && window.matchMedia("(max-width: 899px)").matches;
+    return plat + " (" + (mq ? "Handy" : "Desktop") + ")";
+  }
+  // Gerät als aktiv markieren (wird beim Synchronisieren mit hochgeladen)
+  function touchDevice() {
+    var devs = Object.assign({}, load("zeit_devices", {}) || {});
+    devs[devId()] = { name: devName(), at: Date.now() };
+    setLocal("zeit_devices", devs);
+    var now = Date.now();
+    MEM.zeit_mt = Object.assign({}, MEM.zeit_mt || {}, { zeit_devices: now });
+    persistMeta("zeit_mt", MEM.zeit_mt);
+  }
+  // Frühere Stände automatisch sichern (ohne Bilder), die letzten 8 bleiben erhalten
+  function backupAdd(key, value) {
+    if (key.indexOf(K_IMG) === 0 || value === undefined) return;
+    var list = (load(K_BACKUP, []) || []).slice();
+    list.unshift({ id: genId(), key: key, at: Date.now(), value: JSON.parse(JSON.stringify(value)) });
+    setLocal(K_BACKUP, list.slice(0, 8));
+  }
+  function conflictFor(key) { return (load(K_CONF, []) || []).some(function (c) { return c.key === key; }); }
+  function conflictAdd(key, local, remote, remT) {
+    var list = (load(K_CONF, []) || []).filter(function (c) { return c.key !== key; });
+    list.unshift({ id: genId(), key: key, at: Date.now(), local: local, remote: remote, remT: remT });
+    setLocal(K_CONF, list);
+  }
+  function backupExport() {
+    var out = { app: "TimeKalk", version: 1, exportedAt: new Date().toISOString(), data: {} };
+    Object.keys(MEM).forEach(function (k) { if (!NO_EXPORT[k] && MEM[k] !== undefined) out.data[k] = MEM[k]; });
+    var blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+    var a = document.createElement("a");
+    var d = new Date(), day = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    a.href = URL.createObjectURL(blob);
+    a.download = "TimeKalk-Sicherung-" + day + ".json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function backupImportPick() {
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "application/json,.json";
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var parsed = null;
+        try { parsed = JSON.parse(rd.result); } catch (e) { parsed = null; }
+        if (!parsed || parsed.app !== "TimeKalk" || !parsed.data || typeof parsed.data !== "object") { alert("Diese Datei ist keine gültige TimeKalk-Sicherung."); return; }
+        st.pendingImport = parsed;
+        var n = Object.keys(parsed.data).length, when = parsed.exportedAt ? fmtWhen(new Date(parsed.exportedAt).getTime()) : "unbekannt";
+        $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Sicherung einspielen?</div>' +
+          '<p class="confirm-text">Stand der Sicherung: ' + esc(when) + ". Die aktuellen Daten werden vorher automatisch gesichert und durch die Sicherung ersetzt (" + n + " Bereiche).</p>" +
+          '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+          '<button class="sheet-btn half ok" data-act="backup-import-ok">Einspielen</button></div>';
+        $("sheetOverlay").classList.add("open"); $("sheet").classList.add("open");
+      };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
+  // Arbeitsstand neu aus den gespeicherten Daten übernehmen (nach Wiederherstellen oder Einspielen)
+  function reloadState() {
+    st.entries = load(K_ENT, []) || []; st.projects = load(K_PRJ, []) || []; st.groups = load(K_GRP, []) || [];
+    st.customers = load(K_CUST, []) || []; st.keywords = load(K_KW, []) || [];
+    PMETA = load(K_PMETA, {}) || {};
+  }
+  function backupRestore(id) {
+    var it = (load(K_BACKUP, []) || []).filter(function (b) { return b.id === id; })[0];
+    if (!it) return;
+    backupAdd(it.key, MEM[it.key]);
+    MEM[it.key] = it.value; idbWrite(it.key, it.value);
+    stampKey(it.key);
+    reloadState();
+  }
   function syncNow(pushOnly) {
     var conf = syncConf();
     if (!conf) return Promise.resolve({ pulled: false, pushed: 0, removed: 0, skipped: true });
+    touchDevice();
     var mt = Object.assign({}, MEM.zeit_mt || {}), pulled = false, pushed = 0, removed = 0;
+    var synced = Object.assign({}, load(K_SYNCED, {}) || {});
     var delChain = Object.keys(tombs()).reduce(function (chain, key) {
       return chain.then(function () {
         return fetch(syncUrl(conf, key), { method: "DELETE", headers: { Authorization: "Bearer " + conf.token } }).then(function (r) {
@@ -1065,15 +1160,24 @@ function appStart() {
           return syncGet(conf, key).then(function (rem) {
             var localT = mt[key] || 0, remT = rem && rem.t ? rem.t : 0;
             if (remT > localT && pushOnly) return;   // beim automatischen Hochladen nichts übernehmen
+            if (remT > localT && conflictFor(key)) return;   // Konflikt wartet auf Entscheidung
+            var localChanged = Object.prototype.hasOwnProperty.call(MEM, key) && localT > (synced[key] || 0);
+            if (remT > localT && localChanged) {
+              // beide Seiten haben geändert: nichts überschreiben, Entscheidung anbieten
+              conflictAdd(key, MEM[key], rem.v, remT);
+              return;
+            }
             if (remT > localT) {
+              if (localChanged) backupAdd(key, MEM[key]);
               if (rem.v === null || rem.v === undefined) { delete MEM[key]; idbWrite(key, undefined); }
               else { MEM[key] = rem.v; idbWrite(key, rem.v); }
               mt[key] = remT;
+              synced[key] = Date.now();
               pulled = true;
             } else if (Object.prototype.hasOwnProperty.call(MEM, key) && localT > remT) {
               return cloudValue(key, MEM[key])
                 .then(function (val) { return syncPut(conf, key, { t: localT, v: val }); })
-                .then(function () { pushed++; });
+                .then(function () { pushed++; synced[key] = Date.now(); });
             }
           });
         });
@@ -1091,6 +1195,7 @@ function appStart() {
       }
       MEM.zeit_mt = mt;
       persistMeta("zeit_mt", mt);
+      setLocal(K_SYNCED, synced);
       return { pulled: pulled, pushed: pushed, removed: removed, skipped: false };
     });
   }
@@ -1305,7 +1410,7 @@ function appStart() {
       '<span class="tag" style="background:' + c.bg + ";color:" + c.dot + '">' + esc(e.project) + "</span></div></button>";
   }
   function entryList(list) {
-    if (!list.length) return '<div class="empty">Noch keine Zeit erfasst. Starte den Timer, um deinen ersten Eintrag anzulegen.</div>';
+    if (!list.length) return '<div class="empty">Noch keine Zeit erfasst. Starte den Timer, um deinen ersten Arbeitsschritt anzulegen.</div>';
     return '<div class="list">' + list.map(entryCard).join("") + "</div>";
   }
   function photosHtml(entries) {
@@ -1322,6 +1427,16 @@ function appStart() {
 
   function timerHtml() {
     var head = '<h1>Zeiterfassung</h1><p class="sub">Arbeitszeit mit Bildern erfassen</p>';
+    if (!st.running) {
+      var seen = {}, recent = st.entries.slice().sort(byNewest).map(function (e) { return e.project; }).filter(function (p) {
+        if (!p || seen[p] || st.projects.indexOf(p) < 0) return false; seen[p] = true; return true;
+      }).slice(0, 3);
+      if (recent.length) {
+        head += '<div class="quick-row"><span class="kw-meta">Zuletzt:</span>' + recent.map(function (p) {
+          return '<button class="quick-chip" data-act="new-entry-for" data-id="' + esc(p) + '">' + esc(p) + "</button>";
+        }).join("") + "</div>";
+      }
+    }
     var elapsed = st.running ? elapsedOf(st.running) : (st.draft ? (st.draft.dur || 0) : 0);
     var clock = '<div class="time-bar top-time" id="timerDisplay">' + hms(elapsed) + "</div>";
     if (!st.draft) return head;
@@ -1349,7 +1464,7 @@ function appStart() {
       '<div class="proj-main"><div class="proj-name">' + esc(p.name) + '</div>' +
       (cust ? '<div class="proj-sub proj-cust">Kunde: ' + esc(cust) + "</div>" : "") +
       '<div class="proj-sub mono">' +
-      hms(p.total) + " · " + countLabel(p.count, "Eintrag", "Einträge") + "</div>" +
+      hms(p.total) + " · " + countLabel(p.count, "Arbeitsschritt", "Arbeitsschritte") + "</div>" +
       '<div class="proj-sub">' + when + badges + "</div></div>" +
       '<span class="chev">' + ICO_R + "</span></button>";
   }
@@ -1653,8 +1768,8 @@ function appStart() {
   function openDraftDelConfirm() {
     $("sheet").innerHTML =
       '<div class="grab"></div>' +
-      '<div class="sheet-title" style="color:#000">Eintrag löschen?</div>' +
-      '<p class="confirm-text">Der Eintrag wird dauerhaft gelöscht und lässt sich nicht wiederherstellen.</p>' +
+      '<div class="sheet-title" style="color:#000">Arbeitsschritt löschen?</div>' +
+      '<p class="confirm-text">Der Arbeitsschritt wird in den Papierkorb verschoben und bleibt dort 30 Tage erhalten.</p>' +
       '<div class="sheet-row">' +
         '<button class="sheet-btn half" data-act="dd-cancel">Abbrechen</button>' +
         '<button class="sheet-btn half danger" data-act="dd-ok">Dauerhaft löschen</button>' +
@@ -1998,7 +2113,7 @@ function appStart() {
     st.modal = e;
     st.imgs = imgs || [];
     st.modalNew = false;
-    $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Eintrag bearbeiten";
+    $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Arbeitsschritt bearbeiten";
     $("nameInput").value = e.name || "";
     if ($("dimsInput")) $("dimsInput").value = e.dims || "";
     $("qtyInput").value = e.qty || 1;
@@ -2105,7 +2220,7 @@ function appStart() {
     btn.textContent = "Speichert …";
     var imgs = st.imgs.map(function (im) { return { s: im.s, d: im.d || "" }; });
     var project = (m.project || "").trim() || "Ohne Projekt";
-    var name = $("nameInput").value.trim() || "Unbenannter Eintrag";
+    var name = $("nameInput").value.trim() || "Unbenannter Arbeitsschritt";
     var qty = Math.max(1, parseInt($("qtyInput").value, 10) || 1);
     var groupId = (m.groupId && st.groups.some(function (g) { return g.id === m.groupId && g.project === project; })) ? m.groupId : null;
     Promise.all(imgs.map(function (im) { return thumb(im.s); })).then(function (ths) {
@@ -2132,7 +2247,7 @@ function appStart() {
   }
   function delEntry(id) {
     var de = st.entries.filter(function (e) { return e.id === id; })[0];
-    if (de) trashAdd("entry", de.name || "Unbenannter Eintrag", { entry: de, images: imgsOf(id) }, de.project || "");
+    if (de) trashAdd("entry", de.name || "Unbenannter Arbeitsschritt", { entry: de, images: imgsOf(id) }, de.project || "");
     st.entries = st.entries.filter(function (e) { return e.id !== id; });
     save(K_ENT, st.entries);
     del(K_IMG + id);
@@ -2177,6 +2292,44 @@ function appStart() {
       var dirty = !!st.draft && (st.draft.dur > 0 || (st.imgs && st.imgs.length) || typed);
       if (dirty) { st.newEntryProj = id; askChange("Neuer Arbeitsschritt", "Die aktuelle, noch nicht gespeicherte Eingabe wird ersetzt. Fortfahren?", "entry-new-ok"); return; }
       startNewEntry(id);
+    },
+    "conf-keep": function (t, id) {
+      var c = (load(K_CONF, []) || []).filter(function (x) { return x.id === id; })[0];
+      if (!c) return;
+      setLocal(K_CONF, (load(K_CONF, []) || []).filter(function (x) { return x.id !== id; }));
+      stampKey(c.key);   // eigene Version ist neuer und wird hochgeladen
+      renderMain();
+    },
+    "conf-take": function (t, id) {
+      var c = (load(K_CONF, []) || []).filter(function (x) { return x.id === id; })[0];
+      if (!c) return;
+      backupAdd(c.key, MEM[c.key]);
+      if (c.remote === null || c.remote === undefined) { delete MEM[c.key]; idbWrite(c.key, undefined); }
+      else { MEM[c.key] = c.remote; idbWrite(c.key, c.remote); }
+      MEM.zeit_mt = Object.assign({}, MEM.zeit_mt || {}, { [c.key]: c.remT });
+      persistMeta("zeit_mt", MEM.zeit_mt);
+      var sy = Object.assign({}, load(K_SYNCED, {}) || {}); sy[c.key] = Date.now(); setLocal(K_SYNCED, sy);
+      setLocal(K_CONF, (load(K_CONF, []) || []).filter(function (x) { return x.id !== id; }));
+      reloadState();
+      renderMain();
+    },
+    "backup-restore": function (t, id) { backupRestore(id); renderMain(); },
+    "report-range": function (t) { st.reportRange = t.getAttribute("data-val"); renderMain(); },
+    "report-csv": function () { reportCsv(); },
+    "backup-export": function () { backupExport(); },
+    "backup-import-pick": function () { backupImportPick(); },
+    "backup-import-ok": function () {
+      closeSheet();
+      var data = st.pendingImport && st.pendingImport.data;
+      st.pendingImport = null;
+      if (!data) return;
+      Object.keys(MEM).forEach(function (k) { if (!NO_EXPORT[k] && k.indexOf(K_IMG) !== 0) backupAdd(k, MEM[k]); });
+      Object.keys(data).forEach(function (k) {
+        if (NO_EXPORT[k]) return;
+        MEM[k] = data[k]; idbWrite(k, data[k]); stampKey(k);
+      });
+      reloadState();
+      renderMain();
     },
     "trash-sel": function (t, id) {
       var m = Object.assign({}, st.trashSel);
@@ -2251,7 +2404,7 @@ function appStart() {
       $("modalOverlay").classList.remove("open");
       if (mm && mm.isNew === false && mm.id) {
         var de2 = st.entries.filter(function (e) { return e.id === mm.id; })[0];
-        if (de2) trashAdd("entry", de2.name || "Unbenannter Eintrag", { entry: de2, images: imgsOf(mm.id) }, de2.project || "");
+        if (de2) trashAdd("entry", de2.name || "Unbenannter Arbeitsschritt", { entry: de2, images: imgsOf(mm.id) }, de2.project || "");
         st.entries = st.entries.filter(function (e) { return e.id !== mm.id; });
         save(K_ENT, st.entries);
         st.view = "projects";
@@ -2663,7 +2816,7 @@ function appStart() {
       renderMain();
     },
     "cust-del": function (t, id) {
-      if (!window.confirm("Kunde löschen? Der Projektordner bleibt erhalten.")) return;
+      if (!window.confirm("Kunde löschen? Das Projekt bleibt erhalten.")) return;
       var dc2 = st.customers.filter(function (x) { return x.id === id; })[0];
       if (dc2) trashAdd("customer", dc2.name, { customer: dc2 }, "");
       st.customers = st.customers.filter(function (x) { return x.id !== id; });
@@ -3369,6 +3522,83 @@ function appStart() {
     });
   }
   var STORE_CACHE = { ver: -1, val: 0 };
+  // ---------- Auswertung: Stunden je Projekt und Kunde ----------
+  function reportRange() {
+    var r = st.reportRange || "month", now = new Date(), from = null;
+    if (r === "week") from = Date.now() - 7 * DAY;
+    if (r === "month") from = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    return { key: r, from: from };
+  }
+  function reportEntries() {
+    var rg = reportRange();
+    return st.entries.filter(function (e) { return rg.from === null || new Date(e.start).getTime() >= rg.from; });
+  }
+  function reportHtml() {
+    var rg = reportRange(), list = reportEntries();
+    var byProj = {}, byCust = {}, total = 0;
+    list.forEach(function (e) {
+      var d = e.duration || 0; total += d;
+      byProj[e.project] = (byProj[e.project] || 0) + d;
+      var cu = customerOfProject(e.project), cn = cu ? cu.name : "Ohne Kunde";
+      byCust[cn] = (byCust[cn] || 0) + d;
+    });
+    var rowsOf = function (obj) {
+      return Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a]; }).map(function (k) {
+        return '<div class="kv"><span>' + esc(k) + "</span><b class=\"mono\">" + hms(obj[k]) + "</b></div>";
+      }).join("") || '<p class="kw-meta">Keine Arbeitszeit in diesem Zeitraum.</p>';
+    };
+    var seg = [["week", "Letzte 7 Tage"], ["month", "Dieser Monat"], ["all", "Alles"]].map(function (o) {
+      return '<button type="button" class="seg-btn' + (rg.key === o[0] ? " on" : "") + '" data-act="report-range" data-val="' + o[0] + '">' + o[1] + "</button>";
+    }).join("");
+    return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
+      "<h1>Auswertung</h1><p class=\"sub\">Gesamt " + hms(total) + " · " + list.length + " Arbeitsschritte</p>" +
+      '<div class="seg">' + seg + "</div>" +
+      '<div class="sec"><h2>Je Projekt</h2></div><div class="card pref-card kv-card">' + rowsOf(byProj) + "</div>" +
+      '<div class="sec"><h2>Je Kunde</h2></div><div class="card pref-card kv-card">' + rowsOf(byCust) + "</div>" +
+      '<div class="sheet-row"><button class="sheet-btn half ok" data-act="report-csv">CSV herunterladen</button></div>';
+  }
+  function reportCsv() {
+    var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    var lines = [["Datum", "Projekt", "Kunde", "Baugruppe", "Arbeitsschritt", "Dauer (h)", "Stückzahl"].map(q).join(";")];
+    reportEntries().slice().sort(function (a, b) { return new Date(a.start) - new Date(b.start); }).forEach(function (e) {
+      var cu = customerOfProject(e.project);
+      lines.push([fmtWhen(new Date(e.start).getTime()).slice(0, 10), e.project, cu ? cu.name : "", groupName(e.groupId) || "Einzelarbeitsschritt",
+        e.name, ((e.duration || 0) / 3600).toFixed(2).replace(".", ","), e.qty || 1].map(q).join(";"));
+    });
+    var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "TimeKalk-Auswertung-" + reportRange().key + ".csv";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function backupPanelHtml() {
+    var conf = (load(K_CONF, []) || []), bk = (load(K_BACKUP, []) || []), devs = load("zeit_devices", {}) || {};
+    var me = devId();
+    var back = '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>";
+    var conflicts = conf.length ? conf.map(function (c) {
+      return '<div class="card pref-card"><div class="proj-name">' + esc(labelOfKey(c.key)) + '</div>' +
+        '<p class="kw-meta">Auf diesem Gerät und in der Cloud wurde geändert. Entscheide, welche Version gilt. Die andere wird vorher gesichert.</p>' +
+        '<div class="sheet-row"><button class="sheet-btn half" data-act="conf-keep" data-id="' + esc(c.id) + '">Meine Version behalten</button>' +
+        '<button class="sheet-btn half" data-act="conf-take" data-id="' + esc(c.id) + '">Andere übernehmen</button></div></div>';
+    }).join("") : '<p class="kw-meta">Keine Konflikte.</p>';
+    var backups = bk.length ? '<div class="list">' + bk.map(function (b) {
+      return '<div class="card pref-card kv-card"><div class="kv"><span>' + esc(labelOfKey(b.key)) + "</span><b>" + fmtWhen(b.at) +
+        '</b></div><button class="sheet-btn" data-act="backup-restore" data-id="' + esc(b.id) + '">Diese Version wiederherstellen</button></div>';
+    }).join("") + "</div>" : '<p class="kw-meta">Noch keine automatischen Sicherungen.</p>';
+    var devices = Object.keys(devs).map(function (k) { return { id: k, d: devs[k] }; }).sort(function (a, b) { return b.d.at - a.d.at; });
+    var devHtml = devices.length ? '<div class="card pref-card kv-card">' + devices.map(function (x) {
+      return '<div class="kv"><span>' + esc(x.d.name) + (x.id === me ? " (dieses Gerät)" : "") + "</span><b>" + fmtWhen(x.d.at) + "</b></div>";
+    }).join("") + "</div>" : '<p class="kw-meta">Noch keine Geräte bekannt. Die Cloud-Synchronisierung muss eingerichtet sein.</p>';
+    return back + "<h1>Sicherung und Geräte</h1>" +
+      '<div class="sec"><h2>Sicherungsdatei</h2></div>' +
+      '<p class="kw-meta">Lädt alle Daten als Datei herunter, z. B. vor einem Gerätewechsel. Einspielen ersetzt die aktuellen Daten, vorher wird automatisch gesichert.</p>' +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="backup-export">Sicherung herunterladen</button>' +
+      '<button class="sheet-btn half" data-act="backup-import-pick">Sicherung einspielen</button></div>' +
+      '<div class="sec"><h2>Konflikte</h2><span>' + conf.length + "</span></div>" + conflicts +
+      '<div class="sec"><h2>Automatische Sicherungen</h2><span>' + bk.length + "</span></div>" + backups +
+      '<div class="sec"><h2>Geräte</h2><span>' + devices.length + "</span></div>" + devHtml;
+  }
   function storageHtml() {
     var used = 0;
     if (STORE_CACHE.ver !== MEM_VER) {
@@ -3557,7 +3787,9 @@ function appStart() {
           '<button class="card proj" data-act="settings-pick" data-id="general"><div class="proj-main"><div class="proj-name">Allgemein</div><div class="proj-sub">Sprache und Farbdarstellung</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="time"><div class="proj-main"><div class="proj-name">Zeiterfassung</div><div class="proj-sub">Eingabefelder</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="calc"><div class="proj-main"><div class="proj-name">Kalkulation</div><div class="proj-sub">Fixkosten und variable Kosten</div></div><span class="chev">' + ICO_R + "</span></button>" +
-          '<button class="card proj" data-act="settings-pick" data-id="files"><div class="proj-main"><div class="proj-name">Dateien</div><div class="proj-sub">Suche und Sortierung</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '<button class="card proj" data-act="settings-pick" data-id="files"><div class="proj-main"><div class="proj-name">Projekte</div><div class="proj-sub">Suche und Sortierung</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '<button class="card proj" data-act="settings-pick" data-id="report"><div class="proj-main"><div class="proj-name">Auswertung</div><div class="proj-sub">Stunden je Projekt und Kunde, CSV-Export</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '<button class="card proj" data-act="settings-pick" data-id="backup"><div class="proj-main"><div class="proj-name">Sicherung und Geräte</div><div class="proj-sub">Export, Konflikte, Wiederherstellen</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="storage"><div class="proj-main"><div class="proj-name">Speicher</div><div class="proj-sub">Belegter und verfügbarer Platz</div></div><span class="chev">' + ICO_R + "</span></button>" +
         "</div>";
     }
@@ -3566,7 +3798,9 @@ function appStart() {
     if (panel === "calc") return calcSettingsHtml();
     if (panel === "params") return paramsHtml();
     if (panel === "storage") return storageHtml();
-    var title = panel === "time" ? "Zeiterfassung" : "Dateien";
+    if (panel === "backup") return backupPanelHtml();
+    if (panel === "report") return reportHtml();
+    var title = panel === "time" ? "Zeiterfassung" : "Projekte";
     var rows = PREF_ROWS[panel].map(function (r) {
       return '<div class="pref-row"><span>' + r[1] + '</span><button class="switch' + (pref(r[0]) ? " on" : "") +
         '" role="switch" aria-checked="' + pref(r[0]) + '" data-act="pref-toggle" data-key="' + r[0] +
@@ -3670,7 +3904,8 @@ function appStart() {
     var cus = st.customers.filter(function (c) { return matchAll(lowerOf([c.name, c.address, c.phone, c.email].join(" ")), toks); });
     var ent = st.entries.filter(function (e) {
       var descs = photosOf(e).map(function (x) { return x.d || ""; }).join(" ");
-      return matchAll(lowerOf([e.name, e.project, groupName(e.groupId), descs, e.qty ? e.qty + " stück" : ""].join(" ")), toks);
+      var dd = new Date(e.start), dateTxt = pad(dd.getDate()) + "." + pad(dd.getMonth() + 1) + "." + dd.getFullYear() + " " + fmtWhen(dd.getTime()).slice(0, 10);
+      return matchAll(lowerOf([e.name, e.project, groupName(e.groupId), descs, e.qty ? e.qty + " stück" : "", dateTxt].join(" ")), toks);
     }).sort(byNewest);
     var out = "";
     if (fn.length) {
@@ -3838,7 +4073,7 @@ function appStart() {
   function openCustDelConfirm(id) {
     var c = st.customers.filter(function (x) { return x.id === id; })[0];
     if (!c) return;
-    askDelete("Wirklich löschen?", "„" + esc(c.name) + "“ wird gelöscht. Der Projektordner bleibt erhalten.", "cust-del-ok", id);
+    askDelete("Wirklich löschen?", "„" + esc(c.name) + "“ wird gelöscht. Das Projekt bleibt erhalten.", "cust-del-ok", id);
   }
   function customersHtml() {
     var list = st.customers.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
@@ -3848,7 +4083,7 @@ function appStart() {
       return '<button class="card proj" data-act="cust-open" data-id="' + esc(c.id) + '">' + av + '<div class="proj-main"><div class="proj-name">' + esc(c.name) +
         '</div><div class="proj-sub">' + esc(c.projectName) + (c.phone ? " · " + esc(c.phone) : "") + '</div></div><span class="chev">' + ICO_R + "</span></button>";
     }).join("") : '<div class="empty">Noch keine Kunden angelegt.</div>';
-    return "<h1>Kunden</h1><p class=\"sub\">Kontakt und Standort. Jeder Kunde bekommt einen Projektordner.</p>" +
+    return "<h1>Kunden</h1><p class=\"sub\">Kontakt und Standort. Jeder Kunde kann mit Projekten verknüpft werden.</p>" +
       '<button class="add-row" data-act="cust-new"><span style="font-size:20px;line-height:1">+</span> Kunde anlegen</button>' +
       '<div class="list">' + rows + "</div>";
   }
