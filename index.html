@@ -896,7 +896,10 @@
 .conn-box.shake { animation: connShake .42s ease; }
 @keyframes connShake { 0%, 100% { transform: translateX(0); } 15% { transform: translateX(-10px); } 30% { transform: translateX(9px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(5px); } 75% { transform: translateX(-3px); } 90% { transform: translateX(2px); } }
 .conn-text { text-align: center; margin: 0 0 14px; }
-#connStatus { min-height: 1em; text-align: center; }
+.conn-status { display: block; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--muted); font-size: 14px; text-align: center; }
+.conn-status:empty { display: none; }
+.conn-status.ok { color: #2E9E5B; background: rgba(46,158,91,.12); font-weight: 600; }
+.conn-status.bad { color: #E10600; }
 .kw-group-h { padding-top: 14px; }
 .kw-bar { padding: 16px; margin: 0 0 14px; }
 .kw-bar .sort-bar { margin: 0; gap: 8px; padding: 5px; }
@@ -905,6 +908,12 @@
 .kw-search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; fill: none; stroke: #8E8E93; stroke-width: 2; stroke-linecap: round; pointer-events: none; transition: stroke .15s; }
 .kw-search-wrap:focus-within svg { stroke: #2A78D6; }
 .kw-bar .kw-search { margin: 0; padding-left: 40px; }
+/* Zeiterfassung: runde Icon-Buttons in der Farbpalette der App */
+.actions .ctl, body.dark .actions .ctl { width: 52px; height: 52px; min-width: 52px; padding: 0; border-radius: 50%; border: none; font-size: 0; gap: 0; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.actions .ctl svg { width: 22px; height: 22px; }
+.actions .ctl.start, .actions .ctl.resume { background: var(--green); }
+.actions .ctl.pause, .actions .ctl.save { background: #2A78D6; }
+.actions .ctl.stop, .actions .ctl.del { background: #E10600; }
 </style>
 </head>
 <body>
@@ -1463,6 +1472,8 @@ function appStart() {
   var PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
   var STOP = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
   var PAUSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  var SAVE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>';
+  var TRASH_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>';
   var CLOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>';
 
   var NAV = [
@@ -2656,15 +2667,15 @@ function appStart() {
     bar.innerHTML = "";
     if (!r && st.draft && st.draft.start && st.draft.dur > 0) {
       act.innerHTML =
-        '<button class="ctl del" data-act="draft-delete">Löschen</button>' +
-        '<button class="ctl save" data-act="save">Speichern</button>';
+        '<button class="ctl del" data-act="draft-delete" aria-label="Löschen">' + TRASH_ICO + "</button>" +
+        '<button class="ctl save" data-act="save" aria-label="Speichern">' + SAVE_ICO + "</button>";
     } else if (!r) {
-      act.innerHTML = '<button class="ctl start" data-act="start">' + PLAY + " Start</button>";
+      act.innerHTML = '<button class="ctl start" data-act="start" aria-label="Start">' + PLAY + "</button>";
     } else {
       var paused = !!r.pauseStart;
       act.innerHTML =
-        '<button class="ctl ' + (paused ? "resume" : "pause") + '" data-act="pause">' + (paused ? PLAY + " Weiter" : PAUSE + " Pause") + "</button>" +
-        '<button class="ctl stop" data-act="stop">' + STOP + " Stop</button>";
+        '<button class="ctl ' + (paused ? "resume" : "pause") + '" data-act="pause" aria-label="' + (paused ? "Weiter" : "Pause") + '">' + (paused ? PLAY : PAUSE) + "</button>" +
+        '<button class="ctl stop" data-act="stop" aria-label="Stop">' + STOP + "</button>";
     }
   }
 
@@ -3013,9 +3024,9 @@ function appStart() {
           var msg = r.status === 401 ? "Fehler: Schlüssel stimmt nicht."
             : r.status === 404 || r.ok ? "Verbunden."
             : "Fehler: HTTP " + r.status + ".";
-          if (out) out.textContent = msg;
+          setStatus(out, msg);
         })
-        .catch(function () { if (out) out.textContent = "Fehler: Worker nicht erreichbar."; });
+        .catch(function () { setStatus(out, "Fehler: Worker nicht erreichbar."); });
     },
     "draft-delete": function () { openDraftDelConfirm(); },
     "dd-cancel": function () { closeSheet(); },
@@ -3213,9 +3224,9 @@ function appStart() {
           var msg = r.status === 401 ? "Fehler: Schlüssel stimmt nicht."
             : r.status === 404 || r.ok ? "Verbunden."
             : "Fehler: HTTP " + r.status + ".";
-          if (out) out.textContent = msg;
+          setStatus(out, msg);
         })
-        .catch(function (e) { diag("Test: Fehler " + (e && e.message || e)); if (out) out.textContent = "Fehler: Worker nicht erreichbar."; });
+        .catch(function (e) { diag("Test: Fehler " + (e && e.message || e)); setStatus(out, "Fehler: Worker nicht erreichbar."); });
     },
     "conn-sync": function () {
       var u = ($("connUrl") ? $("connUrl").value : "").trim(), k = ($("connToken") ? $("connToken").value : "").trim(), out = $("connStatus");
@@ -3235,7 +3246,7 @@ function appStart() {
       if (st2) st2.textContent = "Synchronisiere …";
       syncNow().then(function (r) {
         if (r.pulled) { location.reload(); return; }
-        if ($("syncStatus")) $("syncStatus").textContent = "Verbunden. Synchronisiert.";
+        setStatus($("syncStatus"), "Verbunden. Synchronisiert.");
       }).catch(function (e) {
         if ($("syncStatus")) $("syncStatus").textContent = "Fehler: Synchronisation fehlgeschlagen.";
       });
@@ -4516,10 +4527,10 @@ function appStart() {
         '<label class="kw-l" for="syncToken">Zugangsschlüssel</label>' +
         '<div class="pw-field"><input type="password" id="syncToken" name="zeit-sync-schluessel" class="text-input full" placeholder="Schlüssel" value="' + esc((syncConf() || {}).token || "") + '" autocomplete="current-password">' +
         '<button type="button" class="pw-eye" data-act="sync-eye" aria-label="Schlüssel anzeigen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' +
+        '<p class="conn-status' + (syncConf() ? " ok" : "") + '" id="syncStatus">' + (syncConf() ? "Verbunden." : "Nicht verbunden.") + "</p>" +
         '<div class="sheet-row"><button type="submit" class="sheet-btn half" data-act="sync-save">Verbindung speichern</button>' +
         '<button type="button" class="sheet-btn half" data-act="sync-test">Verbindung testen</button></div>' +
         '<button type="button" class="sheet-btn ok" data-act="sync-now">Jetzt synchronisieren</button>' +
-        '<p class="kw-meta" id="syncStatus">' + (syncConf() ? "Verbunden." : "Nicht verbunden.") + "</p>" +
         '<label class="kw-l">Bilder in der Cloud</label>' +
         '<div class="seg seg-full">' + [["1", "Hochladen"], ["0", "Nur auf diesem Gerät"]].map(function (o) {
           return '<button type="button" class="seg-btn' + ((o[0] === "0") === imgCloudOff() ? " on" : "") + '" data-act="img-cloud" data-val="' + o[0] + '">' + o[1] + "</button>";
@@ -5893,6 +5904,13 @@ function appStart() {
   }
   try { dailyBackupCheck(); } catch (e) { /* Sicherung ist optional */ }
   // Startfenster, solange keine Cloud-Verbindung hinterlegt ist
+  // Statuszeile: grün bei Erfolg, rot bei Fehler
+  function setStatus(el, msg) {
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("ok", /^Verbunden/.test(msg));
+    el.classList.toggle("bad", /^Fehler/.test(msg));
+  }
   function shakeConnect() {
     var b = document.querySelector("#sheet .conn-box");
     if (!b) return;
@@ -5909,9 +5927,9 @@ function appStart() {
       '<p class="kw-meta conn-text">Die App ist noch nicht mit dem Cloudflare-R2-Speicher verbunden. Trage Adresse und Schlüssel ein und synchronisiere.</p>' +
       '<input type="text" id="connUrl" class="text-input full" inputmode="url" placeholder="https://timecalc.<name>.workers.dev" autocomplete="off">' +
       '<input type="password" id="connToken" class="text-input full" placeholder="Schlüssel" autocomplete="current-password">' +
+      '<div class="conn-status" id="connStatus"></div>' +
       '<div class="conn-btns"><button class="conn-btn" data-act="conn-test">Verbindung testen</button>' +
       '<button class="conn-btn conn-btn-ok" data-act="conn-sync">Speichern und synchronisieren</button>' +
-      '<p class="kw-meta" id="connStatus"></p>' +
       '<button class="conn-btn cancel-red" data-act="conn-later">Später verbinden</button></div></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
