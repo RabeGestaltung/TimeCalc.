@@ -709,6 +709,11 @@
     .lang-opt { width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; cursor: pointer; }
     .lang-opt.on { background: var(--ink); color: var(--card); }
   }
+  .chip-row { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip-row .seg-btn { flex: 0 0 auto; white-space: nowrap; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--soft); color: inherit; }
+  .chip-row .seg-btn.on { background: #fff; color: #000; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .sort-seg { margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -2905,13 +2910,17 @@ function appStart() {
       renderMain();
     },
     "kw-pick-proc": function () { captureWord(); procMenu(); },
+    "proc-grp": function (t) { procUi.g = t.getAttribute("data-val") || ""; procMenu(); },
+    "proc-sort": function (t) { procUi.sort = t.getAttribute("data-val") || "kat"; procMenu(); },
+    "lib-grp": function (t) { libUi.g = t.getAttribute("data-val") || ""; libMenu(); },
+    "lib-sort": function (t) { libUi.sort = t.getAttribute("data-val") || "kat"; libMenu(); },
     "kw-proc": function (t) {
       captureWord();
       var i = parseInt(t.getAttribute("data-val"), 10);
       if (i >= 0) {
         st.kwDraft.process = PROC_LIB[i].name;
         st.kwDraft.params = copyParams(PROC_LIB[i].params);
-        if (!st.kwDraft.word) st.kwDraft.word = PROC_LIB[i].name.toLowerCase().split("-")[0];
+        if (!st.kwDraft.word) st.kwDraft.word = PROC_LIB[i].name.toLowerCase().split(/[\s(-]/)[0];
       } else {
         st.kwDraft.process = "";
       }
@@ -4183,6 +4192,90 @@ function appStart() {
     { name: "Verzinken", group: "Oberfläche", params: [R("Zinkschichtdicke", "µm", 40, 200, 5)] }
   ];
 
+  var PROC_NEW = [
+    { name: "Anreißen", group: "Vorbereitung", params: [LST("Anreißwerkzeug", "", ["Reißnadel", "Anreißmesser", "Anreißzirkel", "Anreißlehre"]), R("Anrisslänge", "mm", 1, 3000, 1)] },
+    { name: "Körnen", group: "Vorbereitung", params: [LST("Körnerart", "", ["Anriss-Körner", "Zentrierkörner"]), R("Anzahl Körnungen", "Stk", 1, 100, 1)] },
+    { name: "Entgraten", group: "Vorbereitung", params: [LST("Werkzeug", "", ["Entgratfeile", "Entgratmesser", "Entgratmaschine"]), R("Fasengröße", "mm", 0, 3, 0.1)] },
+    { name: "Fase anarbeiten", group: "Vorbereitung", params: [LST("Fasenwinkel", "°", ["30", "35", "45", "60"]), R("Fasenbreite", "mm", 1, 10, 0.5), LST("Verfahren", "", ["Hobeln", "Schleifen", "Brennen", "Fräsen"])] },
+    { name: "Heften", group: "Vorbereitung", params: [R("Heftlänge", "mm", 5, 100, 5), R("Heftabstand", "mm", 20, 1000, 10), R("Anzahl Heftstellen", "Stk", 2, 200, 1)] },
+    { name: "Entfetten", group: "Vorbereitung", params: [LST("Reinigungsmittel", "", ["Alkalisch", "Lösemittel", "Aceton"]), R("Einwirkzeit", "min", 1, 60, 1)] },
+    { name: "Beizen", group: "Vorbereitung", params: [LST("Beizmittel", "", ["Salzsäure", "Schwefelsäure", "Phosphorsäure"]), R("Beizzeit", "min", 1, 120, 1), R("Badtemperatur", "°C", 20, 80, 1)] },
+    { name: "Erwärmen", group: "Vorbereitung", params: [R("Ofentemperatur", "°C", 300, 1300, 10), R("Haltezeit", "min", 5, 240, 5)] },
+    { name: "Hartlöten", group: "Fügen", params: [LST("Hartlot", "", ["Silberlot", "Messinglot", "Kupferlot"]), LST("Flussmittel", "", ["Borax", "Fluorid frei", "Silberflussmittel"]), R("Löttemperatur", "°C", 600, 900, 10)] },
+    { name: "Weichlöten", group: "Fügen", params: [LST("Weichlot", "", ["Zinn-Blei", "Zinn bleifrei"]), R("Löttemperatur", "°C", 180, 450, 5)] },
+    { name: "Bolzenschweißen", group: "Schweißen", params: [R("Schweißstrom", "A", 200, 2500, 10), R("Bolzendurchmesser", "mm", 3, 25, 1), R("Schweißzeit", "ms", 100, 2000, 10)] },
+    { name: "Gasschmelzschweißen", group: "Schweißen", params: [LST("Brenngas", "", ["Acetylen", "Propan"]), LST("Schweißdüse", "", ["1", "2", "3", "4"]), R("Schweißgeschwindigkeit", "mm/min", 20, 400, 10)] },
+    { name: "Laserschneiden", group: "Trennen", params: [R("Laserleistung", "kW", 1, 12, 0.5), R("Schnittgeschwindigkeit", "m/min", 0.5, 30, 0.5), LST("Schneidgas", "", ["Stickstoff", "Sauerstoff", "Druckluft"]), R("Schnittlänge", "mm", 1, 5000, 10)] },
+    { name: "Tafelscheren", group: "Trennen", params: [R("Blechdicke", "mm", 0.5, 10, 0.5), R("Schnittlänge", "mm", 10, 3000, 10)] },
+    { name: "Lochen (Stanzen)", group: "Trennen", params: [LST("Stempeldurchmesser", "mm", ["5", "8", "10", "12", "16", "20"]), R("Blechdicke", "mm", 0.5, 10, 0.5), R("Lochanzahl", "Stk", 1, 500, 1)] },
+    { name: "Drehen", group: "Zerspanen", params: [R("Drehzahl", "U/min", 50, 3000, 10), R("Vorschub", "mm/U", 0.05, 1, 0.01), R("Schnitttiefe", "mm", 0.2, 10, 0.1), LST("Schneidstoff", "", ["HSS", "Hartmetall", "Keramik"])] },
+    { name: "Bohren (Kernloch)", group: "Zerspanen", params: [R("Kernlochdurchmesser", "mm", 2, 30, 0.1), R("Drehzahl", "U/min", 100, 3000, 50), R("Bohrtiefe", "mm", 1, 200, 1), LST("Bohrertyp", "", ["HSS", "HSS-Co", "Hartmetall"])] },
+    { name: "Senken", group: "Zerspanen", params: [R("Senkdurchmesser", "mm", 5, 50, 1), LST("Senkwinkel", "°", ["60", "90", "120"]), R("Drehzahl", "U/min", 100, 1500, 50)] },
+    { name: "Reiben", group: "Zerspanen", params: [R("Reibahlendurchmesser", "mm", 3, 30, 0.01), R("Drehzahl", "U/min", 50, 800, 10)] },
+    { name: "Gewindeschneiden (manuell)", group: "Zerspanen", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"]), LST("Gewindebohrer", "", ["HSS", "HSS-E"]), R("Gewindetiefe", "mm", 3, 100, 1), LST("Schneidöl", "", ["Gewindeöl", "trocken"])] },
+    { name: "Gewindeschneiden (Maschine)", group: "Zerspanen", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"]), R("Drehzahl", "U/min", 20, 600, 10), R("Gewindetiefe", "mm", 3, 100, 1), LST("Schneidöl", "", ["Gewindeöl", "Emulsion", "trocken"])] },
+    { name: "Gewinde formen", group: "Zerspanen", params: [LST("Gewinde", "", ["M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"]), R("Drehzahl", "U/min", 50, 600, 10), LST("Gewindeformer", "", ["HSS-E", "Hartmetall"])] },
+    { name: "Schmieden", group: "Umformen", params: [LST("Schmiedeverfahren", "", ["Freiformschmieden", "Gesenkschmieden", "Stauchen"]), R("Schmiedetemperatur", "°C", 900, 1250, 10), R("Werkstückgewicht", "kg", 0.1, 200, 0.1)] },
+    { name: "Abkanten", group: "Umformen", params: [R("Abkantwinkel", "°", 0, 180, 1), R("Abkantlänge", "mm", 50, 4000, 10), R("Blechdicke", "mm", 0.5, 12, 0.5), R("Abkantkraft", "t", 5, 300, 5)] },
+    { name: "Rundbiegen", group: "Umformen", params: [R("Radius", "mm", 100, 3000, 10), R("Blechdicke", "mm", 0.5, 20, 0.5), R("Blechlänge", "mm", 100, 4000, 10)] },
+    { name: "Falzen", group: "Umformen", params: [LST("Falzart", "", ["Stehfalz", "Doppelfalz", "Liegender Falz"]), R("Falzbreite", "mm", 10, 60, 1)] },
+    { name: "Bördeln", group: "Umformen", params: [R("Bördelbreite", "mm", 5, 50, 1), R("Blechdicke", "mm", 0.5, 3, 0.1)] },
+    { name: "Grundieren", group: "Beschichten", params: [LST("Grundierung", "", ["Zinkphosphat", "Epoxid-Grund", "Kreidegrund"]), R("Schichtdicke", "µm", 20, 200, 5), R("Trockenzeit", "min", 10, 600, 5)] },
+    { name: "Spritzlackieren", group: "Beschichten", params: [LST("Lacksystem", "", ["2K-PUR", "2K-Epoxid", "1K-Acryl"]), R("Schichtdicke", "µm", 20, 200, 5), R("Spritzdruck", "bar", 2, 6, 0.1), R("Trockenzeit", "min", 10, 600, 5)] },
+    { name: "Pulverbeschichten", group: "Beschichten", params: [LST("Pulverart", "", ["Polyester", "Epoxid", "Hybrid"]), R("Schichtdicke", "µm", 60, 120, 5), R("Einbrenntemperatur", "°C", 160, 220, 5), R("Einbrennzeit", "min", 10, 30, 1)] },
+    { name: "Feuerverzinken", group: "Beschichten", params: [R("Zinkbadtemperatur", "°C", 440, 460, 1), R("Tauchzeit", "min", 2, 15, 0.5), R("Schichtdicke", "µm", 50, 150, 5)] },
+    { name: "Entrosten", group: "Beschichten", params: [LST("Verfahren", "", ["Drahtbürste", "Strahlen", "Beizen"]), R("Dauer", "min", 5, 240, 5)] },
+    { name: "Schonstrahlen", group: "Denkmalschutz", params: [LST("Strahlmittel", "", ["Glasperlen", "Nussschalen", "Natron"]), R("Strahldruck", "bar", 1, 4, 0.1)] },
+    { name: "Treiben", group: "Denkmalschutz", params: [R("Blechdicke", "mm", 0.5, 3, 0.1), LST("Treibstahl", "", ["Rund", "Kugel", "Spitz"]), R("Werkstückgröße", "mm", 50, 1000, 10)] },
+    { name: "Verdrehen (Tordieren)", group: "Denkmalschutz", params: [R("Verdrehwinkel", "°", 0, 720, 5), R("Stabdurchmesser", "mm", 8, 40, 1), R("Stablänge", "mm", 100, 3000, 10)] },
+    { name: "Feuerschweißen", group: "Denkmalschutz", params: [R("Schweißtemperatur", "°C", 1100, 1300, 10), LST("Flussmittel", "", ["Quarzsand", "Borax"]), R("Länge", "mm", 10, 1000, 10)] },
+    { name: "Warmnieten (historisch)", group: "Denkmalschutz", params: [R("Nietkopfdurchmesser", "mm", 8, 30, 1), R("Glühtemperatur", "°C", 900, 1100, 10), R("Nietlänge", "mm", 10, 150, 1)] },
+    { name: "Patinieren", group: "Denkmalschutz", params: [LST("Patina", "", ["Brünierung", "Eisenoxid-Patina", "Schwefelpatina"]), R("Einwirkzeit", "min", 5, 240, 5)] },
+    { name: "Vergolden", group: "Denkmalschutz", params: [LST("Vergoldungstechnik", "", ["Anschlagvergoldung", "Polimentvergoldung"]), R("Blattgröße", "mm", 20, 100, 5)] },
+    { name: "Sichtprüfung", group: "Zerstörungsfreie Prüfung", params: [LST("Prüfumfang", "", ["Schweißnaht", "Oberfläche", "Maßhaltigkeit"]), LST("Beleuchtung", "", ["Tageslicht", "Lupe", "Endoskop"])] },
+    { name: "Farbeindringprüfung", group: "Zerstörungsfreie Prüfung", params: [LST("Prüfmittel", "", ["Rot/Weiß-Penetrant", "Fluoreszierend"]), R("Eindringzeit", "min", 5, 30, 1)] },
+    { name: "Magnetpulverprüfung", group: "Zerstörungsfreie Prüfung", params: [LST("Magnetisierung", "", ["Joch", "Stromdurchflutung"]), R("Prüfstrom", "A", 100, 2000, 10)] },
+    { name: "Ultraschallprüfung", group: "Zerstörungsfreie Prüfung", params: [LST("Prüfkopf", "°", ["0", "45", "70"]), R("Prüffrequenz", "MHz", 1, 10, 0.5), R("Wanddicke", "mm", 1, 200, 1)] },
+    { name: "Röntgenprüfung", group: "Zerstörungsfreie Prüfung", params: [R("Röhrenspannung", "kV", 50, 300, 5), R("Belichtungszeit", "s", 1, 600, 1)] },
+    { name: "Härteprüfung", group: "Zerstörungsfreie Prüfung", params: [LST("Prüfverfahren", "", ["Brinell", "Vickers", "Rockwell"]), R("Prüfkraft", "kgf", 1, 3000, 1)] },
+    { name: "Dichtheitsprüfung", group: "Zerstörungsfreie Prüfung", params: [R("Prüfdruck", "bar", 0.1, 40, 0.1), R("Haltezeit", "min", 1, 120, 1)] }
+  ];
+  // Vorarbeiten (logische Voraussetzungen) je Verfahren
+  var PROC_REQ = {
+    "Körnen": ["Anreißen"], "Fase anarbeiten": ["Anreißen"], "Heften": ["Anreißen", "Entfetten"],
+    "Beizen": ["Entfetten"], "Hartlöten": ["Entfetten"], "Weichlöten": ["Entfetten"], "Löten": ["Entfetten"],
+    "Schraubverbindung": ["Anreißen", "Bohren"], "Nieten": ["Anreißen", "Bohren"], "Kleben": ["Entfetten", "Schleifen"],
+    "Bolzenschweißen": ["Entfetten"], "Punktschweißen": ["Entfetten"], "E-Hand-Schweißen": ["Entfetten", "Heften"],
+    "MAG-Schweißen": ["Entfetten", "Fase anarbeiten", "Heften"], "MIG-Schweißen": ["Entfetten", "Fase anarbeiten", "Heften"],
+    "WIG-Schweißen": ["Entfetten", "Fase anarbeiten", "Heften"], "Gasschmelzschweißen": ["Entfetten", "Fase anarbeiten", "Heften"],
+    "Brennschneiden": ["Anreißen"], "Plasmaschneiden": ["Anreißen"], "Sägen": ["Anreißen"], "Flexschnitt": ["Anreißen"],
+    "Tafelscheren": ["Anreißen"], "Lochen (Stanzen)": ["Anreißen"],
+    "Biegen": ["Anreißen"], "Abkanten": ["Anreißen"], "Rundbiegen": ["Anreißen"], "Falzen": ["Anreißen", "Abkanten"], "Bördeln": ["Anreißen"],
+    "Schmieden": ["Erwärmen"], "Verdrehen (Tordieren)": ["Erwärmen"], "Feuerschweißen": ["Erwärmen", "Entrosten"],
+    "Treiben": ["Anreißen"], "Warmnieten (historisch)": ["Anreißen", "Bohren", "Erwärmen"],
+    "Patinieren": ["Entfetten", "Schonstrahlen"], "Vergolden": ["Grundieren", "Schleifen"], "Schonstrahlen": ["Entfetten"],
+    "Grundieren": ["Entfetten", "Entrosten"], "Entrosten": ["Entfetten"], "Spritzlackieren": ["Entfetten", "Grundieren"],
+    "Pulverbeschichten": ["Entfetten", "Strahlen"], "Feuerverzinken": ["Entfetten", "Beizen"], "Beschichten": ["Entfetten", "Entrosten"],
+    "Verzinken": ["Entfetten", "Beizen"], "Zinkputz": ["Entfetten", "Beizen"],
+    "Drehen": ["Anreißen"], "Fräsen": ["Anreißen"], "Bohren": ["Anreißen", "Körnen"], "Bohren (Kernloch)": ["Anreißen", "Körnen"],
+    "Senken": ["Bohren"], "Reiben": ["Bohren"], "Schleifen": ["Entgraten"],
+    "Gewindeschneiden (manuell)": ["Anreißen", "Körnen", "Bohren (Kernloch)", "Entgraten"],
+    "Gewindeschneiden (Maschine)": ["Anreißen", "Körnen", "Bohren (Kernloch)", "Entgraten"],
+    "Gewinde formen": ["Anreißen", "Körnen", "Bohren (Kernloch)", "Entgraten"],
+    "Sichtprüfung": ["Entgraten"], "Farbeindringprüfung": ["Entfetten", "Schleifen"], "Magnetpulverprüfung": ["Entfetten"],
+    "Ultraschallprüfung": ["Schleifen"], "Härteprüfung": ["Schleifen"], "Dichtheitsprüfung": ["Entgraten"]
+  };
+
+  var PROC_GROUPS = ["Vorbereitung", "Fügen", "Schweißen", "Trennen", "Zerspanen", "Umformen", "Beschichten", "Denkmalschutz", "Zerstörungsfreie Prüfung"];
+  var PROC_GROUP_FIX = { "Spanend": "Zerspanen", "Verbinden": "Fügen", "Oberfläche": "Beschichten" };
+  var PROC_NAME_GROUP = { "Strahlen": "Vorbereitung", "Gewindeschneiden": "" };
+  PROC_LIB = PROC_LIB.concat(PROC_NEW).filter(function (pr) { return pr.name !== "Gewindeschneiden"; });
+  PROC_LIB.forEach(function (pr) {
+    if (PROC_NAME_GROUP[pr.name]) pr.group = PROC_NAME_GROUP[pr.name];
+    else if (PROC_GROUP_FIX[pr.group]) pr.group = PROC_GROUP_FIX[pr.group];
+    pr.req = PROC_REQ[pr.name] || [];
+  });
+
   function copyParams(list) { return JSON.parse(JSON.stringify(list || [])); }
   function normKw(k) {
     if (k.params) return k;
@@ -4393,16 +4486,54 @@ function appStart() {
     var i = $("kwWord");
     if (i && st.kwDraft) st.kwDraft.word = i.value.trim();
   }
-  function procMenu() {
-    var rows = "", last = "";
-    PROC_LIB.forEach(function (pr, i) {
-      if (pr.group !== last) { rows += '<div class="pick-head">' + esc(pr.group) + "</div>"; last = pr.group; }
-      rows += '<button class="sheet-btn" data-act="kw-proc" data-val="' + i + '">' + esc(pr.name) + (pr.num ? " (Nr. " + esc(pr.num) + ")" : "") + "</button>";
+  var procUi = { q: "", g: "", sort: "kat" };
+  var libUi = { q: "", g: "", sort: "kat" };
+  function procReqOf(name) {
+    var pr = PROC_LIB.filter(function (x) { return x.name === name; })[0];
+    return pr && pr.req ? pr.req : [];
+  }
+  function groupChips(ui, act) {
+    return '<div class="chip-row">' + [""].concat(PROC_GROUPS).map(function (g) {
+      return '<button class="seg-btn' + (ui.g === g ? " on" : "") + '" data-act="' + act + '" data-val="' + esc(g) + '">' + (g || "Alle") + "</button>";
+    }).join("") + "</div>";
+  }
+  function sortRow(ui, act) {
+    return '<div class="seg sort-seg"><button class="seg-btn' + (ui.sort === "kat" ? " on" : "") + '" data-act="' + act + '" data-val="kat">Nach Kategorie</button>' +
+      '<button class="seg-btn' + (ui.sort === "az" ? " on" : "") + '" data-act="' + act + '" data-val="az">A–Z</button></div>';
+  }
+  function procRender() {
+    var q = procUi.q.trim().toLowerCase(), last = "", html = "";
+    var items = PROC_LIB.map(function (pr, i) { return { pr: pr, i: i }; }).filter(function (o) {
+      if (procUi.g && o.pr.group !== procUi.g) return false;
+      if (!q) return true;
+      return (o.pr.name + " " + (o.pr.num || "") + " " + o.pr.group + " " + (o.pr.req || []).join(" ")).toLowerCase().indexOf(q) !== -1;
     });
+    items.sort(function (a, b) {
+      var byName = a.pr.name.localeCompare(b.pr.name, "de", { sensitivity: "base" });
+      if (procUi.sort === "az") return byName;
+      return (PROC_GROUPS.indexOf(a.pr.group) - PROC_GROUPS.indexOf(b.pr.group)) || byName;
+    });
+    items.forEach(function (o) {
+      var pr = o.pr;
+      if (procUi.sort !== "az" && pr.group !== last) { html += '<div class="pick-head">' + esc(pr.group) + "</div>"; last = pr.group; }
+      html += '<button class="sheet-btn" data-act="kw-proc" data-val="' + o.i + '">' + esc(pr.name) + (pr.num ? " (Nr. " + esc(pr.num) + ")" : "") +
+        (procUi.sort === "az" ? '<span class="kw-meta kw-inline">' + esc(pr.group) + "</span>" : "") +
+        (pr.req && pr.req.length ? '<span class="kw-meta kw-inline">Vorher: ' + esc(pr.req.join(", ")) + "</span>" : "") + "</button>";
+    });
+    var box = $("procList");
+    if (box) box.innerHTML = html || '<div class="kw-meta kw-pad">Kein Verfahren gefunden.</div>';
+  }
+  function procMenu() {
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verfahren wählen</div>' +
-      '<button class="sheet-btn" data-act="proc-custom">+ Eigenes Verfahren anlegen</button>' + rows;
+      '<input type="search" id="procSearch" class="text-input full" placeholder="Suchen, z. B. Schweißen, Anreißen" autocomplete="off" value="' + esc(procUi.q) + '">' +
+      groupChips(procUi, "proc-grp") + sortRow(procUi, "proc-sort") +
+      '<button class="sheet-btn" data-act="proc-custom">+ Eigenes Verfahren anlegen</button>' +
+      '<div id="procList"></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
+    var si = $("procSearch");
+    if (si) si.addEventListener("input", function () { procUi.q = si.value; procRender(); });
+    procRender();
   }
   function openPvSheet() {
     $("sheet").innerHTML =
@@ -4596,6 +4727,7 @@ function appStart() {
       '<div class="grab"></div><div class="sheet-title">' + (st.kwEditId ? "Keyword bearbeiten" : "Keyword erstellen") + "</div>" +
       '<label class="kw-l">Keyword</label><input id="kwWord" class="text-input full" value="' + esc(d.word) + '" placeholder="z. B. wig" autocomplete="off">' +
       '<label class="kw-l">Verfahren</label><button class="sheet-btn" data-act="kw-pick-proc">' + esc(d.process || "Verfahren wählen …") + " ›</button>" +
+      (procReqOf(d.process).length ? '<label class="kw-l">Vorher nötig</label><div class="kw-meta kw-pad">' + esc(procReqOf(d.process).join(" · ")) + "</div>" : "") +
       '<label class="kw-l">Parameter</label><div class="card pref-card">' + (rows || '<div class="kw-meta kw-pad">Noch keine Parameter</div>') + "</div>" +
       '<button class="sheet-btn" data-act="kw-par-add">+ Parameter hinzufügen</button>' +
       '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
@@ -4627,23 +4759,46 @@ function appStart() {
       '<div class="sheet-row"><button class="sheet-btn half" data-act="kw-back">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="kp-save" data-val="' + idx + '">Übernehmen</button></div>';
   }
-  function libMenu() {
-    var seen = {}, uniq = [];
-    var chosen = st.kwDraft && st.kwDraft.process ? PROC_LIB.filter(function (pr) { return pr.name === st.kwDraft.process; })[0] : null;
-    (chosen ? [chosen] : PROC_LIB).forEach(function (pr) {
+  function libRender() {
+    var chosen = st.kwDraft && st.kwDraft.process ? st.kwDraft.process : "";
+    var q = libUi.q.trim().toLowerCase();
+    var seen = {}, out = [];
+    PROC_LIB.forEach(function (pr) {
+      if (libUi.g && pr.group !== libUi.g) return;
       pr.params.forEach(function (p) {
-        var key = p.label + "|" + p.unit;
-        if (!seen[key]) { seen[key] = true; uniq.push(p); }
+        var key = p.label + "|" + (p.unit || "");
+        if (seen[key]) return;
+        if (q && (p.label + " " + (p.unit || "") + " " + pr.name + " " + pr.group + " " + paramSummary(p)).toLowerCase().indexOf(q) === -1) return;
+        seen[key] = true;
+        out.push({ p: p, pr: pr });
       });
     });
-    st.tmpParams = uniq;
+    out.sort(function (a, b) {
+      var ca = a.pr.name === chosen ? 0 : 1, cb = b.pr.name === chosen ? 0 : 1;
+      if (libUi.sort !== "az" && ca !== cb) return ca - cb;
+      if (libUi.sort !== "az") {
+        var ga = PROC_GROUPS.indexOf(a.pr.group), gb = PROC_GROUPS.indexOf(b.pr.group);
+        if (ga !== gb) return ga - gb;
+      }
+      return a.p.label.localeCompare(b.p.label, "de", { sensitivity: "base" });
+    });
+    st.tmpParams = out.map(function (o) { return o.p; });
+    var box = $("libList");
+    if (box) box.innerHTML = out.map(function (o, i) {
+      return '<button class="sheet-btn" data-act="kw-lib" data-val="' + i + '">' + esc(o.p.label) + (o.p.unit ? " (" + esc(o.p.unit) + ")" : "") +
+        '<span class="kw-meta kw-inline">' + esc(o.pr.name) + " · " + esc(paramSummary(o.p)) + "</span></button>";
+    }).join("") || '<div class="kw-meta kw-pad">Kein Parameter gefunden.</div>';
+  }
+  function libMenu() {
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Parameter hinzufügen</div>' +
-      uniq.map(function (p, i) {
-        return '<button class="sheet-btn" data-act="kw-lib" data-val="' + i + '">' + esc(p.label) + (p.unit ? " (" + esc(p.unit) + ")" : "") +
-          '<span class="kw-meta kw-inline">' + esc(paramSummary(p)) + "</span></button>";
-      }).join("") +
+      '<input type="search" id="libSearch" class="text-input full" placeholder="Suchen, z. B. Strom, Schichtdicke" autocomplete="off" value="' + esc(libUi.q) + '">' +
+      groupChips(libUi, "lib-grp") + sortRow(libUi, "lib-sort") +
+      '<div id="libList"></div>' +
       '<button class="sheet-btn" data-act="kw-par-new">Eigener Parameter</button>' +
       '<button class="sheet-btn" data-act="kw-back">Zurück</button>';
+    var si = $("libSearch");
+    if (si) si.addEventListener("input", function () { libUi.q = si.value; libRender(); });
+    libRender();
   }
   function paramsHtml() {
     var rows = st.keywords.map(function (k) {
