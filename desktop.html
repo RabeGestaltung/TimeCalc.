@@ -152,8 +152,9 @@
   .sheet-btn { border-radius: 999px; padding: 12px 18px; font-size: 16px; font-weight: 500; }
   .sheet-btn.ok { background: #007AFF; color: #fff; }
   .sheet-btn.danger { background: var(--red-t); color: #fff; border: none; }
-  .chip-btn.cancel { color: var(--red-t); border-color: var(--red-t); }
-  .sheet-btn.cancel-red { color: var(--red-t); border: 1.5px solid var(--red-t); background: var(--card); }
+  .sheet-btn.cancel-red, .btn-ghost.cancel-red, button.cancel-red, .chip-btn.cancel-red { color: #E10600 !important; font-weight: 700; }
+  .sheet-btn.cancel-red { border: 1.5px solid #E10600; background: var(--card); }
+  .chip-btn.cancel { color: #E10600 !important; border-color: #E10600; font-weight: 700; }
   .chip-btn { border: 1px solid #c7c7cc; background: #fff; color: #000; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; white-space: nowrap; }
   .chip-btn.ok { background: #007AFF; border-color: #007AFF; color: #fff; }
   .cust-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
@@ -579,8 +580,8 @@
   body.dark .seg-btn.on { background-color: #4a4a47 !important; }
   body.dark .switch.on, body.dark .sheet-btn.ok { background-color: #0A84FF !important; color: #ffffff !important; }
   body.dark .sheet-btn.danger { color: #fff !important; background: var(--red-t) !important; }
-  body.dark .sheet-btn.cancel-red { color: #ff5a52 !important; border-color: #ff5a52 !important; }
-  body.dark .chip-btn.cancel { color: #ff5a52 !important; border-color: #ff5a52 !important; }
+  body.dark .cancel-red, body.dark .chip-btn.cancel { color: #ff3b30 !important; }
+  body.dark .sheet-btn.cancel-red { border-color: #ff3b30 !important; }
   body.dark .del, body.dark .ctl.del { color: #ff8a7a !important; }
   body.dark [data-act="dd-cancel"], body.dark [data-act="rn-cancel"], body.dark [data-act="sheet-close"],
   body.dark [data-act="kw-back"], body.dark .cancel { color: inherit !important; }
@@ -816,7 +817,9 @@
   .sort-bar { margin: 8px 0 12px; }
   .s-btn.on, .s-btn.on svg { color: #007AFF !important; stroke: #007AFF !important; }
   .sort-bar { flex-wrap: wrap; overflow: visible; }
-  .calc-panel-list .sort-bar { width: 100%; margin: 0 0 12px; }
+  .calc-panel-list .sort-bar { width: 100%; margin: 0 0 8px; padding: 0; }
+  .calc-panel-list .calc-panel-title { margin-bottom: 8px; }
+  .calc-panel-list .calc-search-wrap { margin-top: 0; }
   .chip-row .seg-btn.on, .sort-bar .seg-btn.on { background: #007AFF !important; color: #fff !important; box-shadow: none; font-weight: 600; }
   .sec-col { width: 50%; min-width: 200px; margin: 6px 0 4px; }
   .sec-box { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid #E5E5EA; border-radius: 14px; padding: 10px; }
@@ -948,7 +951,7 @@
     <div class="m-foot">
       <div id="deleteArea"></div>
       <div class="m-actions">
-        <button class="cancel" data-act="modal-close">Abbrechen</button>
+        <button class="cancel cancel-red" data-act="modal-close">Abbrechen</button>
         <button class="save" id="saveBtn" data-act="save">Fertig</button>
       </div>
     </div>
@@ -1267,7 +1270,7 @@ function appStart() {
         var n = Object.keys(parsed.data).length, when = parsed.exportedAt ? fmtWhen(new Date(parsed.exportedAt).getTime()) : "unbekannt";
         $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Sicherung einspielen?</div>' +
           '<p class="confirm-text">Stand der Sicherung: ' + esc(when) + ". Die aktuellen Daten werden vorher automatisch gesichert und durch die Sicherung ersetzt (" + n + " Bereiche).</p>" +
-          '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+          '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
           '<button class="sheet-btn half ok" data-act="backup-import-ok">Einspielen</button></div>';
         $("sheetOverlay").classList.add("open"); $("sheet").classList.add("open");
       };
@@ -1720,7 +1723,7 @@ function appStart() {
     var search = "";
     var add = st.showNew
       ? '<div class="card new-row"><input id="npIn" class="text-input" placeholder="Projektname" autocomplete="off">' +
-        '<button class="btn-ok" data-act="np-ok">Anlegen</button><button class="btn-ghost" data-act="np-cancel">Abbrechen</button></div>'
+        '<button class="btn-ok" data-act="np-ok">Anlegen</button><button class="btn-ghost cancel-red" data-act="np-cancel">Abbrechen</button></div>'
       : '<button class="add-row" data-act="new-project"><span style="font-size:20px;line-height:1">+</span> Neues Projekt</button>';
     return "<h1>Projekte</h1><p class=\"sub\">Deine Projekte auf einen Blick</p>" + search +
       sortBarHtml("projects") +
@@ -1738,7 +1741,7 @@ function appStart() {
 
   function newGroupRow() {
     return '<div class="card new-row"><input id="ngIn" class="text-input" placeholder="Name der Baugruppe" autocomplete="off">' +
-      '<button class="btn-ok" data-act="ng-ok">Anlegen</button><button class="btn-ghost" data-act="ng-cancel">Abbrechen</button></div>';
+      '<button class="btn-ok" data-act="ng-ok">Anlegen</button><button class="btn-ghost cancel-red" data-act="ng-cancel">Abbrechen</button></div>';
   }
 
   function folderSum(list) { return list.reduce(function (a, e) { return a + e.duration; }, 0); }
@@ -1946,7 +1949,7 @@ function appStart() {
       '<button class="sheet-btn" data-act="cons-search">Im Web suchen (Google öffnen)</button>' +
       '<p class="kw-meta kw-pad">Google öffnet sich in einem neuen Tab. Dort den Produktlink kopieren und oben einfügen.</p>' +
       '<label class="kw-l">Notiz</label><input id="consNote" class="text-input full" value="' + esc(d.note) + '" placeholder="z. B. Hersteller, Art, Größe" autocomplete="off">' +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="cons-save" data-id="' + esc(d.id) + '">Speichern</button></div>' +
       (item ? '<button class="sheet-btn" data-act="cons-del" data-id="' + esc(d.id) + '">Löschen</button>' : "");
     $("sheetOverlay").classList.add("open");
@@ -2150,7 +2153,7 @@ function appStart() {
       '<div class="sheet-title">Neues Projekt</div>' +
       '<input type="text" id="npmIn" class="text-input full" placeholder="Projektname" autocomplete="off">' +
       '<div class="sheet-row">' +
-        '<button class="sheet-btn half" data-act="npm-cancel">Abbrechen</button>' +
+        '<button class="sheet-btn half cancel-red" data-act="npm-cancel">Abbrechen</button>' +
         '<button class="sheet-btn half ok" data-act="npm-ok">Bestätigen</button>' +
       "</div>";
     $("sheetOverlay").classList.add("open");
@@ -2164,7 +2167,7 @@ function appStart() {
       '<div class="sheet-title">Neue Baugruppe</div>' +
       '<input type="text" id="ngmIn" class="text-input full" placeholder="Name der Baugruppe" autocomplete="off">' +
       '<div class="sheet-row">' +
-        '<button class="sheet-btn half" data-act="ngm-cancel">Abbrechen</button>' +
+        '<button class="sheet-btn half cancel-red" data-act="ngm-cancel">Abbrechen</button>' +
         '<button class="sheet-btn half ok" data-act="ngm-ok">Bestätigen</button>' +
       "</div>";
     $("sheetOverlay").classList.add("open");
@@ -2217,7 +2220,7 @@ function appStart() {
       '<button class="sheet-btn" data-act="cover-cam">Foto aufnehmen</button>' +
       '<button class="sheet-btn" data-act="cover-lib">Aus Mediathek wählen</button>' +
       (has ? '<button class="sheet-btn danger" data-act="cover-remove" data-kind="' + kind + '" data-id="' + esc(id) + '">Bild entfernen</button>' : "") +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -2247,7 +2250,7 @@ function appStart() {
       '<div class="sheet-title" style="color:#000">Arbeitsschritt löschen?</div>' +
       '<p class="confirm-text">Der Arbeitsschritt wird in den Papierkorb verschoben und bleibt dort 30 Tage erhalten.</p>' +
       '<div class="sheet-row">' +
-        '<button class="sheet-btn half" data-act="dd-cancel">Abbrechen</button>' +
+        '<button class="sheet-btn half cancel-red" data-act="dd-cancel">Abbrechen</button>' +
         '<button class="sheet-btn half danger" data-act="dd-ok">Dauerhaft löschen</button>' +
       "</div>";
     $("sheetOverlay").classList.add("open");
@@ -2269,7 +2272,7 @@ function appStart() {
       '<button class="sheet-btn" data-act="p-pin" data-id="' + id + '">' + (m.pin ? "Nicht mehr anpinnen" : "Oben anpinnen") + "</button>" +
       '<button class="sheet-btn" data-act="p-fav" data-id="' + id + '">' + (m.fav ? "Favorit entfernen" : "Als Favorit markieren") + "</button>" +
       '<button class="sheet-btn danger" data-act="p-del" data-id="' + id + '">Projekt löschen</button>' +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -2305,7 +2308,7 @@ function appStart() {
       '<div class="sheet-title">Umbenennen</div>' +
       '<input type="text" id="rnIn" class="text-input full" value="' + esc(cur) + '" autocomplete="off">' +
       '<div class="sheet-row">' +
-        '<button class="sheet-btn half" data-act="rn-cancel">Abbrechen</button>' +
+        '<button class="sheet-btn half cancel-red" data-act="rn-cancel">Abbrechen</button>' +
         '<button class="sheet-btn half ok" data-act="rn-ok">Bestätigen</button>' +
       "</div>";
     $("sheetOverlay").classList.add("open");
@@ -2359,7 +2362,7 @@ function appStart() {
       '<div class="grab"></div>' +
       '<div class="sheet-title">' + title + "</div>" +
       '<p class="confirm-text">' + text + "</p>" +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="' + act + '">Übernehmen</button></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -2498,7 +2501,7 @@ function appStart() {
       '<button class="sheet-btn' + (isList ? " on" : "") + '" data-act="g-view" data-view="list" data-id="' + id + '">Ansicht: Liste</button>' +
       '<button class="sheet-btn' + (!isList ? " on" : "") + '" data-act="g-view" data-view="photos" data-id="' + id + '">Ansicht: Nur Bilder (chronologisch)</button>' +
       '<button class="sheet-btn danger" data-act="del-group" data-id="' + id + '">Baugruppe löschen</button>' +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -2640,7 +2643,7 @@ function appStart() {
     }).join("");
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Projekt wählen</div>' + rows +
       '<button class="sheet-btn" data-act="npm-open">+ Neues Projekt</button>' +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -2660,7 +2663,7 @@ function appStart() {
       }).join("");
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Baugruppe wählen</div>' + rows +
       '<button class="sheet-btn" data-act="ngm-open">+ Neue Baugruppe</button>' +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -3000,7 +3003,7 @@ function appStart() {
       $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Vorlage wählen</div>' +
         tpls.map(function (t) {
           return '<button class="sheet-btn" data-act="calc-tpl-ask" data-id="' + esc(t.id) + '">' + esc(t.name) + " · " + (t.lines || []).length + " Positionen</button>";
-        }).join("") + '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+        }).join("") + '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
       $("sheetOverlay").classList.add("open"); $("sheet").classList.add("open");
     },
     "calc-tpl-ask": function (t, id) {
@@ -3684,7 +3687,7 @@ function appStart() {
         '<div class="grab"></div><div class="sheet-title">Arbeitsschritt</div>' +
         '<button class="sheet-btn" data-act="entry-cover" data-id="' + esc(id) + '">Titelbild ändern</button>' +
         '<button class="sheet-btn" data-act="entry-rename" data-id="' + esc(id) + '">Name ändern</button>' +
-        '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+        '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
       $("sheetOverlay").classList.add("open");
       $("sheet").classList.add("open");
     },
@@ -4512,7 +4515,7 @@ function appStart() {
       '<input type="text" id="costVal" class="text-input full" inputmode="decimal" placeholder="Betrag, z. B. 58" value="' + esc(cur.value || "") + '" autocomplete="off">' +
       '<input type="text" id="costUnit" class="text-input full" placeholder="Einheit, z. B. € / h" value="' + esc(cur.unit || "") + '" autocomplete="off">' +
       '<input type="hidden" id="costType" value="' + type + '"><input type="hidden" id="costId" value="' + esc(id || "") + '">' +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="cost-save">Speichern</button></div>' +
       (id ? '<button class="cust-del-bar" data-act="cost-del" data-type="' + type + '" data-id="' + esc(id) + '">Löschen</button>' : "");
     $("sheetOverlay").classList.add("open");
@@ -4859,7 +4862,7 @@ function appStart() {
       });
     }
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">' + title + "</div>" + rows +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -4874,7 +4877,7 @@ function appStart() {
       '<button class="sheet-btn" data-act="cust-rename" data-id="' + eid + '">Umbenennen</button>' +
       '<button class="sheet-btn" data-act="cust-pic" data-id="' + eid + '">Profilbild hinzufügen</button>' +
       '<button class="sheet-btn danger" data-act="cust-del-ask" data-id="' + eid + '">Kunde löschen</button>' +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -4885,7 +4888,7 @@ function appStart() {
     }).join("");
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Kundenprofil wählen</div>' +
       (rows || '<div class="kw-meta kw-pad">Noch keine Kunden angelegt.</div>') +
-      '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
   }
@@ -4954,8 +4957,8 @@ function appStart() {
     var projBtn = "";
     var delTop = !isNew ? '<button class="cust-edit-btn danger" data-act="cust-del-ask" data-id="' + esc(c.id) + '">Kunde löschen</button>' : "";
     var topActs = isNew
-      ? '<button class="chip-btn cancel" data-act="cust-back">Abbrechen</button><button class="chip-btn ok" data-act="cust-save">Speichern</button>'
-      : '<button class="chip-btn cancel" data-act="cust-cancel-edit">Abbrechen</button><button class="chip-btn ok" data-act="cust-save-ask">Änderungen übernehmen</button>';
+      ? '<button class="chip-btn cancel cancel-red" data-act="cust-back">Abbrechen</button><button class="chip-btn ok" data-act="cust-save">Speichern</button>'
+      : '<button class="chip-btn cancel cancel-red" data-act="cust-cancel-edit">Abbrechen</button><button class="chip-btn ok" data-act="cust-save-ask">Änderungen übernehmen</button>';
     var bottom = "";
     return '<div class="cust-top"><button class="back" data-act="cust-back">' + ICO_L + " Kunden</button>" +
       '<div class="cust-acts">' + delTop + topActs + "</div></div>" +
@@ -5313,7 +5316,7 @@ function appStart() {
       '<p class="confirm-text">Das Keyword „' + esc(old.word) + "“ ist schon vorhanden" + (old.process ? " (Verfahren: " + esc(old.process) + ")" : "") +
       ". Wirklich überschreiben? Der bisherige Bestand wird in den Papierkorb verschoben.</p>" +
       '<div class="card pref-card kw-pad">' + (lines || '<div class="kw-meta">Keine Parameter</div>') + "</div>" +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="kw-back">Abbrechen</button>' +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="kw-back">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="kw-overwrite">Überschreiben</button></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -5371,7 +5374,7 @@ function appStart() {
     $("sheet").innerHTML =
       '<div class="grab"></div><div class="sheet-title">Verfahren anlegen</div>' +
       '<input type="text" id="pvIn" class="text-input full" placeholder="Name des Verfahrens" autocomplete="off">' +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="kw-back">Abbrechen</button>' +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="kw-back">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="pv-ok">Bestätigen</button></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -5612,7 +5615,7 @@ function appStart() {
       (procReqOf(d.process).length ? '<label class="kw-l">Vorher nötig</label><div class="kw-meta kw-pad">' + esc(procReqOf(d.process).join(" · ")) + "</div>" : "") +
       '<label class="kw-l">Parameter</label><div class="card pref-card">' + (rows || '<div class="kw-meta kw-pad">Noch keine Parameter</div>') + "</div>" +
       '<button class="sheet-btn" data-act="kw-par-add">+ Parameter hinzufügen</button>' +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="sheet-close">Abbrechen</button>' +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="kw-save">Speichern</button></div>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -5638,7 +5641,7 @@ function appStart() {
       '<input type="hidden" id="kpInput" value="' + (p.input === "field" ? "field" : "wheel") + '"></div>' +
       '<div id="kpList" style="display:' + (isList ? "" : "none") + '"><label class="kw-l">Auswahlwerte, durch Komma getrennt</label>' +
         '<input id="kpOpts" class="text-input full" value="' + esc((p.options || []).join(", ")) + '"></div>' +
-      '<div class="sheet-row"><button class="sheet-btn half" data-act="kw-back">Abbrechen</button>' +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="kw-back">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="kp-save" data-val="' + idx + '">Übernehmen</button></div>';
   }
   function libRender() {
