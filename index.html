@@ -908,16 +908,15 @@
 .kw-search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; fill: none; stroke: #8E8E93; stroke-width: 2; stroke-linecap: round; pointer-events: none; transition: stroke .15s; }
 .kw-search-wrap:focus-within svg { stroke: #2A78D6; }
 .kw-bar .kw-search { margin: 0; padding-left: 40px; }
-/* Zeiterfassung: runde Icon-Buttons in der Farbpalette der App */
-.actions .ctl, body.dark .actions .ctl { width: 52px; height: 52px; min-width: 52px; padding: 0; border-radius: 50%; border: 3px solid #fff; font-size: 0; gap: 0; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
-.actions .ctl svg { width: 26px; height: 26px; }
+/* Aktionsleiste: Pill-Rahmen mit breiten Pill-Buttons aus Icon und Text, mobil gut tippbar */
+#actions.pill, #actions { background: var(--card) !important; border: 1px solid var(--line) !important; box-shadow: 0 6px 18px rgba(0,0,0,.08) !important; padding: 6px !important; height: auto !important; min-height: 60px; border-radius: 999px !important; display: flex !important; align-items: center !important; gap: 6px !important; }
+.actions .ctl, body.dark .actions .ctl { height: 48px; min-width: 104px; padding: 0 18px; border-radius: 999px; border: none; font-size: 15px; font-weight: 600; gap: 8px; color: #fff !important; box-shadow: none; }
+.actions .ctl svg { width: 18px; height: 18px; flex: none; }
 .actions .ctl.start, .actions .ctl.resume { background: var(--green); }
-.actions .ctl.save { background: #2A78D6; }
 .actions .ctl.pause, body.dark .actions .ctl.pause { background: #E9965A; color: #000 !important; }
+.actions .ctl.save { background: #2A78D6; }
 .actions .ctl.stop, .actions .ctl.del { background: #E10600; }
-/* Aktionsleiste ohne eigene Pill-Fläche, damit Play denselben Ring wie die Schnellauswahl hat */
-#actions.pill, #actions { background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 !important; height: 52px !important; align-items: flex-end !important; }
-/* Schnellauswahl links: blauer Rundknopf in Größe und Form wie Start/Stop */
+/* Schnellauswahl links: blauer Rundknopf in Größe und Form wie die Aktionsknöpfe */
 .navwrap .nav-round, .bottombar .nav-round, body.dark .nav-round, body.dark .bottombar .nav-round { width: 52px; height: 52px; min-width: 52px; border-radius: 50%; background: #2A78D6 !important; border: 3px solid #fff !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
 .navwrap .nav-round svg, body.dark .nav-round svg { width: 26px; height: 26px; }
 body.dark .nav-round, body.dark .nav-round * { stroke: #fff !important; }
@@ -2677,15 +2676,15 @@ function appStart() {
     bar.innerHTML = "";
     if (!r && st.draft && st.draft.start && st.draft.dur > 0) {
       act.innerHTML =
-        '<button class="ctl del" data-act="draft-delete" aria-label="Löschen">' + TRASH_ICO + "</button>" +
-        '<button class="ctl save" data-act="save" aria-label="Speichern">' + SAVE_ICO + "</button>";
+        '<button class="ctl del" data-act="draft-delete" aria-label="Löschen">' + TRASH_ICO + " Löschen</button>" +
+        '<button class="ctl save" data-act="save" aria-label="Speichern">' + SAVE_ICO + " Speichern</button>";
     } else if (!r) {
-      act.innerHTML = '<button class="ctl start" data-act="start" aria-label="Start">' + PLAY_BTN + "</button>";
+      act.innerHTML = '<button class="ctl start" data-act="start" aria-label="Start">' + PLAY_BTN + " Start</button>";
     } else {
       var paused = !!r.pauseStart;
       act.innerHTML =
-        '<button class="ctl ' + (paused ? "resume" : "pause") + '" data-act="pause" aria-label="' + (paused ? "Weiter" : "Pause") + '">' + (paused ? PLAY_BTN : PAUSE_BTN) + "</button>" +
-        '<button class="ctl stop" data-act="stop" aria-label="Stop">' + STOP + "</button>";
+        '<button class="ctl ' + (paused ? "resume" : "pause") + '" data-act="pause" aria-label="' + (paused ? "Weiter" : "Pause") + '">' + (paused ? PLAY_BTN : PAUSE_BTN) + (paused ? " Weiter" : " Pause") + "</button>" +
+        '<button class="ctl stop" data-act="stop" aria-label="Stop">' + STOP + " Stop</button>";
     }
   }
 
