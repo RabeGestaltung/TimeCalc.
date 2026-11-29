@@ -886,7 +886,9 @@
   .firma-field input { width: 100%; box-sizing: border-box; margin: 0; }
   #firmaPreview { padding: 16px; }
 .kw-group-h { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; color: #8E8E93; letter-spacing: .2px; }
-.kw-group-h:first-child { padding-top: 16px; }
+.kw-group { margin-bottom: 12px; }
+.kw-group-h { padding-top: 14px; }
+.kw-search { margin: 4px 0 12px; }
 </style>
 </head>
 <body>
@@ -5761,22 +5763,55 @@ function appStart() {
     if (si) si.addEventListener("input", function () { libUi.q = si.value; libRender(); });
     libRender();
   }
-  function paramsHtml(collapsible) {
-    var grouped = sortMode("params") === "process", lastG = null;
-    var rows = sortItems(st.keywords.map(function (k) { return { name: k.word || "", time: 0, created: k.created || 0, obj: k }; }), "params").map(function (v) {
-      var k = v.obj, head = "";
-      if (grouped) {
+  function kwMatches(k, q) {
+    if (!q) return true;
+    var labels = (k.params || []).map(function (p) { return p.label; }).join(" ");
+    return ((k.word || "") + " " + (k.process || "") + " " + labels).toLowerCase().indexOf(q) >= 0;
+  }
+  function kwRowHtml(k) {
+    var labels = (k.params || []).map(function (p) { return p.label; }).join(", ");
+    return '<div class="pref-row"><button class="kw-tap" data-act="kw-edit" data-id="' + esc(k.word) + '"><b>' + esc(k.word) +
+      '</b> <span class="kw-meta">' + esc((k.process ? k.process + " · " : "") + labels) + "</span></button>" +
+      '<button class="kw-del" data-act="kw-del" data-id="' + esc(k.word) + '">Löschen</button></div>';
+  }
+  // Sortierleiste + Liste; bei Sortierung nach Verfahrensgruppen je Gruppe ein eigener Rahmen mit Titel
+  function kwBodyHtml() {
+    var q = (st.kwQuery || "").trim().toLowerCase();
+    var list = st.keywords.filter(function (k) { return kwMatches(k, q); });
+    var sorted = sortItems(list.map(function (k) { return { name: k.word || "", time: 0, created: k.created || 0, obj: k }; }), "params").map(function (v) { return v.obj; });
+    var body;
+    if (!st.keywords.length) body = '<div class="empty">Noch keine Keywords.</div>';
+    else if (!list.length) body = '<div class="empty">Keine Treffer</div>';
+    else if (sortMode("params") === "process") {
+      var groups = [], byName = {};
+      sorted.forEach(function (k) {
         var pr = PROC_LIB.filter(function (x) { return x.name === k.process; })[0];
         var g = pr ? pr.group : "Ohne Verfahren";
-        if (g !== lastG) { head = '<div class="kw-group-h">' + esc(g) + "</div>"; lastG = g; }
-      }
-      var labels = (k.params || []).map(function (p) { return p.label; }).join(", ");
-      return head + '<div class="pref-row"><button class="kw-tap" data-act="kw-edit" data-id="' + esc(k.word) + '"><b>' + esc(k.word) +
-        '</b> <span class="kw-meta">' + esc((k.process ? k.process + " · " : "") + labels) + "</span></button>" +
-        '<button class="kw-del" data-act="kw-del" data-id="' + esc(k.word) + '">Löschen</button></div>';
-    }).join("");
-    var listHtml = st.keywords.length ? sortBarHtml("params") + '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Keywords.</div>';
+        if (!byName[g]) { byName[g] = []; groups.push(g); }
+        byName[g].push(k);
+      });
+      body = groups.map(function (g) {
+        return '<div class="card pref-card kw-group"><div class="kw-group-h">' + esc(g) + "</div>" +
+          byName[g].map(kwRowHtml).join("") + "</div>";
+      }).join("");
+    } else {
+      body = '<div class="card pref-card">' + sorted.map(kwRowHtml).join("") + "</div>";
+    }
+    return sortBarHtml("params") + body;
+  }
+  function kwInnerHtml() {
+    return '<input type="search" id="kwSearch" class="text-input full kw-search" placeholder="Keyword, Verfahren oder Parameter suchen" autocomplete="off" value="' + esc(st.kwQuery || "") + '">' +
+      '<div id="kwBody">' + kwBodyHtml() + "</div>";
+  }
+  document.addEventListener("input", function (ev) {
+    if (!ev.target || ev.target.id !== "kwSearch") return;
+    st.kwQuery = ev.target.value;
+    var el = document.getElementById("kwBody");
+    if (el) el.innerHTML = kwBodyHtml();
+  });
+  function paramsHtml(collapsible) {
     var addHtml = '<button class="add-row" data-act="kw-new"><span style="font-size:20px;line-height:1">+</span> Keyword erstellen</button>';
+    var listHtml = st.keywords.length ? kwInnerHtml() : '<div class="empty">Noch keine Keywords.</div>';
     if (collapsible) {
       var open = !!st.kwListOpen;
       listHtml = '<button class="kw-fold' + (open ? " on" : "") + '" data-act="kw-fold" aria-expanded="' + open + '">Vorhandene Keywords (' + st.keywords.length + ')<span class="kw-fold-ico">' + (open ? "▾" : "▸") + "</span></button>" + (open ? listHtml : "");
