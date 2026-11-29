@@ -316,7 +316,8 @@
   .actions { height: 64px; }
   /* ---- Untere Leiste: ganz unten, aktueller Bereich blau ---- */
   .bottombar { bottom: 0; padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .nav-round { color: #007AFF; }
+  .nav-round { color: #007AFF; border: 2px solid #007AFF; }
+  .nav-opt.on { box-shadow: inset 0 0 0 1.5px #007AFF; }
   .nav-round svg { width: 28px; height: 28px; }
   .nav-pop { bottom: 74px; width: 196px; gap: 4px; padding: 8px; border-radius: 20px; }
   .nav-opt { padding: 8px 2px; font-size: 11px; gap: 3px; color: #000; }
@@ -629,11 +630,14 @@
   .ent-grid .ent-tile { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
   .ent-grid .ent-tile img { border-radius: 0 !important; }
   /* ---- Schnellauswahl unten links bleibt im Dunkelmodus blau ---- */
-  body.dark .nav-round { background-color: #ffffff !important; border-color: #e0e0e0 !important; color: #007AFF !important; }
+  body.dark .nav-round { background-color: #ffffff !important; border-color: #007AFF !important; color: #007AFF !important; }
   body.dark .nav-round, body.dark .nav-round * { color: #007AFF !important; stroke: #007AFF !important; }
   .cust-del-bar { display: block; width: 100%; margin-top: 14px; padding: 16px; border: none; border-radius: 14px; background: #c8372d; color: #ffffff; font-size: 17px; font-weight: 600; cursor: pointer; }
   .cost-preset { gap: 12px; }
-  .cost-in-wrap { display: flex; align-items: center; gap: 8px; width: 55%; }
+  .cost-in-wrap { display: flex; align-items: center; gap: 8px; width: 180px; max-width: 55%; }
+  /* Einstellungen: alle Eingabefelder und Auswahlen rechts in gleicher Breite */
+  .pref-row > select.cost-in, .pref-row > input.cost-in { width: 180px; max-width: 55%; box-sizing: border-box; flex: 0 0 auto; text-align: right; }
+  .pref-row .cost-in-wrap .cost-in { width: auto; text-align: right; }
   .cost-in-wrap .cost-in { flex: 1 1 auto; min-width: 0; }
   .cost-in-wrap small { color: var(--muted); font-size: 12px; white-space: nowrap; }
   .calc-line { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
@@ -682,7 +686,7 @@
     .dtop { display: flex; flex: 1; gap: 6px; justify-content: center; flex-wrap: wrap; }
     .dtop-btn { border: none; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
     .dtop-btn:hover { background: var(--soft); }
-    .dtop-btn.on { background: var(--ink); color: var(--card); }
+    .dtop-btn.on { background: transparent; color: #007AFF; box-shadow: inset 0 0 0 2px #007AFF; font-weight: 600; }
     .dtop-gear { order: -1; display: flex; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--soft); color: var(--ink); align-items: center; justify-content: center; cursor: pointer; }
     .sbox { position: relative; left: auto; top: auto; transform: none; margin-left: auto; flex-shrink: 0; }
     .sbox.open { width: 300px; }
@@ -756,7 +760,7 @@
   #main.ios-set .empty { border: 0; background: var(--card); border-radius: 12px; margin: 0 0 8px; }
   #main.ios-set .seg { background: #e9e9eb; }
   #main.ios-set .seg-btn { font-size: 15px; }
-  #main.ios-set .cost-in-wrap { width: 50%; }
+  #main.ios-set .cost-in-wrap { width: 180px; max-width: 55%; }
   #main.ios-set .cost-in { text-align: right; border: 0; background: transparent; font-size: 17px; }
   body.dark #main.ios-set .pref-card, body.dark #main.ios-set .kv-card, body.dark #main.ios-set .list, body.dark #main.ios-set .card.proj { background: #1c1c1e; }
   body.dark #main.ios-set .pref-row, body.dark #main.ios-set .kv, body.dark #main.ios-set .card.proj { border-color: #38383a; }
@@ -792,6 +796,9 @@
   .cl-pass { display: block; margin: 4px 2px 10px; }
   #main .proj-name, #main .dh-text h1, #main .dh-text .title-in { white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .sort-bar { margin: 8px 0 12px; }
+  [data-dk] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  [data-dk].drag-on { box-shadow: 0 12px 30px rgba(0,0,0,.25); opacity: .95; transform: scale(1.02); position: relative; z-index: 5; }
+  body.dragging { touch-action: none; }
   .firma-prev { border: 1px solid #d1d1d6; border-radius: 12px; padding: 14px; background: #fff; }
   .firma-head .fh-name { font-weight: 700; font-size: 16px; }
   .firma-head .fh-sub { font-size: 13px; color: #6b6b70; margin-top: 4px; line-height: 1.4; }
@@ -1495,7 +1502,9 @@ function appStart() {
   var K_SORTMAP = "zeit_sortmap", K_FIRMA = "zeit_firma";
   var SORT_MODES = [["time", "Zeit"], ["created", "Erstellt"], ["alpha", "A–Z"]];
   function sortMap() { return load(K_SORTMAP, {}) || {}; }
-  function sortMode(scope) { var v = sortMap()[scope]; return v === "time" || v === "created" ? v : "alpha"; }
+  function sortMode(scope) { var v = sortMap()[scope]; return v === "time" || v === "created" || v === "custom" ? v : "alpha"; }
+  var K_ORDER = "zeit_order";
+  function orderOf(scope) { var o = load(K_ORDER, {}) || {}; return Array.isArray(o[scope]) ? o[scope] : []; }
   function sortBarHtml(scope) {
     var cur = sortMode(scope);
     return '<div class="seg chip-row sort-bar">' + SORT_MODES.map(function (m) {
@@ -1505,6 +1514,15 @@ function appStart() {
   // items: [{name, time, created, obj}] – "Zeit" = meiste zuerst, "Erstellt" = neueste zuerst, "A–Z" alphabetisch
   function sortItems(items, scope) {
     var mode = sortMode(scope);
+    if (mode === "custom") {
+      var ord = orderOf(scope);
+      return items.slice().sort(function (a, b) {
+        var ia = ord.indexOf(a.key), ib = ord.indexOf(b.key);
+        if (ia < 0 && ib < 0) return a.name.localeCompare(b.name, "de", { sensitivity: "base" });
+        if (ia < 0) return 1; if (ib < 0) return -1;
+        return ia - ib;
+      });
+    }
     var az = function (a, b) { return a.name.localeCompare(b.name, "de", { sensitivity: "base" }); };
     var cmp = mode === "time" ? function (a, b) { return (b.time - a.time) || az(a, b); }
       : mode === "created" ? function (a, b) { return (b.created - a.created) || az(a, b); } : az;
@@ -1542,7 +1560,7 @@ function appStart() {
       });
     }
     function pinOf(p) { return (PMETA[p.name] && PMETA[p.name].pin) ? 1 : 0; }
-    list = sortItems(list.map(function (p) { return { name: p.name, time: p.total, created: p.created || 0, obj: p }; }), "projects").map(function (v) { return v.obj; });
+    list = sortItems(list.map(function (p) { return { key: p.name, name: p.name, time: p.total, created: p.created || 0, obj: p }; }), "projects").map(function (v) { return v.obj; });
     // angepinnte Projekte stehen immer oben
     return list.filter(function (p) { return pinOf(p); })
       .concat(list.filter(function (p) { return !pinOf(p); }));
@@ -1627,7 +1645,7 @@ function appStart() {
     var when = p.last ? "Zuletzt: " + fmtWhen(p.last) : "Noch keine Zeit erfasst";
     var badges = (m.pin ? '<span class="badge">Angepinnt</span>' : "") + (m.fav ? '<span class="badge">Favorit</span>' : "") + (m.status ? '<span class="badge">' + esc(statusLabel(m.status)) + "</span>" : "");
     var cust = customerNameOfProject(p.name);
-    return '<button class="card proj" data-act="open-project" data-id="' + esc(p.name) + '">' +
+    return '<button class="card proj" data-dk="' + esc(p.name) + '" data-act="open-project" data-id="' + esc(p.name) + '">' +
       iconBox("p", p.name, c.bg, c.dot, 26) +
       '<div class="proj-main"><div class="proj-name">' + esc(p.name) + '</div>' +
       (cust ? '<div class="proj-sub proj-cust">Kunde: ' + esc(cust) + "</div>" : "") +
@@ -1655,12 +1673,12 @@ function appStart() {
       : '<button class="add-row" data-act="new-project"><span style="font-size:20px;line-height:1">+</span> Neues Projekt</button>';
     return "<h1>Projekte</h1><p class=\"sub\">Deine Projekte auf einen Blick</p>" + search +
       sortBarHtml("projects") +
-      add + '<div class="list" id="projList">' + projRows() + "</div>";
+      add + '<div class="list" id="projList" data-dl="projects">' + projRows() + "</div>";
   }
 
   function groupCard(gs) {
     var c = groupColor(gs.group);
-    return '<button class="card proj" data-act="open-group" data-id="' + esc(gs.group.id) + '">' +
+    return '<button class="card proj" data-dk="' + esc(gs.group.id) + '" data-act="open-group" data-id="' + esc(gs.group.id) + '">' +
       iconBox("g", gs.group.id, c.bg, c.dot, 26) +
       '<div class="proj-main"><div class="proj-name">' + esc(gs.group.name) + '</div><div class="proj-sub mono">' +
       hms(gs.total) + " · " + countLabel(gs.count, "Arbeitsschritt", "Arbeitsschritte") + "</div></div>" +
@@ -1754,11 +1772,12 @@ function appStart() {
     var addRow = st.showNewGroup
       ? newGroupRow()
       : '<button class="add-row" data-act="new-group"><span style="font-size:20px;line-height:1">+</span> Neue Baugruppe</button>';
-    var folders = sortItems(groups.map(function (gs) { return { name: gs.group.name, time: gs.total, created: gs.created || 0, obj: gs }; }), "folders").map(function (v) { return v.obj; }).map(groupCard).join("");
+    var fscope = "folders:" + name;
+    var folders = sortItems(groups.map(function (gs) { return { key: gs.group.id, name: gs.group.name, time: gs.total, created: gs.created || 0, obj: gs }; }), fscope).map(function (v) { return v.obj; }).map(groupCard).join("");
     var empty = (!folders && !st.showNewGroup) ? '<div class="empty">Noch keine Baugruppen. Lege oben eine Baugruppe an.</div>' : "";
     return '<button class="back" data-act="back">' + ICO_L + " " + esc(name) + "</button>" +
-      "<h1>Baugruppen</h1><p class=\"sub\">Alle Baugruppen von " + esc(name) + "</p>" + sortBarHtml("folders") +
-      addRow + (folders ? '<div class="list">' + folders + "</div>" : "") + empty;
+      "<h1>Baugruppen</h1><p class=\"sub\">Alle Baugruppen von " + esc(name) + "</p>" + sortBarHtml("folders:" + name) +
+      addRow + (folders ? '<div class="list" data-dl="folders:' + esc(name) + '">' + folders + "</div>" : "") + empty;
   }
 
   function fileList(list) {
@@ -1898,6 +1917,79 @@ function appStart() {
       filt + '<div class="list">' + rows + "</div>" + btn;
   }
 
+  // ---------- Karten per Halten verschieben (Projekte und Ordner) ----------
+  var DRAG = null;
+  function dragStart(el, ev) {
+    var box = el.parentElement;
+    DRAG = { el: el, box: box, scope: box.getAttribute("data-dl"), moved: false };
+    el.classList.add("drag-on");
+    document.body.classList.add("dragging");
+    window.addEventListener("pointermove", dragMove);
+    window.addEventListener("pointerup", dragEnd);
+    window.addEventListener("pointercancel", dragEnd);
+  }
+  function dragMove(e) {
+    if (!DRAG) return;
+    var box = DRAG.box, el = DRAG.el;
+    var sibs = Array.prototype.filter.call(box.children, function (c) { return c !== el && c.hasAttribute("data-dk"); });
+    var target = null;
+    for (var i = 0; i < sibs.length; i++) {
+      var r = sibs[i].getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) { target = sibs[i]; break; }
+    }
+    var cur = Array.prototype.indexOf.call(box.children, el);
+    if (target && cur !== Array.prototype.indexOf.call(box.children, target)) {
+      if (Array.prototype.indexOf.call(box.children, target) < cur || true) box.insertBefore(el, target);
+      DRAG.moved = true;
+    } else if (!target && box.lastElementChild !== el) {
+      box.appendChild(el); DRAG.moved = true;
+    }
+    if (e.cancelable) e.preventDefault();
+  }
+  function dragEnd() {
+    if (!DRAG) return;
+    var d = DRAG;
+    window.removeEventListener("pointermove", dragMove);
+    window.removeEventListener("pointerup", dragEnd);
+    window.removeEventListener("pointercancel", dragEnd);
+    d.el.classList.remove("drag-on");
+    document.body.classList.remove("dragging");
+    DRAG = null;
+    // Der anschließende Klick soll nicht die Karte öffnen
+    var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", swallow, true); };
+    document.addEventListener("click", swallow, true);
+    setTimeout(function () { document.removeEventListener("click", swallow, true); }, 400);
+    if (d.moved && d.scope) {
+      var keys = Array.prototype.filter.call(d.box.children, function (c) { return c.hasAttribute("data-dk"); }).map(function (c) { return c.getAttribute("data-dk"); });
+      var o = load(K_ORDER, {}) || {};
+      o[d.scope] = keys;
+      setLocal(K_ORDER, o);
+      var m = sortMap(); m[d.scope] = "custom"; setLocal(K_SORTMAP, m);
+      renderMain();
+    }
+  }
+  function dragInit() {
+    document.addEventListener("pointerdown", function (ev) {
+      if (ev.button > 0 || DRAG) return;
+      var el = ev.target && ev.target.closest ? ev.target.closest("[data-dk]") : null;
+      if (!el || !el.parentElement || !el.parentElement.hasAttribute("data-dl")) return;
+      var x0 = ev.clientX, y0 = ev.clientY, timer = null;
+      var cleanup = function () {
+        clearTimeout(timer);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", cleanup);
+        window.removeEventListener("pointercancel", cleanup);
+      };
+      var onMove = function (e) { if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 10) cleanup(); };
+      timer = setTimeout(function () { cleanup(); dragStart(el, ev); }, 450);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", cleanup);
+      window.addEventListener("pointercancel", cleanup);
+    });
+    document.addEventListener("touchmove", function (e) { if (DRAG && e.cancelable) e.preventDefault(); }, { passive: false });
+    document.addEventListener("contextmenu", function (e) { if (DRAG || (e.target.closest && e.target.closest("[data-dk]"))) e.preventDefault(); });
+  }
+  dragInit();
   // Titel immer einzeilig: so weit verkleinern, bis er vollständig passt
   function fitTitles() {
     var canvas = fitTitles.c || (fitTitles.c = document.createElement("canvas"));
