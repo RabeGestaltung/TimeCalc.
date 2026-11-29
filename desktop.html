@@ -281,6 +281,7 @@
   .sheet { max-height: 84vh; overflow-y: auto; }
   .cust-form { padding: 6px 16px 14px; margin-bottom: 14px; }
   .proj-cust { font-weight: 600; color: var(--ink); }
+  .inline-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .cust-link { text-decoration: none; color: var(--ink); justify-content: center; }
   .cust-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
   .cust-edit-btn { background: none; border: 1px solid var(--line2); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; white-space: nowrap; }
@@ -1953,11 +1954,11 @@ function appStart() {
       var g = st.groups.filter(function (x) { return x.id === st.modal.groupId; })[0];
       cur = g ? g.name : "";
     }
-    $("groupFieldArea").innerHTML = '<button class="proc-btn" data-act="grp-pick">' + esc(cur || "Ohne Baugruppe") + " ›</button>";
+    $("groupFieldArea").innerHTML = '<button class="proc-btn" data-act="grp-pick">' + esc(cur || "Einzelarbeitsschritt") + " ›</button>";
   }
   function openGrpPick() {
     var pr = st.modal.project || "";
-    var rows = '<button class="sheet-btn' + (!st.modal.groupId ? " on" : "") + '" data-act="grp-set" data-val="">Ohne Baugruppe</button>' +
+    var rows = '<button class="sheet-btn' + (!st.modal.groupId ? " on" : "") + '" data-act="grp-set" data-val="">Einzelarbeitsschritt</button>' +
       groupsOf(pr).map(function (g) {
         return '<button class="sheet-btn' + (g.id === st.modal.groupId ? " on" : "") + '" data-act="grp-set" data-val="' + esc(g.id) + '">' + esc(g.name) + "</button>";
       }).join("");
@@ -2072,6 +2073,11 @@ function appStart() {
       var dirty = !!st.draft && (st.draft.dur > 0 || (st.imgs && st.imgs.length) || typed);
       if (dirty) { st.newEntryProj = id; askChange("Neuer Arbeitsschritt", "Die aktuelle, noch nicht gespeicherte Eingabe wird ersetzt. Fortfahren?", "entry-new-ok"); return; }
       startNewEntry(id);
+    },
+    "open-einzel": function (t, id) {
+      st.view = "projects"; st.entryId = null; st.calcId = null;
+      st.detail = id; st.group = NONE + ":" + id; st.showNewGroup = false;
+      renderMain();
     },
     "entry-new-ok": function () { closeSheet(); startNewEntry(st.newEntryProj); },
     "open-folders": function (t, id) { st.group = "FOLDERS:" + id; st.showNewGroup = false; renderMain(); },
@@ -3462,7 +3468,7 @@ function appStart() {
     }
     var rows = '<div class="kv"><span>Dauer</span><b class="mono">' + hms(e.duration) + "</b></div>" +
       '<div class="kv kv-tap" data-act="pick-project" data-id="' + esc(id) + '"><span>Projekt</span><b>' + esc(e.project) + " ›</b></div>" +
-      '<div class="kv kv-tap" data-act="pick-group" data-id="' + esc(id) + '"><span>Baugruppe</span><b>' + esc(g || "Ohne Baugruppe") + " ›</b></div>" +
+      '<div class="kv kv-tap" data-act="pick-group" data-id="' + esc(id) + '"><span>Baugruppe</span><b>' + (g ? esc(g) + " ›" : '<a class="inline-link" data-act="open-einzel" data-id="' + esc(e.project || "") + '">Einzelarbeitsschritt ›</a>') + "</b></div>" +
       '<div class="kv"><span>Stückzahl</span><b>' + String(e.qty || 1) + "</b></div>" + paramRows(e);
     var coverFull = load(K_COV + id, null) || e.cover;
     var headIco = coverFull
@@ -3634,7 +3640,7 @@ function appStart() {
     } else {
       title = "Baugruppe wählen";
       rows = '<button class="sheet-btn' + (!e.groupId ? " on" : "") + '" data-act="set-group" data-id="' + esc(eid) +
-        '" data-val="" data-proj="' + esc(e.project) + '">Ohne Baugruppe (' + esc(e.project) + ")</button>";
+        '" data-val="" data-proj="' + esc(e.project) + '">Einzelarbeitsschritt (' + esc(e.project) + ")</button>";
       st.projects.forEach(function (p) {
         var gl = groupsOf(p);
         if (!gl.length) return;
