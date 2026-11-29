@@ -714,6 +714,9 @@
   .chip-row .seg-btn { flex: 0 0 auto; white-space: nowrap; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--soft); color: inherit; }
   .chip-row .seg-btn.on { background: #fff; color: #000; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .sort-seg { margin-bottom: 10px; }
+  .cons-return { position: fixed; inset: 0; z-index: 300; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.4); }
+  .cons-return-card { width: 100%; max-width: 520px; background: #fff; color: #000; border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.2); }
+  body.dark .cons-return-card { background: #2a2a28; color: #f5f5f5; }
   .cons-shop { flex: 0 0 auto; align-self: center; margin: 0 12px 0 4px; font-size: 13px; color: #2563eb; text-decoration: none; white-space: nowrap; }
 </style>
 </head>
@@ -1216,6 +1219,28 @@ function appStart() {
   var CONS_CATS = ["Lack", "Brünierung", "Bohrer", "Kohle", "Werkzeug", "Schleifmittel", "Schweißzusatz", "Gas", "Sonstiges"];
   var CONS_UNITS = ["Stk", "l", "kg", "m", "Dose", "Rolle", "Paket"];
   function consList() { return load(K_CONS, []) || []; }
+  var consSup = "", consPending = null;
+  function parseNum(v) { var n = parseFloat(String(v || "").replace(",", ".")); return isNaN(n) ? "" : n; }
+  function fmtEur(n) { return n === "" || n == null ? "" : Number(n).toFixed(2).replace(".", ",") + " €"; }
+  function consPriceText(x) {
+    if (x.priceNet === "" || x.priceNet == null) return "";
+    var v = x.vat === "" || x.vat == null ? 19 : x.vat;
+    return fmtEur(x.priceNet) + " netto · " + fmtEur(x.priceNet * (1 + v / 100)) + " brutto";
+  }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("a.cons-shop") : null;
+    if (a) consPending = { id: a.getAttribute("data-id") || "" };
+  }, true);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !consPending) return;
+    var o = document.getElementById("consReturn");
+    if (!o) { o = document.createElement("div"); o.id = "consReturn"; o.className = "cons-return"; document.body.appendChild(o); }
+    o.innerHTML = '<div class="cons-return-card"><b>Zurück zur App</b>' +
+      '<p class="kw-meta">Produkt im Browser gefunden? Den Link kopieren und zum Gegenstand hinzufügen.</p>' +
+      '<button class="sheet-btn ok" data-act="cons-return-add">Web-Link zu Produkt hinzufügen</button>' +
+      '<button class="sheet-btn" data-act="cons-return-close">Zurück</button></div>';
+    o.style.display = "flex";
+  });
   var K_CUST = "zeit_customers";   // Parameter-Keywords   // Ordner „Ohne Baugruppe“ im Projekt   // Vollbild des Titelbilds je Datei
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
   function pref(k) { return prefs[k] !== false; }
@@ -1618,18 +1643,22 @@ function appStart() {
   }
 
   function consHtml() {
-    var list = consList(), rows = "";
+    var all = consList(), list = consSup ? all.filter(function (x) { return x.supplier === consSup; }) : all, rows = "";
+    var sups = all.map(function (x) { return x.supplier || ""; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(function (a, b) { return a.localeCompare(b, "de", { sensitivity: "base" }); });
+    var chips = sups.length ? '<div class="chip-row">' + [""].concat(sups).map(function (v) {
+      return '<button class="seg-btn' + (consSup === v ? " on" : "") + '" data-act="cons-sup" data-val="' + esc(v) + '">' + (v || "Alle") + "</button>";
+    }).join("") + "</div>" : "";
     CONS_CATS.forEach(function (c) {
       var items = list.filter(function (x) { return x.category === c; }).sort(function (a, b) { return a.name.localeCompare(b.name, "de", { sensitivity: "base" }); });
       if (!items.length) return;
       rows += '<div class="pick-head">' + esc(c) + "</div>" + items.map(function (x) {
         return '<div class="pref-row"><button class="kw-tap" data-act="cons-edit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> <span class="kw-meta">' +
-          esc(x.unit) + (x.supplier ? " · " + esc(x.supplier) : "") + (x.note ? " · " + esc(x.note) : "") + "</span></button>" +
-          (x.link ? '<a class="cons-shop" href="' + esc(x.link) + '" target="_blank" rel="noopener">Shop ↗</a>' : "") + "</div>";
+          esc(x.unit) + (x.supplier ? " · " + esc(x.supplier) : "") + (consPriceText(x) ? "<br>" + esc(consPriceText(x)) : "") + (x.note ? " · " + esc(x.note) : "") + "</span></button>" +
+          (x.link ? '<a class="cons-shop" data-id="' + esc(x.id) + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">Shop ↗</a>' : "") + "</div>";
       }).join("");
     });
     return "<h1>Verbrauchsgegenstände</h1><p class=\"sub\">Produkte und Verbrauchsmaterial, z. B. Lack, Brünierung, Bohrer, Kohle, Schleifmittel</p>" +
-      '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>' +
+      '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>' + chips +
       (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
   }
   function normLink(v) {
@@ -1647,6 +1676,11 @@ function appStart() {
       '<label class="kw-l">Bezeichnung</label><input id="consName" class="text-input full" value="' + esc(d.name) + '" placeholder="z. B. Brünierlösung" autocomplete="off">' +
       '<label class="kw-l">Kategorie</label>' + sel("consCat", CONS_CATS, d.category) +
       '<label class="kw-l">Einheit</label>' + sel("consUnit", CONS_UNITS, d.unit) +
+      '<label class="kw-l">Preis</label><div class="sheet-row">' +
+        '<div style="flex:1"><label class="kw-l">Netto €</label><input id="consNet" inputmode="decimal" class="text-input full" value="' + esc(d.priceNet === "" || d.priceNet == null ? "" : String(d.priceNet).replace(".", ",")) + '"></div>' +
+        '<div style="flex:1"><label class="kw-l">Brutto €</label><input id="consGross" inputmode="decimal" class="text-input full" value=""></div>' +
+        '<div style="flex:1"><label class="kw-l">MwSt %</label><input id="consVat" inputmode="decimal" class="text-input full" value="' + esc(String(d.vat === "" || d.vat == null ? 19 : d.vat).replace(".", ",")) + '"></div>' +
+      "</div>" +
       '<label class="kw-l">Lieferant / Shop</label><input id="consSupplier" class="text-input full" value="' + esc(d.supplier || "") + '" placeholder="z. B. Würth, Hornbach" autocomplete="off">' +
       '<label class="kw-l">Link zum Produkt</label><input id="consLink" class="text-input full" value="' + esc(d.link || "") + '" placeholder="https://…" autocomplete="off">' +
       '<button class="sheet-btn" data-act="cons-search">Im Web suchen (Google öffnen)</button>' +
@@ -1657,6 +1691,13 @@ function appStart() {
       (item ? '<button class="sheet-btn" data-act="cons-del" data-id="' + esc(d.id) + '">Löschen</button>' : "");
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
+    var nI = $("consNet"), gI = $("consGross"), vI = $("consVat");
+    var calcG = function () { var n = parseNum(nI.value), v = parseNum(vI.value); if (v === "") v = 19; gI.value = n === "" ? "" : (n * (1 + v / 100)).toFixed(2).replace(".", ","); };
+    var calcN = function () { var g = parseNum(gI.value), v = parseNum(vI.value); if (v === "") v = 19; nI.value = g === "" ? "" : (g / (1 + v / 100)).toFixed(2).replace(".", ","); };
+    nI.addEventListener("input", calcG);
+    gI.addEventListener("input", calcN);
+    vI.addEventListener("input", calcG);
+    if (nI.value) calcG();
   }
   function trashHtml() {
     trashAutoPurge();
@@ -2969,16 +3010,28 @@ function appStart() {
     "cons-save": function (t, id) {
       var name = $("consName").value.trim();
       if (!name) return;
+      var vat = parseNum($("consVat").value);
       var rec = { id: id || genId(), name: name, category: $("consCat").value, unit: $("consUnit").value, note: $("consNote").value.trim(),
-        supplier: $("consSupplier").value.trim(), link: normLink($("consLink").value) };
+        supplier: $("consSupplier").value.trim(), link: normLink($("consLink").value), priceNet: parseNum($("consNet").value), vat: vat === "" ? 19 : vat };
       var list = consList();
       save(K_CONS, id ? list.map(function (x) { return x.id === id ? rec : x; }) : list.concat([rec]));
       closeSheet(); renderMain();
     },
-    "cons-search": function () {
+    "cons-sup": function (t) { consSup = t.getAttribute("data-val") || ""; renderMain(); },
+    "cons-return-close": function () { var o = document.getElementById("consReturn"); if (o) o.style.display = "none"; consPending = null; },
+    "cons-return-add": function () {
+      var o = document.getElementById("consReturn"); if (o) o.style.display = "none";
+      var pend = consPending; consPending = null;
+      var li = $("consLink");
+      if (li) { li.focus(); li.select(); return; }
+      var item = pend && pend.id ? consList().filter(function (y) { return y.id === pend.id; })[0] : null;
+      consForm(item || null);
+    },
+    "cons-search": function (t) {
       var n = ($("consName") ? $("consName").value : "").trim();
       var sup = ($("consSupplier") ? $("consSupplier").value : "").trim();
       if (!n) return;
+      consPending = { id: t.getAttribute("data-id") || "" };
       window.open("https://www.google.com/search?q=" + encodeURIComponent([n, sup, "kaufen"].filter(Boolean).join(" ")), "_blank", "noopener");
     },
     "cons-del": function (t, id) {
@@ -3817,6 +3870,7 @@ function appStart() {
   var COST_PRESETS = {
     variable: [["kfz", "KFZ-Kosten je km", "€ / km"]],
     material: [["stahl", "Stahl", "€ / kg"], ["edelstahl", "Edelstahl", "€ / kg"], ["alu", "Aluminium", "€ / kg"], ["material_sonst", "Sonstige Materialkosten", "€"]],
+    durchlauf: [["marge_durchlauf", "Marge auf Durchlaufprodukte", "%"]],
     verbrauch: [["kohle", "Kohle", "€ / kg"], ["schleif", "Schleifmittel", "€ / Stk."], ["schweissgas", "Schweißgas", "€ / l"], ["zusatz", "Schweißzusatz", "€ / kg"], ["verbrauch_sonst", "Sonstiges Verbrauchsmaterial", "€ pauschal"]]
   };
   function presetRows(list, c) {
@@ -3836,6 +3890,7 @@ function appStart() {
       '<button class="add-row" data-act="cost-add" data-type="variable">+ Variable Kosten anlegen</button>' +
       '<div class="calc-list">' + costRows(c.variable, "variable") + "</div>" +
       '<div class="sec"><h2>Materialkosten</h2></div>' + presetRows(COST_PRESETS.material, c) +
+      '<div class="sec"><h2>Durchlaufprodukte</h2></div>' + presetRows(COST_PRESETS.durchlauf, c) +
       '<div class="sec"><h2>Verbrauchsmaterial</h2></div>' + presetRows(COST_PRESETS.verbrauch, c);
   }
   function openCostSheet(type, id) {
