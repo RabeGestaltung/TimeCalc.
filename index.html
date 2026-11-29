@@ -777,6 +777,19 @@
   .switch::after { top: 1px; left: 1px; }
   .switch.on { background: #34c759 !important; border-color: #8e8e93 !important; }
   .switch.on::after { transform: translateX(20px); }
+  #offerPanel { position: fixed; inset: 0; z-index: 80; background: #fff; color: #000; overflow-y: auto; display: none; }
+  #offerPanel .offer-bar { position: sticky; top: 0; display: flex; gap: 8px; padding: 12px 16px; background: #f2f2f7; border-bottom: 1px solid #d1d1d6; }
+  #offerPanel .offer-bar button { padding: 10px 14px; border-radius: 10px; border: 1px solid #c7c7cc; background: #fff; font-size: 15px; cursor: pointer; }
+  #offerPanel .offer-sheet { padding: 24px 20px; max-width: 760px; margin: 0 auto; }
+  #offerPanel .offer-meta { margin: 4px 0; font-size: 15px; }
+  #offerPanel .offer-tbl, #offerPanel .offer-sum { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  #offerPanel .offer-tbl th, #offerPanel .offer-tbl td, #offerPanel .offer-sum td, #offerPanel .offer-sum th { border-bottom: 1px solid #d1d1d6; padding: 8px 6px; text-align: left; }
+  #offerPanel .r { text-align: right; }
+  #offerPanel .offer-sum { width: 60%; margin-left: auto; }
+  #offerPanel .offer-h2 { font-size: 16px; margin-top: 22px; }
+  #offerPanel .offer-text { white-space: pre-wrap; font: inherit; font-size: 14px; }
+  @media print { body > *:not(#offerPanel) { display: none !important; } #offerPanel { position: static; display: block !important; } #offerPanel .offer-bar { display: none; } #offerPanel .offer-sheet { padding: 0; } }
+  .cl-pass { display: block; margin: 4px 2px 10px; }
   .mat-add { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
   .mat-add .text-input { flex: 1 1 120px; }
   .link-btn { background: none; border: 0; color: #007aff; font: inherit; font-size: 15px; cursor: pointer; }
@@ -1778,13 +1791,19 @@ function appStart() {
       if (!items.length) return;
       rows += '<div class="pick-head">' + esc(c) + "</div>" + items.map(function (x) {
         return '<div class="pref-row"><button class="kw-tap" data-act="cons-edit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> <span class="kw-meta">' +
-          esc(x.unit) + (x.supplier ? " · " + esc(x.supplier) : "") + (consPriceText(x) ? "<br>" + esc(consPriceText(x)) : "") + (x.note ? " · " + esc(x.note) : "") + "</span></button>" +
+          esc(x.unit) + (x.supplier ? " · " + esc(x.supplier) : "") + (consPriceText(x) ? "<br>" + esc(consPriceText(x)) : "") + (x.note ? " · " + esc(x.note) : "") +
+          (x.place ? "<br>Lagerort: " + esc(x.place) : "") +
+          (x.stock !== undefined && x.stock !== "" ? "<br>Bestand: " + esc(String(x.stock)) + " " + esc(x.unit) + (consLow(x) ? ' <b class="cons-low">· Nachbestellen</b>' : "") : "") + "</span></button>" +
           (x.link ? '<a class="cons-shop" data-id="' + esc(x.id) + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">Shop ↗</a>' : "") + "</div>";
       }).join("");
     });
     return "<h1>Verbrauchsgegenstände</h1><p class=\"sub\">Produkte und Verbrauchsmaterial, z. B. Lack, Brünierung, Bohrer, Kohle, Schleifmittel</p>" +
       '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>' + chips +
       (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
+  }
+  // Bestand unter Mindestbestand?
+  function consLow(x) {
+    return x.minStock !== undefined && x.minStock !== "" && x.stock !== undefined && x.stock !== "" && Number(x.stock) <= Number(x.minStock);
   }
   function normLink(v) {
     v = String(v || "").trim();
@@ -1801,11 +1820,19 @@ function appStart() {
       '<label class="kw-l">Bezeichnung</label><input id="consName" class="text-input full" value="' + esc(d.name) + '" placeholder="z. B. Brünierlösung" autocomplete="off">' +
       '<label class="kw-l">Kategorie</label>' + sel("consCat", CONS_CATS, d.category) +
       '<label class="kw-l">Einheit</label>' + sel("consUnit", CONS_UNITS, d.unit) +
+      '<label class="kw-l">Lager</label><div class="sheet-row">' +
+        '<div style="flex:1"><label class="kw-l">Bestand</label><input id="consStock" inputmode="decimal" class="text-input full" value="' + esc(d.stock === undefined || d.stock === "" ? "" : String(d.stock)) + '"></div>' +
+        '<div style="flex:1"><label class="kw-l">Mindestbestand</label><input id="consMin" inputmode="decimal" class="text-input full" value="' + esc(d.minStock === undefined || d.minStock === "" ? "" : String(d.minStock)) + '"></div>' +
+      "</div>" +
+      '<label class="kw-l">Lagerort</label><input id="consPlace" class="text-input full" value="' + esc(d.place || "") + '" placeholder="z. B. Regal 2, Schrank links" autocomplete="off">' +
       '<label class="kw-l">Preis</label><div class="sheet-row">' +
         '<div style="flex:1"><label class="kw-l">Netto €</label><input id="consNet" inputmode="decimal" class="text-input full" value="' + esc(d.priceNet === "" || d.priceNet == null ? "" : String(d.priceNet).replace(".", ",")) + '"></div>' +
         '<div style="flex:1"><label class="kw-l">Brutto €</label><input id="consGross" inputmode="decimal" class="text-input full" value=""></div>' +
         '<div style="flex:1"><label class="kw-l">MwSt %</label><input id="consVat" inputmode="decimal" class="text-input full" value="' + esc(String(d.vat === "" || d.vat == null ? prefVat() : d.vat).replace(".", ",")) + '"></div>' +
       "</div>" +
+      (d.priceHist && d.priceHist.length ? '<div class="kw-meta kw-pad">Preisverlauf: ' + d.priceHist.slice().reverse().map(function (h) {
+        return esc(fmtWhen(h.until).split(",")[0]) + " bis: " + esc(String(h.net).replace(".", ",")) + " € netto";
+      }).join(" · ") + "</div>" : "") +
       '<label class="kw-l">Lieferant / Shop</label><input id="consSupplier" class="text-input full" value="' + esc(d.supplier || "") + '" placeholder="z. B. Würth, Hornbach" autocomplete="off">' +
       '<label class="kw-l">Link zum Produkt</label><input id="consLink" class="text-input full" value="' + esc(d.link || "") + '" placeholder="https://…" autocomplete="off">' +
       '<button class="sheet-btn" data-act="cons-search">Im Web suchen (Google öffnen)</button>' +
@@ -2715,6 +2742,51 @@ function appStart() {
       renderMain();
     },
     "calc-save": function () { st.calcId = null; renderMain(); },
+    "calc-line-pass": function (t) {
+      var idx = parseInt(t.getAttribute("data-i"), 10);
+      var calcs = load("zeit_calcs", []).map(function (x) {
+        if (x.id !== st.calcId) return x;
+        var L = (x.lines || []).slice();
+        L[idx] = Object.assign({}, L[idx] || {}, { pass: !(L[idx] && L[idx].pass) });
+        return Object.assign({}, x, { lines: L });
+      });
+      save("zeit_calcs", calcs);
+      renderMain();
+    },
+    "calc-tpl-save": function () {
+      var c = load("zeit_calcs", []).filter(function (x) { return x.id === st.calcId; })[0];
+      if (!c || !(c.lines || []).length) { alert("Bitte zuerst Positionen anlegen."); return; }
+      var tpls = (load(K_TPL, []) || []).slice();
+      tpls.unshift({ id: genId(), name: c.project || (c.lines[0].name || "Vorlage"), at: Date.now(), lines: JSON.parse(JSON.stringify(c.lines)), text: c.text || "" });
+      setLocal(K_TPL, tpls.slice(0, 30));
+      alert("Vorlage gespeichert.");
+    },
+    "calc-tpl-pick": function () {
+      var tpls = load(K_TPL, []) || [];
+      if (!tpls.length) { alert("Noch keine Vorlagen gespeichert."); return; }
+      $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Vorlage wählen</div>' +
+        tpls.map(function (t) {
+          return '<button class="sheet-btn" data-act="calc-tpl-ask" data-id="' + esc(t.id) + '">' + esc(t.name) + " · " + (t.lines || []).length + " Positionen</button>";
+        }).join("") + '<button class="sheet-btn" data-act="sheet-close">Abbrechen</button>';
+      $("sheetOverlay").classList.add("open"); $("sheet").classList.add("open");
+    },
+    "calc-tpl-ask": function (t, id) {
+      st.tplId = id;
+      askChange("Vorlage übernehmen", "Die aktuellen Positionen und die Textkalkulation werden durch die Vorlage ersetzt. Fortfahren?", "calc-tpl-use");
+    },
+    "calc-tpl-use": function () {
+      closeSheet();
+      var tpl = (load(K_TPL, []) || []).filter(function (x) { return x.id === st.tplId; })[0];
+      if (!tpl) return;
+      var calcs = load("zeit_calcs", []).map(function (x) {
+        return x.id === st.calcId ? Object.assign({}, x, { lines: JSON.parse(JSON.stringify(tpl.lines || [])), text: tpl.text || "" }) : x;
+      });
+      save("zeit_calcs", calcs);
+      renderMain();
+    },
+    "offer-open": function (t, id) { offerOpen(id); },
+    "offer-close": function () { var o = $("offerPanel"); if (o) o.style.display = "none"; },
+    "offer-print": function () { window.print(); },
     "calc-del": function (t, id) {
       askDelete("Wirklich löschen?", "Die Kalkulation wird gelöscht.", "calc-del-ok", id);
     },
@@ -3196,7 +3268,13 @@ function appStart() {
       var vat = parseNum($("consVat").value);
       var rec = { id: id || genId(), name: name, category: $("consCat").value, unit: $("consUnit").value, note: $("consNote").value.trim(),
         supplier: $("consSupplier").value.trim(), link: normLink($("consLink").value), priceNet: parseNum($("consNet").value), vat: vat === "" ? prefVat() : vat };
-      var list = consList();
+      var stock = parseNum($("consStock").value), minS = parseNum($("consMin").value);
+      rec.stock = stock === "" ? "" : stock; rec.minStock = minS === "" ? "" : minS; rec.place = $("consPlace").value.trim();
+      var list = consList(), prev = id ? list.filter(function (x) { return x.id === id; })[0] : null;
+      rec.priceHist = prev && Array.isArray(prev.priceHist) ? prev.priceHist.slice() : [];
+      if (prev && prev.priceNet !== "" && prev.priceNet != null && rec.priceNet !== "" && Number(prev.priceNet) !== Number(rec.priceNet)) {
+        rec.priceHist.push({ until: Date.now(), net: prev.priceNet });
+      }
       save(K_CONS, id ? list.map(function (x) { return x.id === id ? rec : x; }) : list.concat([rec]));
       closeSheet(); renderMain();
     },
@@ -5135,6 +5213,46 @@ function appStart() {
     });
     return { hours: hours, cost: cost };
   }
+  var K_TPL = "zeit_calctpl";
+  // Angebotsansicht: druckbare Seite aus einer Kalkulation (über Drucken als PDF speicherbar)
+  function offerOpen(id) {
+    var c = load("zeit_calcs", []).filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    var cu = c.customerId ? st.customers.filter(function (x) { return x.id === c.customerId; })[0] : null;
+    var margeRate = parseFloat(String((loadCosts().preset || {}).marge_durchlauf || "0").replace(",", ".")) || 0;
+    var vat = prefVat();
+    var eur = function (n) { return Number(n).toFixed(2).replace(".", ",") + " €"; };
+    var net = 0;
+    var rows = (c.lines || []).map(function (ln) {
+      var unitP = calcNum(ln.price) * (ln.pass ? 1 + margeRate / 100 : 1);
+      var amount = calcNum(ln.qty) * unitP;
+      net += amount;
+      return "<tr><td>" + esc(ln.name || "") + "</td><td class=\"r\">" + esc(ln.qty || "") + "</td><td>" + esc(ln.unit || "") +
+        '</td><td class="r">' + eur(unitP) + '</td><td class="r">' + eur(amount) + "</td></tr>";
+    }).join("");
+    var html = '<div class="offer-bar"><button onclick="window.__offerPrint()">Drucken / als PDF speichern</button> <button data-act="offer-close">Schließen</button></div>' +
+      '<div class="offer-sheet">' +
+      "<h1>Angebot</h1>" +
+      '<p class="offer-meta">Datum: ' + new Date().toLocaleDateString("de-DE") + "</p>" +
+      (cu ? '<p class="offer-meta"><b>' + esc(cu.name || "") + "</b>" + (cu.address ? "<br>" + esc(cu.address) : "") + "</p>" : "") +
+      (c.project ? '<p class="offer-meta">Projekt: ' + esc(c.project) + "</p>" : "") +
+      '<table class="offer-tbl"><thead><tr><th>Position</th><th class="r">Menge</th><th>Einheit</th><th class="r">Einzelpreis netto</th><th class="r">Betrag netto</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="5">Keine Positionen</td></tr>') + "</tbody></table>" +
+      '<table class="offer-sum"><tr><td>Netto</td><td class="r">' + eur(net) + "</td></tr>" +
+      "<tr><td>MwSt " + String(vat).replace(".", ",") + " %</td><td class=\"r\">" + eur(net * vat / 100) + "</td></tr>" +
+      "<tr><th>Brutto</th><th class=\"r\">" + eur(net * (1 + vat / 100)) + "</th></tr></table>" +
+      (c.text ? '<h2 class="offer-h2">Leistungsbeschreibung</h2><pre class="offer-text">' + esc(c.text) + "</pre>" : "") +
+      "</div>";
+    var o = $("offerPanel");
+    if (!o) {
+      o = document.createElement("div"); o.id = "offerPanel";
+      document.body.appendChild(o);
+      window.__offerPrint = function () { window.print(); };
+    }
+    o.innerHTML = html;
+    o.style.display = "block";
+    o.scrollTop = 0;
+  }
   function calcDetailHtml(id) {
     var calcs = load("zeit_calcs", []);
     var c = calcs.filter(function (x) { return x.id === id; })[0];
@@ -5143,6 +5261,9 @@ function appStart() {
     var lines = Array.isArray(c.lines) ? c.lines : [];
     var t = calcTotals(lines);
     var est = calcEstimate(c.text);
+    var margeRate = parseFloat(String((loadCosts().preset || {}).marge_durchlauf || "0").replace(",", ".")) || 0;
+    var passCount = lines.filter(function (ln) { return ln.pass; }).length;
+    var saleNet = lines.reduce(function (a, ln) { return a + calcLineAmount(ln) * (ln.pass ? 1 + margeRate / 100 : 1); }, 0);
     var totSec = t.hours * 3600 + est.sec;
     var totCost = t.cost + est.labor + est.material;
     var estRows = est.rows.map(function (r) {
@@ -5163,7 +5284,8 @@ function appStart() {
         '<input type="text" class="text-input" data-clf="unit" data-i="' + i + '" placeholder="Einheit" value="' + esc(ln.unit || "") + '">' +
         '<input type="text" inputmode="decimal" class="text-input" data-clf="price" data-i="' + i + '" placeholder="€ / Einh." value="' + esc(ln.price || "") + '">' +
         '<span class="cl-sum">' + calcNum(calcLineAmount(ln)).toFixed(2).replace(".", ",") + ' €</span>' +
-        '<button class="cl-del" data-act="calc-line-del" data-i="' + i + '" aria-label="Löschen">×</button></div></div>';
+        '<button class="cl-del" data-act="calc-line-del" data-i="' + i + '" aria-label="Löschen">×</button></div>' +
+        '<button class="link-btn cl-pass" data-act="calc-line-pass" data-i="' + i + '">' + (ln.pass ? "✓ Durchlaufprodukt (mit Marge)" : "Als Durchlaufprodukt markieren") + "</button></div>";
     }).join("") : '<div class="empty">Noch keine Positionen.</div>';
     var dd = st.calcDD;
     var custList = dd === "cust" ? '<div class="calc-dd">' + st.customers.map(function (x) {
@@ -5179,7 +5301,12 @@ function appStart() {
       '<div class="calc-total card">' +
         '<div class="kv"><span>Gesamtzeit</span><b class="mono">' + hms(totSec) + "</b></div>" +
         '<div class="kv"><span>Gesamtkosten</span><b>' + totCost.toFixed(2).replace(".", ",") + " €</b></div>" +
+        (passCount ? '<div class="kv"><span>Marge Durchlaufprodukte (' + String(margeRate).replace(".", ",") + " %)</span><b>" + (saleNet - t.cost).toFixed(2).replace(".", ",") + " €</b></div>" +
+          '<div class="kv"><span>Verkaufspreis netto</span><b>' + saleNet.toFixed(2).replace(".", ",") + " €</b></div>" : "") +
       "</div>" +
+      '<div class="sheet-row"><button class="sheet-btn half" data-act="calc-tpl-save">Als Vorlage speichern</button>' +
+      '<button class="sheet-btn half" data-act="calc-tpl-pick">Aus Vorlage übernehmen</button></div>' +
+      '<button class="sheet-btn" data-act="offer-open" data-id="' + esc(id) + '">Angebot anzeigen und drucken</button>' +
       '<div class="calc-assign">' +
         '<div class="calc-assign-col"><button class="sheet-btn" data-act="calc-dd" data-val="cust">' + (cu ? "Kunde: " + esc(cu.name) : "Kundenprofil hinzufügen") + " ›</button>" + custList + "</div>" +
         '<div class="calc-assign-col"><button class="sheet-btn" data-act="calc-dd" data-val="proj">' + (c.project ? "Projekt: " + esc(c.project) : "Projekt zuordnen") + " ›</button>" + projList + "</div>" +
