@@ -3063,6 +3063,11 @@ function appStart() {
       closeSheet();
       var mm = st.modal;
       $("modalOverlay").classList.remove("open");
+      // Ungespeicherte Zeiterfassung (Draft mit Zeit, Titel, Bildern oder Parametern) ebenfalls in den Papierkorb
+      if (mm && mm.isNew === true && (mm.dur || mm.start || mm.name || (mm.params && mm.params.length) || (st.imgs && st.imgs.length))) {
+        var dn = Object.assign({}, mm, { isNew: false });
+        trashAdd("entry", dn.name || "Unbenannter Arbeitsschritt", { entry: dn, images: (st.imgs || []).slice() }, dn.project || "");
+      }
       if (mm && mm.isNew === false && mm.id) {
         var de2 = st.entries.filter(function (e) { return e.id === mm.id; })[0];
         if (de2) trashAdd("entry", de2.name || "Unbenannter Arbeitsschritt", { entry: de2, images: imgsOf(mm.id) }, de2.project || "");
