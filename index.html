@@ -954,6 +954,13 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
   .swipe .kw-del { display: none; }
   .swipe .pref-row { border-bottom: none; }
 }
+/* Sortier-Knopf: Chips klappen darunter auf */
+.sort-wrap { margin: 0 0 10px; }
+.sort-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 10px 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; }
+.sort-toggle b { font-weight: 600; }
+.sort-toggle svg { flex: none; color: #8E8E93; transition: transform .2s ease; }
+.sort-toggle.open svg { transform: rotate(180deg); }
+.sort-wrap .sort-bar { margin-top: 8px; }
 /* Leere Aktionsleiste (außerhalb der Zeiterfassung) nicht als weiße Pille zeigen */
 #actions:empty { display: none !important; }
 </style>
@@ -1677,12 +1684,19 @@ function appStart() {
   }
   var K_ORDER = "zeit_order";
   function orderOf(scope) { var o = load(K_ORDER, {}) || {}; return Array.isArray(o[scope]) ? o[scope] : []; }
+  // Sortierchips sind hinter einem Knopf versteckt; Tippen klappt die Chips auf
   function sortBarHtml(scope) {
     var cur = sortMode(scope);
     var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : scope === "params" ? KW_SORT_MODES : SORT_MODES;
-    return '<div class="seg chip-row sort-bar">' + modes.map(function (m) {
+    var curLabel = modes.filter(function (m) { return m[0] === cur; })[0];
+    var open = st.sortOpen === scope;
+    var head = '<button class="sort-toggle' + (open ? " open" : "") + '" data-act="sort-toggle" data-id="' + scope + '" aria-expanded="' + (open ? "true" : "false") + '">' +
+      '<span class="sort-toggle-l">Sortieren: <b>' + esc(curLabel ? curLabel[1] : "") + "</b></span>" +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
+    if (!open) return '<div class="sort-wrap">' + head + "</div>";
+    return '<div class="sort-wrap">' + head + '<div class="seg chip-row sort-bar">' + modes.map(function (m) {
       return '<button class="seg-btn' + (cur === m[0] ? " on" : "") + '" data-act="sort-set" data-id="' + scope + '" data-val="' + m[0] + '">' + m[1] + "</button>";
-    }).join("") + "</div>";
+    }).join("") + "</div></div>";
   }
   // items: [{name, time, created, obj}] – "Zeit" = meiste zuerst, "Erstellt" = neueste zuerst, "A–Z" alphabetisch
   function sortItems(items, scope) {
@@ -3234,6 +3248,7 @@ function appStart() {
     "daybk-dl": function (t, id) { dayBkDownload(id); },
     "trash-filter": function (t) { st.trashKind = t.getAttribute("data-val"); renderMain(); },
     "kw-fold": function () { st.kwListOpen = !st.kwListOpen; renderMain(); },
+    "sort-toggle": function (t, id) { st.sortOpen = st.sortOpen === id ? null : id; renderMain(); },
     "sort-set": function (t, id) { var m = sortMap(); m[id] = t.getAttribute("data-val"); setLocal(K_SORTMAP, m); renderMain(); },
     "firma-save": function () {
       save(K_FIRMA, firmaRead());
