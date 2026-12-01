@@ -943,14 +943,14 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .draft-host #procArea { grid-column: 1 / span 2; order: 5; }
 /* Wischen zum Löschen: nur auf Mobilgeräten */
 .swipe { position: relative; margin-bottom: 10px; }
-.swipe .swipe-main { position: relative; background: #fff; border-radius: 16px; }
+.swipe .swipe-main { position: relative; z-index: 1; background: #fff; border-radius: 16px; }
 .swipe .swipe-main > .card { margin: 0 !important; }
 .swipe .swipe-del { display: none; }
 @media (max-width: 640px) {
   .swipe { overflow: hidden; border-radius: 16px; }
   .swipe .swipe-main { transition: transform .22s ease; }
   .swipe.open .swipe-main { transform: translateX(-88px); }
-  .swipe .swipe-del { display: block; position: absolute; right: 0; top: 0; bottom: 0; width: 88px; border: none; background: #E10600; color: #fff; font-weight: 600; font-size: 15px; font-family: inherit; }
+  .swipe .swipe-del { display: block; position: absolute; z-index: 0; right: 0; top: 0; bottom: 0; width: 88px; border: none; background: #E10600; color: #fff; font-weight: 600; font-size: 15px; font-family: inherit; }
   .swipe .kw-del { display: none; }
   .swipe .pref-row { border-bottom: none; }
 }
@@ -3890,7 +3890,7 @@ function appStart() {
     }
     function blocked(t) {
       if (!t || !t.closest) return true;
-      if (t.closest("input, textarea, select, [contenteditable], .qty-wheel-wrap, .qty-wheel, .pw, .pw-wrap, .modal, .dtop, .sbox, .drawer")) return true;
+      if (t.closest("input, textarea, select, [contenteditable], .qty-wheel-wrap, .qty-wheel, .pw, .pw-wrap, .modal, .dtop, .sbox, .drawer, .swipe")) return true;
       var a = document.activeElement;
       if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) return true;
       // Kunde im Bearbeitungsmodus oder neuer Kunde: ungespeicherte Eingaben nicht verwerfen
