@@ -5965,6 +5965,7 @@ function appStart() {
   // Wischen nach links: zeigt "Löschen" (nur Touchgeräte)
   var swSt = null, swSkip = false;
   document.addEventListener("touchstart", function (e) {
+    swSkip = false;
     var w = e.target.closest ? e.target.closest(".swipe") : null;
     document.querySelectorAll(".swipe.open").forEach(function (o) { if (o !== w) o.classList.remove("open"); });
     if (!w) { swSt = null; return; }
