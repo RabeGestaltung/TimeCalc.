@@ -949,7 +949,7 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 @media (max-width: 640px) {
   .swipe { overflow: hidden; border-radius: 16px; }
   .swipe .swipe-main { transition: transform .22s ease; }
-  .swipe.open .swipe-main { transform: translateX(-88px); }
+  .swipe.open .swipe-main { transform: translateX(-96px); }
   .swipe .swipe-del { display: block; position: absolute; z-index: 0; right: 0; top: 0; bottom: 0; width: 88px; border: none; border-radius: 16px; background: #E10600; color: #fff; font-weight: 600; font-size: 15px; font-family: inherit; }
   .swipe .kw-del { display: none; }
   .swipe .pref-row { border-bottom: none; }
@@ -5988,14 +5988,14 @@ function appStart() {
     var dx = e.touches[0].clientX - swSt.x;
     if (Math.abs(dx) > 8) swSt.moved = true;
     swSt.dx = dx;
-    var base = swSt.w.classList.contains("open") ? -88 : 0;
-    var t = Math.max(-88, Math.min(0, base + dx));
+    var base = swSt.w.classList.contains("open") ? -96 : 0;
+    var t = Math.max(-96, Math.min(0, base + dx));
     swSt.m.style.transition = "none";
     swSt.m.style.transform = "translateX(" + t + "px)";
   }, { passive: true });
   document.addEventListener("touchend", function () {
     if (!swSt) return;
-    var base = swSt.w.classList.contains("open") ? -88 : 0;
+    var base = swSt.w.classList.contains("open") ? -96 : 0;
     swSt.w.classList.toggle("open", base + swSt.dx < -44);
     swSt.m.style.transition = "";
     swSt.m.style.transform = "";
