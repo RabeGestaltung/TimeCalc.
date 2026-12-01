@@ -941,6 +941,19 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .draft-host .m-body > .field[data-f="qty"] { grid-column: 2; order: 3; }
 .draft-host #paramArea { grid-column: 1 / span 2; order: 4; }
 .draft-host #procArea { grid-column: 1 / span 2; order: 5; }
+/* Wischen zum Löschen: nur auf Mobilgeräten */
+.swipe { position: relative; margin-bottom: 10px; }
+.swipe .swipe-main { position: relative; background: #fff; border-radius: 16px; }
+.swipe .swipe-main > .card { margin: 0 !important; }
+.swipe .swipe-del { display: none; }
+@media (max-width: 640px) {
+  .swipe { overflow: hidden; border-radius: 16px; }
+  .swipe .swipe-main { transition: transform .22s ease; }
+  .swipe.open .swipe-main { transform: translateX(-88px); }
+  .swipe .swipe-del { display: block; position: absolute; right: 0; top: 0; bottom: 0; width: 88px; border: none; background: #E10600; color: #fff; font-weight: 600; font-size: 15px; font-family: inherit; }
+  .swipe .kw-del { display: none; }
+  .swipe .pref-row { border-bottom: none; }
+}
 </style>
 </head>
 <body>
@@ -1823,7 +1836,10 @@ function appStart() {
   function projRows() {
     var list = sortedProjects();
     return list.length
-      ? list.map(projCard).join("")
+      ? list.map(function (p) {
+          return '<div class="swipe"><div class="swipe-main">' + projCard(p) + '</div>' +
+            '<button class="swipe-del" data-act="p-del" data-id="' + esc(p.name) + '">Löschen</button></div>';
+        }).join("")
       : '<div class="empty">' + (st.query ? "Keine Treffer für „" + esc(st.query) + "“." : "Noch keine Projekte. Lege oben ein neues an.") + "</div>";
   }
 
@@ -5861,9 +5877,10 @@ function appStart() {
   }
   function kwRowHtml(k) {
     var labels = (k.params || []).map(function (p) { return p.label; }).join(", ");
-    return '<div class="pref-row"><button class="kw-tap" data-act="kw-edit" data-id="' + esc(k.word) + '"><b>' + esc(k.word) +
+    return '<div class="swipe"><div class="swipe-main"><div class="pref-row"><button class="kw-tap" data-act="kw-edit" data-id="' + esc(k.word) + '"><b>' + esc(k.word) +
       '</b> <span class="kw-meta">' + esc((k.process ? k.process + " · " : "") + labels) + "</span></button>" +
-      '<button class="kw-del" data-act="kw-del" data-id="' + esc(k.word) + '">Löschen</button></div>';
+      '<button class="kw-del" data-act="kw-del" data-id="' + esc(k.word) + '">Löschen</button></div></div>' +
+      '<button class="swipe-del" data-act="kw-del" data-id="' + esc(k.word) + '">Löschen</button></div>';
   }
   // Sortierleiste + Liste; bei Sortierung nach Verfahrensgruppen je Gruppe ein eigener Rahmen mit Titel
   function kwBodyHtml() {
@@ -5945,6 +5962,36 @@ function appStart() {
     el.classList.toggle("ok", /^Verbunden/.test(msg));
     el.classList.toggle("bad", /^Fehler/.test(msg));
   }
+  // Wischen nach links: zeigt "Löschen" (nur Touchgeräte)
+  var swSt = null, swSkip = false;
+  document.addEventListener("touchstart", function (e) {
+    var w = e.target.closest ? e.target.closest(".swipe") : null;
+    document.querySelectorAll(".swipe.open").forEach(function (o) { if (o !== w) o.classList.remove("open"); });
+    if (!w) { swSt = null; return; }
+    swSt = { w: w, m: w.querySelector(".swipe-main"), x: e.touches[0].clientX, dx: 0, moved: false };
+  }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (!swSt || !swSt.m) return;
+    var dx = e.touches[0].clientX - swSt.x;
+    if (Math.abs(dx) > 8) swSt.moved = true;
+    swSt.dx = dx;
+    var base = swSt.w.classList.contains("open") ? -88 : 0;
+    var t = Math.max(-88, Math.min(0, base + dx));
+    swSt.m.style.transition = "none";
+    swSt.m.style.transform = "translateX(" + t + "px)";
+  }, { passive: true });
+  document.addEventListener("touchend", function () {
+    if (!swSt) return;
+    var base = swSt.w.classList.contains("open") ? -88 : 0;
+    swSt.w.classList.toggle("open", base + swSt.dx < -44);
+    swSt.m.style.transition = "";
+    swSt.m.style.transform = "";
+    if (swSt.moved) swSkip = true;
+    swSt = null;
+  }, { passive: true });
+  document.addEventListener("click", function (e) {
+    if (swSkip) { swSkip = false; e.stopPropagation(); e.preventDefault(); }
+  }, true);
   function shakeConnect() {
     var b = document.querySelector("#sheet .conn-box");
     if (!b) return;
