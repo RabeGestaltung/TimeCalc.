@@ -1757,10 +1757,10 @@ function appStart() {
       th += "</div>";
     }
     var qtyTxt = e.qty ? '<div class="qty">' + e.qty + (e.qty === 1 ? " Stück" : " Stk.") + "</div>" : "";
-    return '<button class="card entry" data-act="open-entry" data-id="' + esc(e.id) + '">' + th +
+    return swipeWrap('<button class="card entry" data-act="open-entry" data-id="' + esc(e.id) + '">' + th +
       '<div class="entry-main"><div class="entry-name">' + esc(e.name) + "</div></div>" +
       '<div class="entry-right"><div class="entry-dur mono">' + hms(e.duration) + "</div>" + qtyTxt +
-      '<span class="tag" style="background:' + c.bg + ";color:" + c.dot + '">' + esc(e.project) + "</span></div></button>";
+      '<span class="tag" style="background:' + c.bg + ";color:" + c.dot + '">' + esc(e.project) + "</span></div></button>", "entry-del-ask", e.id);
   }
   function entryList(list) {
     if (!list.length) return '<div class="empty">Noch keine Zeit erfasst. Starte den Timer, um deinen ersten Arbeitsschritt anzulegen.</div>';
@@ -1859,11 +1859,11 @@ function appStart() {
 
   function groupCard(gs) {
     var c = groupColor(gs.group);
-    return '<button class="card proj" data-dk="' + esc(gs.group.id) + '" data-act="open-group" data-id="' + esc(gs.group.id) + '">' +
+    return swipeWrap('<button class="card proj" data-dk="' + esc(gs.group.id) + '" data-act="open-group" data-id="' + esc(gs.group.id) + '">' +
       iconBox("g", gs.group.id, c.bg, c.dot, 26) +
       '<div class="proj-main"><div class="proj-name">' + esc(gs.group.name) + '</div><div class="proj-sub mono">' +
       hms(gs.total) + " · " + countLabel(gs.count, "Arbeitsschritt", "Arbeitsschritte") + "</div></div>" +
-      '<span class="chev">' + ICO_R + "</span></button>";
+      '<span class="chev">' + ICO_R + "</span></button>", "del-group", gs.group.id);
   }
 
   function newGroupRow() {
@@ -1981,9 +1981,9 @@ function appStart() {
       var sub = [hms(e.duration), e.qty ? e.qty + " Stk." : ""].filter(Boolean).join(" · ");
       var ico = e.cover ? '<img class="file-thumb" src="' + e.cover + '" alt="">'
         : '<span class="file-ico" style="color:' + c.dot + '">' + doc + "</span>";
-      return '<button class="card file-row" data-act="open-entry" data-id="' + esc(e.id) + '">' + ico +
+      return swipeWrap('<button class="card file-row" data-act="open-entry" data-id="' + esc(e.id) + '">' + ico +
         '<div class="file-main"><div class="file-name">' + esc(e.name) + '</div><div class="file-sub mono">' + esc(sub) + "</div></div>" +
-        '<span class="chev">' + ICO_R + "</span></button>";
+        '<span class="chev">' + ICO_R + "</span></button>", "entry-del-ask", e.id);
     }).join("") + "</div>";
   }
   function groupDetailHtml(id) {
@@ -3658,6 +3658,14 @@ function appStart() {
       st.kwDraft = { word: k.word, process: k.process || "", params: copyParams(k.params) };
       kwEditor();
     },
+    "entry-del-ask": function (t, id) {
+      askDelete("Wirklich löschen?", "Der Arbeitsschritt wird in den Papierkorb verschoben und bleibt dort 30 Tage erhalten.", "entry-del-ok", id);
+    },
+    "entry-del-ok": function (t, id) {
+      closeSheet();
+      delEntry(id);
+      renderMain();
+    },
     "kw-del": function (t, id) {
       askDelete("Wirklich löschen?", "Das Keyword „" + esc(id) + "“ wird gelöscht.", "kw-del-ok", id);
     },
@@ -5075,8 +5083,8 @@ function appStart() {
     var rows = list.length ? list.map(function (c) {
       var ini = (c.name || "?").split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("");
       var av = c.cover ? '<img class="cust-av" src="' + c.cover + '" alt="">' : '<span class="cust-av cust-av-ph">' + esc(ini) + "</span>";
-      return '<button class="card proj" data-act="cust-open" data-id="' + esc(c.id) + '">' + av + '<div class="proj-main"><div class="proj-name">' + esc(c.name) +
-        '</div><div class="proj-sub">' + esc(c.projectName) + (c.phone ? " · " + esc(c.phone) : "") + '</div></div><span class="chev">' + ICO_R + "</span></button>";
+      return swipeWrap('<button class="card proj" data-act="cust-open" data-id="' + esc(c.id) + '">' + av + '<div class="proj-main"><div class="proj-name">' + esc(c.name) +
+        '</div><div class="proj-sub">' + esc(c.projectName) + (c.phone ? " · " + esc(c.phone) : "") + '</div></div><span class="chev">' + ICO_R + "</span></button>", "cust-del-ask", c.id);
     }).join("") : '<div class="empty">Noch keine Kunden angelegt. Lege den ersten Kunden an, dann kannst du ihm Projekte und Kalkulationen zuordnen.</div>';
     return "<h1>Kunden</h1><p class=\"sub\">Kontakt und Standort. Jeder Kunde kann mit Projekten verknüpft werden.</p>" +
       '<button class="add-row" data-act="cust-new"><span style="font-size:20px;line-height:1">+</span> Kunde anlegen</button>' + sortBarHtml("customers") +
@@ -5577,7 +5585,7 @@ function appStart() {
       ? sortItems(list.map(function (c) { return { name: c.project || c.name || "", time: c.updated || c.created || 0, created: c.created || 0, obj: c }; }), "calcs").map(function (v) {
           var c = v.obj;
           var title = c.project || c.name;
-          return '<button class="card calc-item" data-act="calc-open" data-id="' + esc(c.id) + '"><b>' + esc(title) + "</b></button>";
+          return swipeWrap('<button class="card calc-item" data-act="calc-open" data-id="' + esc(c.id) + '"><b>' + esc(title) + "</b></button>", "calc-del", c.id);
         }).join("")
       : '<div class="empty">Noch keine Kalkulation.</div>';
     return "<h1>Kalkulation</h1>" +
@@ -5874,6 +5882,10 @@ function appStart() {
     if (!q) return true;
     var labels = (k.params || []).map(function (p) { return p.label; }).join(" ");
     return ((k.word || "") + " " + (k.process || "") + " " + labels).toLowerCase().indexOf(q) >= 0;
+  }
+  // Karte mit Wischen-nach-links-Löschen (nur mobil sichtbar)
+  function swipeWrap(inner, act, id) {
+    return '<div class="swipe"><div class="swipe-main">' + inner + '</div><button class="swipe-del" data-act="' + act + '" data-id="' + esc(id) + '">Löschen</button></div>';
   }
   function kwRowHtml(k) {
     var labels = (k.params || []).map(function (p) { return p.label; }).join(", ");
