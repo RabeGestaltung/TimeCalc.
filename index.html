@@ -965,15 +965,9 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .sort-toggle { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .sort-toggle.open { background: #2A78D6; color: #fff; border-color: #2A78D6; }
 .sort-wrap .sort-bar { margin-top: 8px; align-self: stretch; }
-/* Infofeld: halbe Bildschirmhöhe, unabhängig von den Bildern */
-.info-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; height: 50vh; min-height: 240px; box-sizing: border-box; display: flex; flex-direction: column; }
-.info-lbl { font-size: 12px; color: var(--muted, #8E8E93); margin-bottom: 6px; }
-.info-text { flex: 1; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.4; padding: 0; }
-/* Bilder: Bereich nur geöffnet, wenn ausgewählt */
-.img-toggle { cursor: pointer; user-select: none; }
-.img-tog-ch { display: inline-block; transition: transform .2s ease; }
-.img-collapsed .img-tog-ch { transform: rotate(-90deg); }
-.img-collapsed .upload, .img-collapsed #imgGrid { display: none !important; }
+/* Infofeld: normales Eingabefeld in der Reihe der Felder */
+.draft-host .m-body > .field[data-f="info"] { grid-column: 1 / -1 !important; }
+.draft-host .m-body > .field[data-f="info"] .info-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; border: 1px solid #C7C7CC; border-radius: 14px; padding: 10px 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
 /* Leere Aktionsleiste (außerhalb der Zeiterfassung) nicht als weiße Pille zeigen */
 #actions:empty { display: none !important; }
 </style>
@@ -1049,9 +1043,10 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
       <div class="field" data-f="group"><label>Baugruppe</label><div id="groupFieldArea"></div></div>
       </div>
       <div class="field" data-f="dims"><label for="dimsInput">Bauteilabmessung (H × B × L)</label><input type="text" id="dimsInput" placeholder="z. B. 500 × 300 × 1200" autocomplete="off" /></div>
+      <div class="field" data-f="info"><label for="infoText">Info</label><textarea id="infoText" class="info-text" rows="2" placeholder="Hinweise, Notizen …"></textarea></div>
       <div class="field" data-f="images">
         <div class="img-col img-col-l">
-          <label class="img-toggle" data-act="img-toggle">Bilder <span class="img-tog-ch">▾</span></label>
+          <label>Bilder</label>
           <button class="upload" data-act="upload">+ Bilder hinzufügen</button>
           <div id="imgGrid"></div>
         </div>
@@ -1507,13 +1502,13 @@ function appStart() {
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
   function pref(k) { return k === "info" ? prefs.info === true : prefs[k] !== false; }
   var PREF_ROWS = {
-    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld (halbe Bildschirmhöhe)"]],
+    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"]],
     files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"], ["pjKunde", "Kunde in der Projektübersicht"], ["pjMat", "Materialliste"], ["pjVerb", "Verbrauchsmaterial"], ["pjStatus", "Status und Liefertermin"]]
   };
 
   var K_TSEC = "zeit_tsecs";
-  var TSEC_DEF = ["name", "qty", "project", "group", "images", "dims"];
-  var TSEC_LABEL = { name: "Name", qty: "Stückzahl", project: "Projekt", group: "Baugruppe", images: "Bilder", dims: "Bauteilabmessung (H × B × L)" };
+  var TSEC_DEF = ["name", "qty", "project", "group", "images", "dims", "info"];
+  var TSEC_LABEL = { name: "Name", qty: "Stückzahl", project: "Projekt", group: "Baugruppe", images: "Bilder", dims: "Bauteilabmessung (H × B × L)", info: "Infofeld" };
   function tsecOrder() {
     var v = load(K_TSEC, null), out = [];
     if (Array.isArray(v)) v.forEach(function (k) { if (TSEC_DEF.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
@@ -1811,10 +1806,6 @@ function appStart() {
 
   function timerHtml() {
     var head = '<h1>Zeiterfassung</h1><p class="sub">Arbeitszeit mit Bildern erfassen</p>';
-    if (pref("info")) {
-      head += '<div class="info-card"><label class="info-lbl" for="infoText">Info</label>' +
-        '<textarea id="infoText" class="info-text" placeholder="Hinweise, Notizen, Erinnerungen …">' + esc(load(K_INFO, "")) + "</textarea></div>";
-    }
     if (!st.running) {
       var seen = {}, recent = st.entries.slice().sort(byNewest).map(function (e) { return e.project; }).filter(function (p) {
         if (!p || seen[p] || st.projects.indexOf(p) < 0) return false; seen[p] = true; return true;
@@ -2764,11 +2755,11 @@ function appStart() {
     st.groupNew = false;
     st.modal = e;
     st.imgs = imgs || [];
-    st.imgOpen = st.imgs.length > 0;
     st.modalNew = false;
     $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Arbeitsschritt bearbeiten";
     $("nameInput").value = e.name || "";
     if ($("dimsInput")) $("dimsInput").value = e.dims || "";
+    if ($("infoText")) $("infoText").value = load(K_INFO, "");
     $("qtyInput").value = e.qty || 1;
     var dur = $("durationInput");
     dur.type = e.isNew ? "text" : "time";
@@ -3375,7 +3366,6 @@ function appStart() {
       else { st.view = "timer"; }
       renderMain();
     },
-    "img-toggle": function () { st.imgOpen = !(st.imgOpen || (st.imgs && st.imgs.length)); applyFieldPrefs(); },
     "pref-toggle": function (t) {
       var key = t.getAttribute("data-key"), panel = t.getAttribute("data-id");
       prefs[key] = !pref(key);
@@ -4272,8 +4262,7 @@ function appStart() {
     M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
       el.style.display = pref(el.getAttribute("data-f")) ? "" : "none";
     });
-    var imgF = M_BODY.querySelector('[data-f="images"]');
-    if (imgF) imgF.classList.toggle("img-collapsed", !(st.imgOpen || (st.imgs && st.imgs.length)));
+
     var tord = tsecOrder();
     M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
       var i = tord.indexOf(el.getAttribute("data-f")); el.style.order = i >= 0 ? String(i) : "";
