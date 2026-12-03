@@ -1076,11 +1076,29 @@ body.dark #actions .act-time { background: #1c1c1e; }
 .time-head { display: flex; align-items: center; gap: 12px; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
 .time-head h1 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plus-btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: #2A78D6; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(42,120,214,.35); }
-.plus-btn svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; display: block; }
+.plus-btn svg { width: 24px; height: 24px; display: block; }
 .quick-panel { margin: 10px 0 14px; }
 .quick-panel .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
 .qchip { font: inherit; font-size: 13px; line-height: 1.2; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--ink); cursor: pointer; }
 .qchip.on { background: #2A78D6; border-color: #2A78D6; color: #fff; }
+/* Eintragsformular: festes Raster. Titel, Infofeld, Abmessung volle Breite; Projekt und Baugruppe, Stückzahl und Verbrauch je halb; Bilder zuletzt unten links */
+body .draft-host .m-body { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-auto-flow: row dense !important; gap: 10px !important; align-items: start !important; flex-wrap: nowrap !important; }
+body .draft-host .m-body > * { width: auto !important; min-width: 0 !important; margin: 0 !important; flex: none !important; grid-column: auto !important; }
+body .draft-host .m-body > .row-top, body .draft-host .m-body > #quickSlot, body .draft-host .m-body > #paramArea, body .draft-host .m-body > #procArea,
+body .draft-host .m-body > .field[data-f="info"], body .draft-host .m-body > .field[data-f="dims"] { grid-column: 1 / -1 !important; }
+body .draft-host .m-body > .row-top { order: 1 !important; }
+body .draft-host .m-body > #quickSlot { order: 2 !important; }
+body .draft-host .m-body > #paramArea { order: 3 !important; }
+body .draft-host .m-body > .row-pg { display: contents !important; }
+body .draft-host .m-body > .row-pg > .field[data-f="project"], body .draft-host .m-body > .row-pg > .field[data-f="group"] { order: 4 !important; }
+body .draft-host .m-body > .field[data-f="info"] { order: 5 !important; }
+body .draft-host .m-body > .field[data-f="dims"] { order: 6 !important; }
+body .draft-host .m-body > #procArea { order: 7 !important; }
+body .draft-host .m-body > .field[data-f="qty"], body .draft-host .m-body > .field[data-f="verb"] { order: 8 !important; }
+body .draft-host .m-body > .field[data-f="images"] { order: 9 !important; display: flex !important; flex-direction: column !important; gap: 8px !important; }
+body .draft-host .m-body > .field[data-f][style*="display: none"] { display: none !important; }
+#verbArea .proc-btn { width: 100%; }
+body .draft-host .m-body > .field[data-f="dims"], body .draft-host .m-body > .field[data-f="info"] { width: auto !important; }
 </style>
 </head>
 <body>
@@ -1148,7 +1166,7 @@ body.dark #actions .act-time { background: #1c1c1e; }
       <div class="row-top">
       <div class="field"><label for="durationInput">Dauer</label><input type="time" step="1" id="durationInput" /></div>
       <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><textarea id="nameInput" class="title-area" rows="1" placeholder="Titel eingeben" autocomplete="off"></textarea><div id="kwSuggest" class="kw-suggest" hidden></div></div>
-      <button class="plus-btn plus-in-title" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+      <button class="plus-btn plus-in-title" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="16" rx="2.5" fill="#FFFFFF" /><rect x="3" y="7" width="13" height="14" rx="2.5" fill="#2A78D6" stroke="#FFFFFF" stroke-width="2" /></svg></button>
       </div>
       <div id="quickSlot"></div>
       <div id="paramArea"></div>
@@ -1165,6 +1183,7 @@ body.dark #actions .act-time { background: #1c1c1e; }
           </div>
       <div class="field" data-f="info"><label for="infoText">Info</label><textarea id="infoText" class="info-text" rows="2" placeholder="Hinweise, Notizen …"></textarea></div>
       <div id="procArea"></div>
+      <div class="field" data-f="verb"><label>Verbrauchsgegenstände</label><div id="verbArea"></div></div>
       <div class="field" data-f="images">
         <div class="img-col img-col-l">
           <label>Bilder</label>
@@ -1615,10 +1634,10 @@ function appStart() {
   });
   var K_CUST = "zeit_customers";   // Parameter-Keywords   // Ordner „Ohne Baugruppe“ im Projekt   // Vollbild des Titelbilds je Datei
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
-  function pref(k) { return (k === "info" || k === "kohle") ? prefs[k] === true : prefs[k] !== false; }
+  function pref(k) { return (k === "info" || k === "kohle" || k === "verb") ? prefs[k] === true : prefs[k] !== false; }
   var PREF_ROWS = {
     consumables: [["kohle", "Kohle/Koks-Verbrauch"]],
-    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"], ["fire", "Feuer (Kohle/Koks-Verbrauch)"]],
+    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"], ["verb", "Verbrauchsgegenstände"]],
     files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"], ["pjKunde", "Kunde in der Projektübersicht"], ["pjMat", "Materialliste"], ["pjVerb", "Verbrauchsmaterial"], ["pjStatus", "Status und Liefertermin"]]
   };
 
@@ -2990,6 +3009,7 @@ function appStart() {
     st.modal.kohle = null;
     growDesc($("nameInput"));
     renderDims(e.dims || "");
+    renderVerbArea();
     if ($("infoText")) { $("infoText").value = load(K_INFO, ""); growDesc($("infoText")); }
     $("qtyInput").value = e.qty || 1;
     var dur = $("durationInput");
@@ -3141,7 +3161,7 @@ function appStart() {
       var meta = {
         id: m.id, name: name, project: project, start: m.start, end: m.end,
         duration: (m.dur != null) ? m.dur : (new Date(m.end) - new Date(m.start)) / 1000,
-        qty: qty, dims: ($("dimsInput") ? $("dimsInput").value.trim() : ""), groupId: groupId, params: Array.isArray(m.params) ? m.params : [],
+        qty: qty, dims: ($("dimsInput") ? $("dimsInput").value.trim() : ""), groupId: groupId, params: Array.isArray(m.params) ? m.params : [], verb: Array.isArray(m.verb) ? m.verb : [],
         imageCount: imgs.length,
         photos: ths.map(function (t, i) { return { t: t, d: imgs[i].d }; })
       };
@@ -3658,7 +3678,7 @@ function appStart() {
       save(K_PREFS, prefs);
       renderMain();
       paintQuick();
-      if (key === "fire" && st.modal) renderParamArea();
+      if (key === "verb" && st.modal) renderVerbArea();
     },
     "pref-toggle": function (t) {
       var key = t.getAttribute("data-key"), panel = t.getAttribute("data-id");
@@ -4024,6 +4044,22 @@ function appStart() {
       renderMain();
     },
     "fire-pick": function () { openFirePick(); },
+    "verb-pick": function () { openVerbPick(); },
+    "verb-toggle": function (t) {
+      var id = t.getAttribute("data-val"), keep = verbAmountsFromSheet();
+      st.verbTmp = st.verbTmp.indexOf(id) >= 0 ? st.verbTmp.filter(function (x) { return x !== id; }) : st.verbTmp.concat([id]);
+      st.verbAmts = keep; renderVerbSheet();
+    },
+    "verb-ok": function () {
+      if (!st.modal) return;
+      var amts = verbAmountsFromSheet(), list = consList();
+      st.modal.verb = st.verbTmp.map(function (id) {
+        var c = list.filter(function (x) { return x.id === id; })[0];
+        return c ? { id: c.id, name: c.name, unit: c.unit || "", amount: amts[id] === undefined ? "" : amts[id] } : null;
+      }).filter(Boolean);
+      closeSheet();
+      renderVerbArea();
+    },
     "fire-choose": function (t) {
       st.fireTmp = t.getAttribute("data-val");
       document.querySelectorAll('#sheet [data-act="fire-choose"]').forEach(function (b) { b.classList.toggle("on", b === t); });
@@ -4472,7 +4508,53 @@ function appStart() {
   var K_KOH = "zeit_kohle";
   var FIRE_RE = /schmied|warmformgeb|warm\s?umform/i;
   function fires() { var l = load(K_FIRES, null); return Array.isArray(l) ? l : ["Schmiedefeuer"]; }
-  function fireTriggered() { return pref("fire") && FIRE_RE.test((($("nameInput") || { value: "" }).value) || ""); }
+  // Verbrauchsgegenstände im Eintrag: Auswahl über ein Feld, Menge je Gegenstand (Vorschlag aus dem Verbrauch je Einheit)
+  function verbSuggest(c, secs, qty) {
+    var r = parseNum(c.rate);
+    if (r == null || isNaN(r)) return "";
+    var base = c.rateBase || "Stunde";
+    var v = base === "Stunde" ? r * (secs / 3600) : base === "Stück" ? r * qty : r;
+    return String(Math.round(v * 100) / 100);
+  }
+  function renderVerbArea() {
+    var a = $("verbArea"); if (!a) return;
+    var sel = (st.modal && Array.isArray(st.modal.verb)) ? st.modal.verb : [];
+    var txt = sel.length ? sel.map(function (x) { return esc(x.name) + (x.amount !== "" && x.amount != null ? " " + numTxt(Number(x.amount)) + " " + esc(x.unit || "") : ""); }).join(", ") : "Gegenstände wählen";
+    a.innerHTML = '<button class="proc-btn" data-act="verb-pick">' + txt + " ›</button>";
+  }
+  function verbAmountsFromSheet() {
+    var out = {};
+    document.querySelectorAll('#sheet [data-verb-amt]').forEach(function (inp) { out[inp.getAttribute("data-verb-amt")] = parseNum(inp.value); });
+    return out;
+  }
+  function renderVerbSheet() {
+    var m = st.modal || {}, list = consList(), secs = st.running ? elapsedOf(st.running) : (m.dur || 0);
+    var qty = Math.max(1, parseInt($("qtyInput") ? $("qtyInput").value : "1", 10) || 1);
+    var rows = list.map(function (c) {
+      var on = st.verbTmp.indexOf(c.id) >= 0;
+      return '<button class="sheet-btn' + (on ? " on" : "") + '" data-act="verb-toggle" data-val="' + esc(c.id) + '">' + esc(c.name) + (c.unit ? " · " + esc(c.unit) : "") + "</button>";
+    }).join("") || '<p class="kw-meta kw-pad">Noch keine Verbrauchsgegenstände angelegt.</p>';
+    var amts = "";
+    st.verbTmp.forEach(function (id) {
+      var c = list.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+      var prev = st.verbAmts && st.verbAmts[id] !== undefined ? st.verbAmts[id]
+        : (m.verb || []).filter(function (x) { return x.id === id; }).map(function (x) { return parseNum(x.amount); })[0];
+      var val = prev != null && !isNaN(prev) ? String(prev).replace(".", ",") : verbSuggest(c, secs, qty).replace(".", ",");
+      amts += '<label class="kw-l">' + esc(c.name) + " in " + esc(c.unit || "Stück") + '</label><input inputmode="decimal" class="text-input full" data-verb-amt="' + esc(id) + '" value="' + esc(val) + '">';
+    });
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verbrauchsgegenstände</div>' + rows + amts +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
+      '<button class="sheet-btn half ok" data-act="verb-ok">Übernehmen</button></div>';
+  }
+  function openVerbPick() {
+    var m = st.modal || {};
+    st.verbTmp = (m.verb || []).map(function (x) { return x.id; });
+    st.verbAmts = null;
+    renderVerbSheet();
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
+  function fireTriggered() { return false; }
   function fireKwHtml() {
     var k = st.modal && st.modal.kohle;
     var txt = k && k.fire ? esc(k.fire) + (k.amount !== "" && k.amount != null ? " · " + numTxt(Number(k.amount)) + " Kerblech" : "") : "Feuer wählen";
@@ -5235,7 +5317,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen + neben der Überschrift Zeiterfassung blendest du einzelne Felder direkt auf der Seite ein oder aus; dieselbe Auswahl findest du unter Einstellungen → Zeiterfassung. Dort lässt sich auch das Feuer-Feld (Kohle/Koks-Verbrauch) ein- und ausschalten. Enthält der Titel „schmieden“ oder „warmformgeben“, erscheint bei den Keyword-Feldern der Knopf „Feuer“. Tippe darauf, wähle das Feuer und trage den Kohle-/Koksverbrauch in Kerblech ein. Die Werte werden nicht am Eintrag gespeichert, sondern in der Kohle/Koks-Statistik unter Verbrauchsgegenstände. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; dieselbe Auswahl findest du unter Einstellungen → Zeiterfassung. Dort kannst du auch das Feld Verbrauchsgegenstände einschalten. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
