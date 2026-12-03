@@ -1021,6 +1021,11 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 #actions .act-row { display: flex; gap: 6px; width: 100%; }
 #actions .act-time { height: 40px; border-radius: 20px; background: #fff; border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 body.dark #actions .act-time { background: #1c1c1e; }
+
+@keyframes actTimeUp { from { opacity: 0; transform: translateY(46px); } to { opacity: 1; transform: none; } }
+@keyframes actRowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+#actions .act-time.pop { animation: actTimeUp .42s cubic-bezier(.2,.8,.2,1) both; }
+#actions .act-row.pop-row { animation: actRowIn .3s ease .32s both; }
 </style>
 </head>
 <body>
@@ -2756,6 +2761,7 @@ function appStart() {
     st.view = "timer";
     st.detail = null;
     st.group = null;
+    st.popBar = true;
     startTick();
     renderMain();
   }
@@ -2794,6 +2800,8 @@ function appStart() {
     var r = st.running;
     var elapsed = r ? elapsedOf(r) : (st.draft ? (st.draft.dur || 0) : 0);
     bar.innerHTML = "";
+    var pop = !!st.popBar; st.popBar = false;
+    var showTime = !!r || !!(st.draft && st.draft.start && st.draft.dur > 0);
     var btns;
     if (!r && st.draft && st.draft.start && st.draft.dur > 0) {
       btns = '<button class="ctl del" data-act="draft-delete" aria-label="Löschen">' + TRASH_ICO + " Löschen</button>" +
@@ -2806,7 +2814,9 @@ function appStart() {
         '<button class="ctl stop" data-act="stop" aria-label="Stop">' + STOP + " Stop</button>";
     }
     // Zeit steht als eigenes Feld über den Knöpfen in der Leiste unten
-    act.innerHTML = '<div class="act-col"><div class="act-time" id="barTime">' + hms(elapsed) + '</div><div class="act-row">' + btns + "</div></div>";
+    // Vor dem Start nur der Start-Knopf; danach poppt die Zeit von unten hoch, dann erscheinen Pause und Stop
+    var timeHtml = showTime ? '<div class="act-time' + (pop ? " pop" : "") + '" id="barTime">' + hms(elapsed) + "</div>" : "";
+    act.innerHTML = '<div class="act-col">' + timeHtml + '<div class="act-row' + (pop ? " pop-row" : "") + '">' + btns + "</div></div>";
   }
 
   // ---------- Fenster „Zeit erfassen“ ----------
@@ -4902,7 +4912,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Die Zeit steht unten in der Leiste über dem Start-Knopf und läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
