@@ -888,7 +888,7 @@
 .kw-group-h { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; color: #8E8E93; letter-spacing: .2px; }
 .kw-group { margin-bottom: 12px; }
 .conn-warn { display: flex; justify-content: center; margin: 4px 0 12px; }
-.conn-ico { width: 64px; height: 64px; border-radius: 16px; background: transparent; display: flex; align-items: center; justify-content: center; }
+.conn-ico { width: 64px; height: 64px; border-radius: 16px; background: #F2B632; display: flex; align-items: center; justify-content: center; }
 .conn-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 4px; }
 .conn-btn { border: 1px solid #C7C7CC; background: #fff; color: #000; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .conn-btn.conn-btn-ok { background: #2A78D6; border-color: #2A78D6; color: #fff; }
@@ -7011,7 +7011,7 @@ function appStart() {
     st.connOpen = true;
     $("sheet").innerHTML = '<div class="conn-box">' +
       '<div class="grab"></div>' +
-      '<div class="conn-warn"><div class="conn-ico"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 L20.4 19 H3.6 Z" fill="#F2B632" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/><rect x="11" y="9" width="2" height="5.6" rx="1" fill="#000"/><circle cx="12" cy="16.9" r="1.2" fill="#F2B632" stroke="#000" stroke-width="0.9"/></svg></div></div>' +
+      '<div class="conn-warn"><div class="conn-ico"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.8 V13.6" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.45" fill="none" stroke="#000" stroke-width="2.2"/></svg></div></div>' +
       '<div class="sheet-title">Keine Cloud-Synchronisation</div>' +
       '<p class="kw-meta conn-text">Die App ist noch nicht mit dem Cloudflare-R2-Speicher verbunden. Trage Adresse und Schlüssel ein und synchronisiere.</p>' +
       '<input type="text" id="connUrl" class="text-input full" inputmode="url" placeholder="https://timecalc.<name>.workers.dev" autocomplete="off">' +
