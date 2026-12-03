@@ -1022,6 +1022,13 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 #actions .act-time { height: 40px; border-radius: 20px; background: #fff; border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 body.dark #actions .act-time { background: #1c1c1e; }
 
+
+/* Titel wächst bei mehr als einer Zeile nach unten; Stückzahl gleich hoch wie Abmessung */
+.draft-host .field[data-f="name"] textarea.title-area { width: 100%; box-sizing: border-box; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; line-height: 20px; color: var(--ink); background: #fff; outline: none; resize: none; overflow: hidden; }
+.draft-host .field[data-f="name"] textarea.title-area:focus { border-color: var(--amber); }
+@media (max-width: 640px) {
+  .draft-host .m-body { align-items: stretch !important; }
+}
 </style>
 </head>
 <body>
@@ -1088,7 +1095,7 @@ body.dark #actions .act-time { background: #1c1c1e; }
     <div class="m-body">
       <div class="row-top">
       <div class="field"><label for="durationInput">Dauer</label><input type="time" step="1" id="durationInput" /></div>
-      <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><input type="text" id="nameInput" placeholder="Titel eingeben" autocomplete="off" /><div id="kwSuggest" class="kw-suggest" hidden></div></div>
+      <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><textarea id="nameInput" class="title-area" rows="1" placeholder="Titel eingeben" autocomplete="off"></textarea><div id="kwSuggest" class="kw-suggest" hidden></div></div>
       </div>
       <div id="paramArea"></div>
       <div class="row-pg">
@@ -2822,6 +2829,7 @@ function appStart() {
     st.modalNew = false;
     $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Arbeitsschritt bearbeiten";
     $("nameInput").value = e.name || "";
+    growDesc($("nameInput"));
     if ($("dimsInput")) $("dimsInput").value = e.dims || "";
     if ($("infoText")) { $("infoText").value = load(K_INFO, ""); growDesc($("infoText")); }
     $("qtyInput").value = e.qty || 1;
@@ -4176,6 +4184,7 @@ function appStart() {
     }
   });
 
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target && ev.target.id === "nameInput") ev.preventDefault(); });
   function updateSuggest() {
     var box = $("kwSuggest"), inp = $("nameInput");
     if (!box || !inp) return;
@@ -4228,7 +4237,7 @@ function appStart() {
       }).join("");
       box.hidden = !list.length;
     }
-    if (ev.target && ev.target.id === "nameInput") updateSuggest();
+    if (ev.target && ev.target.id === "nameInput") { updateSuggest(); growDesc(ev.target); }
     var t = ev.target;
     if (t.classList && t.classList.contains("pt-text")) {
       setTmp(t.getAttribute("data-w"), { label: t.getAttribute("data-l"), unit: t.getAttribute("data-u") || "" }, (t.type === "number" && t.value !== "") ? parseFloat(t.value) : t.value);
@@ -4906,7 +4915,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
