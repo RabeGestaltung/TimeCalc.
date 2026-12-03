@@ -1959,7 +1959,7 @@ function appStart() {
     var t = ev.target;
     if (t && t.closest && (t.closest(".verb-panel") || t.closest(".verb-plus"))) return;
     st.verbQuick = false;
-    renderMain();
+    verbRefresh();
   }, true);
   // Wischen von links nach rechts geht einen Schritt zurück
   var swipeStart = null;
@@ -1970,7 +1970,7 @@ function appStart() {
     if (dx < 80 || Math.abs(dy) > 60) return;
     var kp = $("kwPanel");
     if (kp && kp.classList.contains("open") && st.kpMode === "verb") { closeVerbSheet(); return; }
-    if (st.verbQuick) { st.verbQuick = false; renderMain(); }
+    if (st.verbQuick) { st.verbQuick = false; verbRefresh(); }
   }, true);
   // Tippen außerhalb des Wahlfeldes schließt es
   document.addEventListener("pointerdown", function (ev) {
@@ -1982,7 +1982,7 @@ function appStart() {
     paintQuick();
   }, true);
   function timerHtml() {
-    var head = '<div class="time-head"><h1>Zeiterfassung</h1><button class="plus-btn verb-plus" data-act="verb-quick-toggle" aria-label="Verbrauchsgegenstände wählen" aria-expanded="' + (st.verbQuick ? "true" : "false") + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="16" rx="2.5" fill="#FFFFFF" /><rect x="3" y="7" width="13" height="14" rx="2.5" fill="#2A78D6" stroke="#FFFFFF" stroke-width="2" /></svg>' + '</button></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>' + (st.verbQuick ? verbChipsHtml() : "");
+    var head = '<div class="time-head"><h1>Zeiterfassung</h1></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>';
     if (!st.running) {
       var seen = {}, recent = st.entries.slice().sort(byNewest).map(function (e) { return e.project; }).filter(function (p) {
         if (!p || seen[p] || st.projects.indexOf(p) < 0) return false; seen[p] = true; return true;
@@ -4069,7 +4069,7 @@ function appStart() {
     },
     "fire-pick": function () { openFirePick(); },
     "verb-pick": function () { openVerbPick(); },
-    "verb-quick-toggle": function () { st.verbQuick = !st.verbQuick; renderMain(); },
+    "verb-quick-toggle": function () { st.verbQuick = !st.verbQuick; renderVerbSheet(); },
     "verb-chip": function (t) {
       if (!st.modal) return;
       var id = t.getAttribute("data-val"), list = consList(), cur = Array.isArray(st.modal.verb) ? st.modal.verb : [];
@@ -4077,13 +4077,13 @@ function appStart() {
       st.modal.verb = has ? cur.filter(function (x) { return x.id !== id; }) : cur.concat(list.filter(function (x) { return x.id === id; }).map(function (c) {
         return { id: c.id, name: c.name, unit: c.unit || "", amount: verbSuggest(c, st.running ? elapsedOf(st.running) : (st.modal.dur || 0), Math.max(1, parseInt($("qtyInput") ? $("qtyInput").value : "1", 10) || 1)) };
       }));
-      renderVerbArea(); renderMain();
+      verbRefresh();
     },
     "verb-chip-kohle": function () {
       if (!st.modal) return;
       if (st.modal.kohle && st.modal.kohle.fire) { st.modal.kohle = null; st.verbFire = ""; }
       else { st.verbFire = fires()[0] || ""; st.modal.kohle = { fire: st.verbFire, amount: "" }; }
-      renderVerbArea(); renderMain();
+      verbRefresh();
     },
     "verb-fire": function (t) {
       var v = t.getAttribute("data-val");
@@ -4594,7 +4594,7 @@ function appStart() {
       var val = have && amts[x.id] !== undefined ? String(amts[x.id]).replace(".", ",") : (x.amount !== "" && x.amount != null ? String(x.amount).replace(".", ",") : (c ? verbSuggest(c, m.dur || 0, 1) : "").replace(".", ","));
       right += '<div class="kp-box"><label>' + esc(x.name) + (x.unit ? " (" + esc(x.unit) + ")" : "") + '</label><input type="text" inputmode="decimal" class="text-input pt-text" data-verb-amt="' + esc(x.id) + '" value="' + esc(val) + '" placeholder="Menge" autocomplete="off"></div>';
     });
-    if (!sel.length) right += '<div class="kp-box kp-full"><label>Gegenstände</label><span class="kw-meta">Oben über die Karten-Knöpfe Gegenstände auswählen.</span></div>';
+    if (!sel.length) right += '<div class="kp-box kp-full"><label>Gegenstände</label><span class="kw-meta">Den Karten-Knopf oben rechts antippen und Gegenstände wählen.</span></div>';
     if (m.kohle && m.kohle.fire) {
       var fireBtns = fires().map(function (n) {
         return '<button class="sheet-btn' + (n === st.verbFire ? " on" : "") + '" data-act="verb-fire" data-val="' + esc(n) + '">' + esc(n) + "</button>";
@@ -4604,7 +4604,9 @@ function appStart() {
     }
     var kp = $("kwPanel");
     kp.innerHTML =
-      '<div class="kp-head"><button class="back" data-act="verb-close">' + ICO_L + ' Zurück</button><b>Verbrauchsgegenstände</b></div>' +
+      '<div class="kp-head"><button class="back" data-act="verb-close">' + ICO_L + ' Zurück</button><b>Verbrauchsgegenstände</b>' +
+      '<button class="plus-btn verb-plus" data-act="verb-quick-toggle" aria-label="Verbrauchsgegenstände wählen" aria-expanded="' + (st.verbQuick ? "true" : "false") + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="16" rx="2.5" fill="#FFFFFF" /><rect x="3" y="7" width="13" height="14" rx="2.5" fill="#2A78D6" stroke="#FFFFFF" stroke-width="2" /></svg>' + '</button></div>' +
+      (st.verbQuick ? verbChipsHtml() : "") +
       '<div class="kp-grid">' + right + "</div>" +
       '<button class="kp-check" data-act="verb-ok" aria-label="Übernehmen">' +
       '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></button>';
@@ -4617,6 +4619,11 @@ function appStart() {
     st.verbFireAmt = m.kohle && m.kohle.amount !== "" && m.kohle.amount != null ? String(m.kohle.amount).replace(".", ",") : "";
     st.verbQuick = false;
     renderVerbSheet();
+  }
+  function verbRefresh() {
+    renderVerbArea();
+    var kp = $("kwPanel");
+    if (kp && kp.classList.contains("open") && st.kpMode === "verb") renderVerbSheet(); else renderMain();
   }
   function closeVerbSheet() {
     var kp = $("kwPanel"); if (kp) kp.classList.remove("open");
@@ -5385,7 +5392,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; Das Feld Verbrauchsgegenstände öffnet beim Antippen die Auswahl der Gegenstände und Kohle/Koks am Feuer mit der Menge in Kerblech. Oben neben Zeiterfassung öffnet der Karten-Knopf die Chips der Verbrauchsgegenstände; blau heißt ausgewählt, Kohle/Koks-Verbrauch steht am Ende. Wischen von links nach rechts oder Tippen daneben schließt die Auswahl. Keyword-Felder erscheinen erst, wenn du einen Vorschlag im Dropdown antippst, und stehen unten rechts. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; Das Feld Verbrauchsgegenstände öffnet beim Antippen die Auswahl der Gegenstände und Kohle/Koks am Feuer mit der Menge in Kerblech. Im Fenster Verbrauchsgegenstände öffnet der Karten-Knopf oben rechts die Chips der Verbrauchsgegenstände; blau heißt ausgewählt, Kohle/Koks-Verbrauch steht am Ende. Wischen von links nach rechts oder Tippen daneben schließt die Auswahl. Keyword-Felder erscheinen erst, wenn du einen Vorschlag im Dropdown antippst, und stehen unten rechts. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
