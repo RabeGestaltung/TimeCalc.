@@ -970,6 +970,21 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .draft-host .m-body > .field[data-f="info"] .info-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; border: 1px solid #C7C7CC; border-radius: 14px; padding: 10px 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
 /* Bildbeschreibung: keine Scrollleiste, Höhe passt sich dem Text an */
 .img-desc { overflow: hidden; resize: none; }
+/* Hilfe */
+.help-search { width: 100%; box-sizing: border-box; height: 48px; padding: 0 16px; margin: 4px 0 14px; border: 1px solid #C7C7CC; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
+.help-search:focus { border-color: #2A78D6; }
+.help-group { margin-bottom: 8px; }
+.help-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 8px; overflow: hidden; }
+.help-item summary { cursor: pointer; list-style: none; padding: 14px 16px; font-weight: 600; font-size: 16px; color: var(--ink); }
+.help-item summary::-webkit-details-marker { display: none; }
+.help-item summary::after { content: "▸"; float: right; color: #8E8E93; transition: transform .2s ease; }
+.help-item[open] summary::after { transform: rotate(90deg); }
+.help-item[open] summary { border-bottom: 1px solid var(--line); }
+.help-body { padding: 12px 16px 14px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.help-body p { margin: 0 0 10px; }
+.help-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.help-link { border: 1px solid #2A78D6; background: transparent; color: #2A78D6; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.help-open { background: #2A78D6; color: #fff; }
 /* Leere Aktionsleiste (außerhalb der Zeiterfassung) nicht als weiße Pille zeigen */
 #actions:empty { display: none !important; }
 </style>
@@ -1020,6 +1035,7 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
   <button class="drawer-item" data-act="nav" data-view="calendar">Kalkulation</button>
   <button class="drawer-item" data-act="nav" data-view="restore">Restaurierung</button>
   <button class="drawer-item" data-act="nav" data-view="trash">Papierkorb</button>
+  <button class="drawer-item" data-act="nav" data-view="help">Hilfe</button>
   <div class="drawer-foot">Daten bleiben lokal auf diesem Gerät</div>
   <button class="gear-btn" data-act="settings-open" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </aside>
@@ -2266,6 +2282,7 @@ function appStart() {
     else if (st.view === "restore") html = restoreHtml();
     else if (st.view === "consumables") html = consHtml();
     else if (st.view === "trash") html = trashHtml();
+    else if (st.view === "help") html = helpHtml();
     else if (st.view === "settings") html = settingsHtml();
     else if (st.view === "calendar") html = calcHtml();
     else if (st.view === "timer") html = timerHtml();
@@ -2926,6 +2943,11 @@ function appStart() {
     "menu": function () { setDrawer(true); },
     "nav-toggle": function () { st.navOpen = !st.navOpen; renderMain(); },
     "drawer-close": function () { setDrawer(false); },
+    "help-go": function (t) {
+      st.helpOpen = t.getAttribute("data-id"); st.view = "help";
+      setDrawer(false); renderMain();
+      setTimeout(function () { var el = document.getElementById("h-" + st.helpOpen); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }, 60);
+    },
     "nav": function (t) {
       st.view = t.getAttribute("data-view");
       st.calcId = null;
@@ -4803,6 +4825,112 @@ function appStart() {
       '<div class="sec"><h2>Vorschau auf dem Angebot</h2></div><div class="card pref-card" id="firmaPreview">' + firmaPreviewHtml(firmaNow()) + "</div>" +
       '<button class="add-row" data-act="firma-save">Firmenkopf speichern</button>';
   }
+  // ---------- Hilfe ----------
+  // Pflege: Bei jeder neuen oder geänderten Funktion den Eintrag hier anpassen (gehört zum selben Commit).
+  var HELP_AREAS = ["Erste Schritte", "Zeiterfassung", "Projekte und Keywords", "Kunden und Material", "Kalkulation", "Papierkorb und Daten", "Einstellungen und Sync"];
+  var HELP = [
+    { id: "app", area: "Erste Schritte", title: "Was ist TimeKalk?", kw: "app offline werkstatt zeit kalkulation",
+      body: ["TimeKalk erfasst Arbeitszeiten, Bilder und Materialien für eine Metallbau-Werkstatt. Die Daten liegen auf dem Gerät und funktionieren ohne Internet. Mit einer Cloud-Verbindung können mehrere Geräte abgeglichen werden."],
+      see: ["sync"], open: null },
+    { id: "menu", area: "Erste Schritte", title: "Menü und Navigation", kw: "menü drei striche bereiche navigation",
+      body: ["Die drei Striche oben links öffnen das Menü mit allen Bereichen: Zeiterfassung, Projekte, Keywords, Kunden, Verbrauchsgegenstände, Kalkulation, Restaurierung, Papierkorb und Hilfe.", "Unten links ist ein runder Knopf für den aktuellen Bereich. Tippen klappt die Schnellauswahl auf. Das Zahnrad oben öffnet die Einstellungen."],
+      see: ["settings"], open: null },
+    { id: "offline", area: "Erste Schritte", title: "Offline nutzen und auf den Startbildschirm legen", kw: "offline home bildschirm installieren app datei",
+      body: ["Die Datei funktioniert ohne Internet. Auf dem iPhone lässt sie sich über „Teilen“ und „Zum Home-Bildschirm“ wie eine App ablegen."],
+      see: [], open: null },
+    { id: "time-start", area: "Zeiterfassung", title: "Zeit erfassen: Start, Pause und Stopp", kw: "start pause stopp timer zeit messen stoppuhr speichern",
+      body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
+      see: ["time-form", "trash"], open: "timer" },
+    { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
+      body: ["Dauer wird bei der Messung automatisch gefüllt. Titel/Beschreibung beschreibt die Arbeit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      see: ["keyword-params", "images", "info"], open: "timer" },
+    { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
+      body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint darunter das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt."],
+      see: ["keywords"], open: "timer" },
+    { id: "images", area: "Zeiterfassung", title: "Bilder hinzufügen", kw: "bilder foto hinzufügen beschreibung titelbild kamera",
+      body: ["„+ Bilder hinzufügen“ öffnet die Auswahl. Zu jedem Bild gibt es ein Beschreibungsfeld, das mit dem Text mitwächst. „Bild entfernen“ löscht ein Bild aus diesem Arbeitsschritt.", "Das erste Bild eines Arbeitsschritts wird automatisch das kleine Titelbild in der Liste unter Projekte. Ein eigenes Titelbild bleibt erhalten."],
+      see: ["projects-cards"], open: "timer" },
+    { id: "info", area: "Zeiterfassung", title: "Infofeld", kw: "info notiz hinweis freitext feld",
+      body: ["Das Infofeld ist ein freies Textfeld für Hinweise. Es ist standardmäßig ausgeblendet. Einschalten: Einstellungen → Zeiterfassung → Infofeld. Der Text ist auf diesem Gerät gespeichert und nicht an einen Arbeitsschritt gebunden."],
+      see: ["settings"], open: null },
+    { id: "repeat", area: "Zeiterfassung", title: "Zuletzt und Wiederholen", kw: "zuletzt wiederholen schnell kopieren vorlage",
+      body: ["Über den Chips „Zuletzt“ öffnest du einen neuen Arbeitsschritt für ein kürzlich genutztes Projekt. „Wiederholen“ übernimmt Titel, Projekt und Baugruppe eines früheren Schritts."],
+      see: [], open: "timer" },
+    { id: "projects-cards", area: "Projekte und Keywords", title: "Projekte und ihre Karten", kw: "projekt karte liste titelbild anlegen öffnen",
+      body: ["Unter Projekte stehen alle Projekte als Karten. „Neues Projekt“ legt eins an. Tippe eine Karte an, um Baugruppen, Arbeitsschritte, Materialliste und Kontakt zu sehen. Jeder Arbeitsschritt zeigt sein Titelbild links."],
+      see: ["sort", "swipe", "images"], open: "projects" },
+    { id: "sort", area: "Projekte und Keywords", title: "Sortieren", kw: "sortieren reihenfolge a-z z-a fertigung eigene reihenfolge chips",
+      body: ["Neben „Neues Projekt“ liegt ein runder Knopf mit Pfeilen. Ein Tipp klappt die Sortierchips darunter auf: A–Z, Z–A, nach Fertigungsverfahren oder Eigene Reihenfolge. Der Knopf wird blau, solange die Chips offen sind."],
+      see: [], open: "projects" },
+    { id: "swipe", area: "Projekte und Keywords", title: "Löschen durch Wischen", kw: "löschen wischen wisch swipe rot entfernen papierkorb",
+      body: ["Auf dem Handy nach links über eine Karte wischen. Es erscheint das rote Feld „Löschen“. Ein Tipp darauf öffnet die Bestätigung. Das gilt für Projekte, Kunden, Baugruppen, Arbeitsschritte, Dateien, Kalkulationen und Keywords.", "Gelöschte Einträge landen im Papierkorb und bleiben 30 Tage dort."],
+      see: ["trash"], open: null },
+    { id: "keywords", area: "Projekte und Keywords", title: "Keywords verwalten", kw: "keywords suche sortieren gruppen verfahren parameter neu anlegen",
+      body: ["Unter Keywords stehen Wörter für häufige Arbeiten. Die Lupe sucht darin, die Chips sortieren. „Vorhandene Keywords“ klappt die Liste auf. „Neues Keyword“ legt eins an.", "Jedes Keyword kann Parameter mit Werten haben, die beim Arbeitsschritt ausgewählt werden."],
+      see: ["keyword-params"], open: "params" },
+    { id: "customers", area: "Kunden und Material", title: "Kunden", kw: "kunde kontakt anlegen karte foto",
+      body: ["Unter Kunden legst du Kunden mit Name und Kontaktdaten an. Eine Karte öffnet die Kundendaten. Kunden lassen sich wie Projekte per Wischen löschen."],
+      see: ["swipe"], open: "customers" },
+    { id: "consumables", area: "Kunden und Material", title: "Verbrauchsgegenstände", kw: "verbrauch material lack brünierung bohrer kohle schleifmittel kosten",
+      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
+      see: ["trash"], open: "consumables" },
+    { id: "calc", area: "Kalkulation", title: "Kalkulation", kw: "kalkulation kalk fixkosten variable kosten kosten je km",
+      body: ["Unter Kalk. legst du Kalkulationen an. Fixkosten und variable Kosten richtest du unter Einstellungen → Kalkulation ein, z. B. Kosten je km."],
+      see: ["settings"], open: "calendar" },
+    { id: "restore", area: "Papierkorb und Daten", title: "Restaurierung", kw: "restaurierung wiederherstellen sicherung datei backup",
+      body: ["Hier stellst du Daten aus einer zuvor gesicherten Datei wieder her. Vorhandene Daten mit gleichem Namen werden überschrieben. Vorher ist eine Sicherung unter Einstellungen → Sicherung und Geräte sinnvoll."],
+      see: ["backup"], open: "restore" },
+    { id: "trash", area: "Papierkorb und Daten", title: "Papierkorb", kw: "papierkorb gelöscht wiederherstellen endgültig 30 tage",
+      body: ["Gelöschte Arbeitsschritte, Projekte, Kalkulationen, Kosten, Baugruppen, Kunden, Keywords und Gegenstände landen hier. Sie bleiben 30 Tage. Mit „Wiederherstellen“ holst du sie zurück, mit „Endgültig löschen“ entfernst du sie sofort. Oben filtert der Chip nach Art."],
+      see: ["swipe"], open: "trash" },
+    { id: "settings", area: "Einstellungen und Sync", title: "Einstellungen", kw: "einstellungen zahnrad sprache farbe felder anzeige",
+      body: ["Allgemein: Sprache und Farbdarstellung. Zeiterfassung: Felder ein- und ausblenden und die Reihenfolge ziehen. Kalkulation: Fixkosten. Projekte: Suche, Sortierung und Abschnitte. Auswertung: Stunden und CSV-Export. Sicherung und Geräte, Speicher."],
+      see: ["report", "backup", "storage"], open: "settings" },
+    { id: "report", area: "Einstellungen und Sync", title: "Auswertung", kw: "auswertung stunden csv export projekt kunde",
+      body: ["Die Auswertung zeigt die Stunden je Projekt und Kunde. „CSV herunterladen“ speichert sie als Tabelle, z. B. für die Buchhaltung."],
+      see: [], open: "settings" },
+    { id: "backup", area: "Einstellungen und Sync", title: "Sicherung und Geräte", kw: "sicherung export backup konflikt gerät wiederherstellen",
+      body: ["Exportiere deine Daten als Sicherungsdatei. Bei Abweichungen zwischen Geräten zeigt diese Seite Konflikte, die du prüfen kannst. Mit „Restaurierung“ spielst du eine Datei wieder ein."],
+      see: ["restore", "sync"], open: "settings" },
+    { id: "storage", area: "Einstellungen und Sync", title: "Speicher", kw: "speicher platz belegt frei",
+      body: ["Zeigt, wie viel Platz deine Daten belegen und wie viel auf dem Gerät noch frei ist."],
+      see: [], open: "settings" },
+    { id: "sync", area: "Einstellungen und Sync", title: "Cloud-Synchronisation", kw: "sync cloud verbindung synchronisieren geräte test status",
+      body: ["Beim ersten Start fragt das Fenster „Keine Cloud-Synchronisation“ nach der Verbindung. „Verbindung testen“ prüft sie, ein grüner Status heißt: erfolgreich. „Speichern und synchronisieren“ gleicht die Daten ab. „Später verbinden“ schließt das Fenster; du findest die Einstellung später wieder."],
+      see: ["backup"], open: "settings" }
+  ];
+  function helpMatch(h, q) {
+    if (!q) return true;
+    var hay = (h.title + " " + h.body.join(" ") + " " + (h.kw || "")).toLowerCase();
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function helpItemHtml(h) {
+    var byId = {}; HELP.forEach(function (x) { byId[x.id] = x; });
+    var see = (h.see || []).filter(function (id) { return byId[id]; }).map(function (id) {
+      return '<button class="help-link" data-act="help-go" data-id="' + id + '">' + esc(byId[id].title) + " ›</button>";
+    }).join("");
+    var go = h.open ? '<button class="help-link help-open" data-act="nav" data-view="' + h.open + '">Zur Seite ›</button>' : "";
+    var open = st.helpOpen === h.id;
+    return '<details class="help-item" id="h-' + h.id + '"' + (open ? " open" : "") + '><summary>' + esc(h.title) + "</summary>" +
+      '<div class="help-body">' + h.body.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
+      ((see || go) ? '<div class="help-links">' + see + go + "</div>" : "") + "</div></details>";
+  }
+  function helpListHtml() {
+    var q = (st.helpQuery || "").trim();
+    var hits = HELP.filter(function (h) { return helpMatch(h, q); });
+    if (!hits.length) return '<div class="card empty-card">Keine Antwort gefunden. Versuche andere Wörter oder schau im Menü nach.</div>';
+    return HELP_AREAS.map(function (area) {
+      var items = hits.filter(function (h) { return h.area === area; });
+      if (!items.length) return "";
+      return '<div class="sec"><h2>' + esc(area) + '</h2></div><div class="help-group">' + items.map(helpItemHtml).join("") + "</div>";
+    }).join("");
+  }
+  function helpHtml() {
+    return "<h1>Hilfe</h1><p class=\"sub\">Antworten zu allen Funktionen</p>" +
+      '<input type="search" id="helpSearch" class="help-search" placeholder="Was möchtest du wissen? z. B. „Wie lösche ich einen Eintrag?“" value="' + esc(st.helpQuery || "") + '" autocomplete="off" />' +
+      '<div id="helpList">' + helpListHtml() + "</div>";
+  }
+
   function settingsHtml() {
     if (!st.settingsPanel) {
       return '<button class="back" data-act="settings-back">' + ICO_L + " Zeiterfassung</button>" +
@@ -5975,6 +6103,7 @@ function appStart() {
   }
   document.addEventListener("input", function (ev) {
     if (ev.target && ev.target.id === "infoText") { setLocal(K_INFO, ev.target.value); return; }
+    if (ev.target && ev.target.id === "helpSearch") { st.helpQuery = ev.target.value; var hl = $("helpList"); if (hl) hl.innerHTML = helpListHtml(); return; }
     if (ev.target && ev.target.classList && ev.target.classList.contains("img-desc")) growDesc(ev.target);
     if (!ev.target || ev.target.id !== "kwSearch") return;
     st.kwQuery = ev.target.value;
