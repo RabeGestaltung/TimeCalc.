@@ -2255,6 +2255,7 @@ function appStart() {
       return '<button class="seg-btn' + (consSup === v ? " on" : "") + '" data-act="cons-sup" data-val="' + esc(v) + '">' + (v || "Alle") + "</button>";
     }).join("") + "</div>" : "";
     CONS_CATS.forEach(function (c) {
+      if (c === "Sonstiges") return;
       var items = sortItems(list.filter(function (x) { return x.category === c; }).map(function (x) { return { name: x.name || "", time: x.updated || x.created || 0, created: x.created || 0, obj: x }; }), "cons").map(function (v) { return v.obj; });
       if (!items.length) return;
       rows += '<div class="pick-head">' + esc(c) + "</div>" + items.map(function (x) {
@@ -2272,7 +2273,7 @@ function appStart() {
     }).join("") + '<div class="pref-row"><input id="fireNew" class="text-input" placeholder="Neues Feuer, z. B. Esse 1" autocomplete="off" style="flex:1;min-width:0"><button class="sheet-btn ok" style="width:auto;padding:6px 12px" data-act="fire-add">Anlegen</button></div></div>';
     return "<h1>Verbrauchsgegenstände</h1><p class=\"sub\">Produkte und Verbrauchsmaterial, z. B. Lack, Brünierung, Bohrer, Kohle, Schleifmittel</p>" +
       sortBarHtml("cons", '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>') + chips +
-      kohleRow + (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>') + fireSec;
+      kohleRow + (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
   }
   // ---------- Kohle/Koks-Verbrauch je Feuer ----------
   var kohleMigrated = false;
@@ -5570,7 +5571,7 @@ function appStart() {
       body: ["Unter Kunden legst du Kunden mit Name und Kontaktdaten an. Eine Karte öffnet die Kundendaten. Kunden lassen sich wie Projekte per Wischen löschen."],
       see: ["swipe"], open: "customers" },
     { id: "consumables", area: "Kunden und Material", title: "Verbrauchsgegenstände", kw: "verbrauch material lack brünierung bohrer kohle schleifmittel kosten",
-      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Unter Einstellungen → Verbrauchsgegenstände kannst du den Eintrag Kohle/Koks-Verbrauch einschalten. Dort legst du auch die Feuer an. Er zeigt je Feuer den Durchschnitt pro Stunde aus allen Schmiede-Arbeitsschritten und über ein Auswahlfeld alle gesammelten Werte. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
+      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Unter Einstellungen → Verbrauchsgegenstände kannst du den Eintrag Kohle/Koks-Verbrauch einschalten. Feuer legst du im Kohle/Koks-Verbrauch an. Er zeigt je Feuer den Durchschnitt pro Stunde aus allen Schmiede-Arbeitsschritten und über ein Auswahlfeld alle gesammelten Werte. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
       see: ["trash"], open: "consumables" },
     { id: "aufmass", area: "Aufmaß", title: "Aufmaß", kw: "aufmass aufmaß maß messen projekt bezeichnung",
       body: ["Im Aufmaß hältst du Maße je Projekt fest: Projekt, Bezeichnung, Maße H × B × L in mm, Menge und eine Notiz. Erreichbar über das Menü und über den Knopf unten links. Löschen fragt vorher nach."],
