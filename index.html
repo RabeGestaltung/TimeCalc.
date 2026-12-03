@@ -935,6 +935,9 @@ body.dark .sheet-text-add { color: #5A93DE; }
 .sheet-recent { flex-wrap: wrap; overflow: visible; margin: 4px 0 10px; }
 .sheet-recent .quick-chip { padding: 8px 12px; font-size: 14px; }
 .help-hit { cursor: pointer; }
+.help-row { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 0.5px solid var(--line); font: inherit; font-size: 16px; font-weight: 600; color: #2A78D6; padding: 12px 16px; cursor: pointer; }
+body.dark .help-row { color: #5A93DE; }
+.sheet-note { text-align: center; color: var(--muted); font-size: 15px; margin: 8px 0 14px; }
 .help-hit .help-link { pointer-events: none; }
 /* Bilder hinzufügen: blau und etwas kleiner */
 .upload.upload, .draft-host .upload { color: #2A78D6 !important; font-size: 12px !important; font-weight: 600; }
@@ -3167,8 +3170,8 @@ function appStart() {
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Projekte von ' + esc(cu.name) + "</div>" +
       (ps.length ? ps.map(function (p) {
         return '<button class="sheet-btn' + (p === cur ? " on" : "") + '" data-act="proj-set" data-val="' + esc(p) + '">' + esc(p) + "</button>";
-      }).join("") : '<div class="empty">Dieser Kunde hat noch kein Projekt.</div>') +
-      '<button class="sheet-btn" data-act="proj-pick">Zurück zur Suche</button>' +
+      }).join("") : '<p class="sheet-note">Dieser Kunde hat noch kein Projekt.</p>') +
+      '<button class="sheet-text-add" data-act="proj-pick">Zurück zur Suche</button>' +
       '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -5546,6 +5549,12 @@ function appStart() {
     { id: "keywords", area: "Projekte und Keywords", title: "Keywords verwalten", kw: "keywords suche sortieren gruppen verfahren parameter neu anlegen",
       body: ["Unter Keywords stehen Wörter für häufige Arbeiten. Die Lupe sucht darin, die Chips sortieren. „Vorhandene Keywords“ klappt die Liste auf. „Neues Keyword“ legt eins an.", "Jedes Keyword kann Parameter mit Werten haben, die beim Arbeitsschritt ausgewählt werden."],
       see: ["keyword-params"], open: "params" },
+    { id: "params-why", area: "Projekte und Keywords", title: "Wozu dienen Parameter?", kw: "parameter wozu zweck nutzen werte keyword beschreibung",
+      body: ["Parameter beschreiben eine Arbeit genauer, zum Beispiel das Verfahren, eine Stärke oder den Prüfumfang. Sie gehören immer zu einem Keyword. Beim Arbeitsschritt wählst du die passenden Werte aus. So werden Einträge einheitlich erfasst und lassen sich später besser auswerten."],
+      see: ["keywords", "keyword-params"], open: "params" },
+    { id: "params-set", area: "Projekte und Keywords", title: "Wie kann ich Parameter einstellen?", kw: "parameter einstellen anlegen werte hinzufügen festlegen keyword",
+      body: ["Öffne unter Keywords ein Keyword und tippe auf „Parameter hinzufügen“. Gib den Namen ein und lege die Werte fest. Beim Arbeitsschritt erscheint der Parameter danach als Auswahl. Über den Karten-Knopf lassen sich einzelne Parameter ein- und ausblenden."],
+      see: ["keywords"], open: "params" },
     { id: "customers", area: "Kunden und Material", title: "Kunden", kw: "kunde kontakt anlegen karte foto",
       body: ["Unter Kunden legst du Kunden mit Name und Kontaktdaten an. Eine Karte öffnet die Kundendaten. Kunden lassen sich wie Projekte per Wischen löschen."],
       see: ["swipe"], open: "customers" },
@@ -5723,6 +5732,7 @@ function appStart() {
     { key: "timer", title: "Zeiterfassung", sub: "Timer starten, pausieren, stoppen", kw: "zeit time timer uhr stoppen start pause erfassen" },
     { key: "projects", title: "Dateien", sub: "Projekte und Baugruppen", kw: "dateien projekte ordner baugruppen liste" },
     { key: "new", title: "Neues Projekt", sub: "Projekt anlegen", kw: "neu anlegen projekt hinzufügen" },
+    { key: "params", title: "Keywords", sub: "Parameter und Verfahren", kw: "keyword keywords parameter parameters verfahren wert werte" },
     { key: "settings", title: "Einstellungen", sub: "Anzeige ein- und ausblenden", kw: "einstellungen optionen schalter zahnrad" },
     { key: "settings-files", title: "Einstellungen: Dateien", sub: "Suche und Sortierung", kw: "suche sortierung lupe dateien einstellungen" },
     { key: "settings-time", title: "Einstellungen: Zeiterfassung", sub: "Eingabefelder ein- und ausblenden", kw: "name stückzahl projekt baugruppe bilder zeiterfassung einstellungen" }
@@ -5742,37 +5752,64 @@ function appStart() {
       '<span class="chev">' + ICO_R + "</span></button>";
   }
   var HELP_STOP = ["wie","ich","der","die","das","ein","eine","einen","einem","kann","man","und","oder","mit","von","den","dem","ist","sind","was","wo","wann","warum","bei","auf","für","zu","im","in","es","an","am","mein","meine","meinen","soll","muss","gehe","geht","bekomme"];
+  function levDist(a, b) {
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // Tippfehler-tolerant: ein Suchwort passt, wenn es in einem Wort vorkommt oder nur ein bis zwei Buchstaben abweichen
+  function fuzzyWord(t, words) {
+    var tol = t.length <= 4 ? 1 : 2;
+    return words.some(function (w) {
+      if (w.indexOf(t) >= 0) return true;
+      return levDist(t, w) <= tol || levDist(t, w.slice(0, t.length + 1)) <= tol;
+    });
+  }
+  function fuzzyAll(hay, toks) {
+    var h = nrm(hay), words = h.split(/[^a-z0-9ß]+/).filter(Boolean);
+    return toks.every(function (t) {
+      var n = nrm(t);
+      if (!n) return true;
+      return h.indexOf(n) >= 0 || (n.length >= 3 && fuzzyWord(n, words));
+    });
+  }
   function helpSearchHits(q) {
-    var words = nrm(q).split(/[^a-z0-9ß]+/).filter(function (w) { return w.length >= 3 && HELP_STOP.indexOf(w) < 0; });
-    if (!words.length) return [];
+    var toks = nrm(q).split(/[^a-z0-9ß]+/).filter(function (w) { return w.length >= 3 && HELP_STOP.indexOf(w) < 0; });
+    if (!toks.length) return [];
     return HELP.map(function (h) {
-      var hay = nrm(h.title + " " + h.body.join(" ") + " " + (h.kw || ""));
-      var score = words.filter(function (w) { return hay.indexOf(w.slice(0, 5)) >= 0; }).length;
-      return { h: h, score: score };
-    }).filter(function (x) { return x.score > 0; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 3).map(function (x) { return x.h; });
+      var tw = nrm(h.title + " " + (h.kw || "")).split(/[^a-z0-9ß]+/).filter(Boolean);
+      var bw = nrm(h.body.join(" ")).split(/[^a-z0-9ß]+/).filter(Boolean);
+      var tk = toks.filter(function (t) { return fuzzyWord(t, tw); }).length;
+      var bm = toks.filter(function (t) { return fuzzyWord(t, bw); }).length;
+      return { h: h, score: tk * 2 + bm, tk: tk };
+    }).filter(function (x) { return x.tk > 0 || x.score > 0; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 6).map(function (x) { return x.h; });
   }
   function helpSearchHtml() {
     var q = (st.query || "").trim();
     if (q.length < 3) return "";
     var hits = helpSearchHits(q);
     if (!hits.length) return "";
-    return '<div class="sec"><h2>Hilfe</h2></div>' + hits.map(function (h) {
-      return '<div class="card pref-card kw-pad help-hit" data-act="help-go" data-id="' + esc(h.id) + '"><b>' + esc(h.title) + "</b>" +
-        h.body.slice(0, 2).map(function (p) { return "<p class=\"kw-meta\">" + esc(p) + "</p>"; }).join("") +
-        '<span class="help-link">Im Hilfebereich öffnen ›</span></div>';
-    }).join("");
+    return '<div class="sec"><h2>Hilfe</h2><span>' + hits.length + '</span></div><div class="list">' + hits.map(function (h) {
+      return '<button class="help-row" data-act="help-go" data-id="' + esc(h.id) + '">' + esc(h.title) + "</button>";
+    }).join("") + "</div>";
   }
-  function searchHtml() { return helpSearchHtml() + searchHtmlBase(); }
+  // Hilfe-Treffer kommen ganz unten, nach allen anderen Treffern
+  function searchHtml() { return searchHtmlBase() + helpSearchHtml(); }
   function searchHtmlBase() {
     var toks = st.query.trim().toLowerCase().split(/\s+/);
-    var fn = FUNCS.filter(function (f) { return matchAll(lowerOf(f.title + " " + f.sub + " " + f.kw), toks); });
-    var prj = st.projects.filter(function (p) { return matchAll(lowerOf(p), toks); });
-    var grp = st.groups.filter(function (g) { return matchAll(lowerOf(g.name + " " + g.project), toks); });
-    var cus = st.customers.filter(function (c) { return matchAll(lowerOf([c.name, c.address, c.phone, c.email].join(" ")), toks); });
+    var fn = FUNCS.filter(function (f) { return fuzzyAll(lowerOf(f.title + " " + f.sub + " " + f.kw), toks); });
+    var prj = st.projects.filter(function (p) { return fuzzyAll(lowerOf(p), toks); });
+    var grp = st.groups.filter(function (g) { return fuzzyAll(lowerOf(g.name + " " + g.project), toks); });
+    var cus = st.customers.filter(function (c) { return fuzzyAll(lowerOf([c.name, c.address, c.phone, c.email].join(" ")), toks); });
     var ent = st.entries.filter(function (e) {
       var descs = photosOf(e).map(function (x) { return x.d || ""; }).join(" ");
       var dd = new Date(e.start), dateTxt = pad(dd.getDate()) + "." + pad(dd.getMonth() + 1) + "." + dd.getFullYear() + " " + fmtWhen(dd.getTime()).slice(0, 10);
-      return matchAll(lowerOf([e.name, e.project, groupName(e.groupId), descs, e.qty ? e.qty + " stück" : "", dateTxt].join(" ")), toks);
+      return fuzzyAll(lowerOf([e.name, e.project, groupName(e.groupId), descs, e.qty ? e.qty + " stück" : "", dateTxt].join(" ")), toks);
     }).sort(byNewest);
     var out = "";
     if (fn.length) {
@@ -5800,7 +5837,7 @@ function appStart() {
           return srRow("entry", e.id, e.name, sub);
         }).join("") + "</div>";
     }
-    if (!out) out = '<div class="empty">Keine Treffer für „' + esc(st.query) + "“.</div>";
+    if (!out && !helpSearchHits(st.query).length) out = '<div class="empty">Keine Treffer für „' + esc(st.query) + "“.</div>";
     return "<h1>Suche</h1><p class=\"sub\">Dateien, Baugruppen, Arbeitsschritte und Funktionen</p>" + out;
   }
   function syncTopbar() {
@@ -5824,6 +5861,7 @@ function appStart() {
     if (key === "timer") { st.view = "timer"; }
     else if (key === "projects") { st.view = "projects"; }
     else if (key === "new") { st.view = "projects"; st.showNew = true; }
+    else if (key === "params") { st.view = "params"; }
     else if (key === "settings") { st.view = "settings"; st.settingsPanel = null; }
     else if (key === "settings-files") { st.view = "settings"; st.settingsPanel = "files"; }
     else if (key === "settings-time") { st.view = "settings"; st.settingsPanel = "time"; }
