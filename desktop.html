@@ -1043,6 +1043,32 @@ body.dark #actions .act-time { background: #1c1c1e; }
 .dims-free { width: 100%; box-sizing: border-box; height: 40px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; outline: none; }
 
 
+/* Plus-Knopf steht rechts neben dem Titelfeld; Titel wird dafür etwas schmaler; Feldauswahl-Panel darunter */
+.row-top { align-items: flex-start; }
+.plus-in-title { flex: 0 0 44px; margin-top: 17px; }
+#quickSlot:empty { display: none; }
+#quickSlot { width: 100%; }
+@media (max-width: 640px) {
+  .draft-host .m-body { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-auto-flow: row dense !important; gap: 10px !important; align-items: start !important; }
+  .draft-host .m-body > * { width: auto !important; min-width: 0 !important; margin: 0 !important; flex: none !important; grid-column: auto !important; }
+  .draft-host .m-body > .row-top,
+  .draft-host .m-body > #quickSlot,
+  .draft-host .m-body > #paramArea,
+  .draft-host .m-body > .field[data-f="dims"],
+  .draft-host .m-body > .field[data-f="info"] { grid-column: 1 / -1 !important; }
+  .draft-host .m-body > .row-top { order: 1 !important; }
+  .draft-host .m-body > #quickSlot { order: 2 !important; }
+  .draft-host .m-body > #paramArea { order: 3 !important; }
+  .draft-host .m-body > .row-pg { display: contents !important; }
+  .draft-host .m-body > .row-pg > .field[data-f="project"] { order: 4 !important; }
+  .draft-host .m-body > .row-pg > .field[data-f="group"] { order: 4 !important; }
+  .draft-host .m-body > .field[data-f="dims"] { order: 5 !important; }
+  .draft-host .m-body > .field[data-f="images"] { order: 6 !important; }
+  .draft-host .m-body > .field[data-f="qty"] { order: 6 !important; }
+  .draft-host .m-body > #procArea { order: 7 !important; }
+  .draft-host .m-body > .field[data-f="info"] { order: 8 !important; }
+}
+
 /* Kohle/Koks-Verbrauch Seite */
 #kohleSel { margin: 6px 0 10px; }
 
@@ -1122,7 +1148,9 @@ body.dark #actions .act-time { background: #1c1c1e; }
       <div class="row-top">
       <div class="field"><label for="durationInput">Dauer</label><input type="time" step="1" id="durationInput" /></div>
       <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><textarea id="nameInput" class="title-area" rows="1" placeholder="Titel eingeben" autocomplete="off"></textarea><div id="kwSuggest" class="kw-suggest" hidden></div></div>
+      <button class="plus-btn plus-in-title" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
       </div>
+      <div id="quickSlot"></div>
       <div id="paramArea"></div>
       <div class="row-pg">
       <div class="field" data-f="project"><label>Projekt</label><div id="projectFieldArea"></div></div>
@@ -1895,6 +1923,7 @@ function appStart() {
     }).join("") + "</div>";
   }
 
+  function paintQuick() { var q = $("quickSlot"); if (q) q.innerHTML = st.quickOpen ? quickPanelHtml() : ""; }
   function quickPanelHtml() {
     var chips = PREF_ROWS.time.map(function (r) {
       var on = pref(r[0]);
@@ -1909,9 +1938,10 @@ function appStart() {
     if (t && t.closest && (t.closest(".quick-panel") || t.closest(".plus-btn"))) return;
     st.quickOpen = false;
     renderMain();
+    paintQuick();
   }, true);
   function timerHtml() {
-    var head = '<div class="time-head"><h1>Zeiterfassung</h1><button class="plus-btn" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="' + (st.quickOpen ? "true" : "false") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>' + (st.quickOpen ? quickPanelHtml() : "");
+    var head = '<div class="time-head"><h1>Zeiterfassung</h1></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>';
     if (!st.running) {
       var seen = {}, recent = st.entries.slice().sort(byNewest).map(function (e) { return e.project; }).filter(function (p) {
         if (!p || seen[p] || st.projects.indexOf(p) < 0) return false; seen[p] = true; return true;
@@ -3621,12 +3651,13 @@ function appStart() {
       else { st.view = "timer"; }
       renderMain();
     },
-    "quick-toggle": function () { st.quickOpen = !st.quickOpen; renderMain(); },
+    "quick-toggle": function () { st.quickOpen = !st.quickOpen; renderMain(); paintQuick(); },
     "quick-field": function (t) {
       var key = t.getAttribute("data-key");
       prefs[key] = !pref(key);
       save(K_PREFS, prefs);
       renderMain();
+      paintQuick();
       if (key === "fire" && st.modal) renderParamArea();
     },
     "pref-toggle": function (t) {
