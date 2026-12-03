@@ -1051,6 +1051,9 @@ body.dark #actions .act-time { background: #1c1c1e; }
 .fire-unit { flex: 1.1 1 0; }
 .fire-new { width: 100%; box-sizing: border-box; height: 40px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
 #fireSum { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+/* Kohle/Koks-Verbrauch Seite */
+#kohleSel { margin: 6px 0 10px; }
 </style>
 </head>
 <body>
@@ -1587,8 +1590,9 @@ function appStart() {
   });
   var K_CUST = "zeit_customers";   // Parameter-Keywords   // Ordner „Ohne Baugruppe“ im Projekt   // Vollbild des Titelbilds je Datei
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
-  function pref(k) { return k === "info" ? prefs.info === true : prefs[k] !== false; }
+  function pref(k) { return (k === "info" || k === "kohle") ? prefs[k] === true : prefs[k] !== false; }
   var PREF_ROWS = {
+    consumables: [["kohle", "Kohle/Koks-Verbrauch"]],
     time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"]],
     files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"], ["pjKunde", "Kunde in der Projektübersicht"], ["pjMat", "Materialliste"], ["pjVerb", "Verbrauchsmaterial"], ["pjStatus", "Status und Liefertermin"]]
   };
@@ -2152,9 +2156,56 @@ function appStart() {
           (x.link ? '<a class="cons-shop" data-id="' + esc(x.id) + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">Shop ↗</a>' : "") + "</div>";
       }).join("");
     });
+    var kohleRow = pref("kohle") ? '<div class="card pref-card"><button class="kw-tap" data-act="kohle-open"><b>Kohle/Koks-Verbrauch</b> <span class="kw-meta">Durchschnitt je Stunde je Feuer</span></button></div>' : "";
     return "<h1>Verbrauchsgegenstände</h1><p class=\"sub\">Produkte und Verbrauchsmaterial, z. B. Lack, Brünierung, Bohrer, Kohle, Schleifmittel</p>" +
       sortBarHtml("cons", '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>') + chips +
-      (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
+      kohleRow + (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
+  }
+  // ---------- Kohle/Koks-Verbrauch je Feuer ----------
+  function allFireNames() {
+    var out = fires().slice();
+    st.entries.forEach(function (e) { if (e.fire && e.fire.name && out.indexOf(e.fire.name) < 0) out.push(e.fire.name); });
+    return out;
+  }
+  function fireEntries(name) {
+    return st.entries.filter(function (e) { return e.fire && e.fire.name === name; })
+      .sort(function (a, b) { return new Date(b.start) - new Date(a.start); });
+  }
+  function fireAverages(name) {
+    var by = {};
+    fireEntries(name).forEach(function (e) {
+      var u = e.fire.unit, g = by[u] || (by[u] = { unit: u, amount: 0, secs: 0, count: 0 });
+      g.amount += Number(e.fire.amount || 0); g.secs += Number(e.duration || 0); g.count += 1;
+    });
+    return Object.keys(by).map(function (u) { return by[u]; });
+  }
+  function numTxt(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+  function kohleHtml() {
+    var names = allFireNames();
+    if (!st.kohleSel || names.indexOf(st.kohleSel) < 0) st.kohleSel = names[0] || null;
+    var cards = names.length ? names.map(function (n) {
+      var av = fireAverages(n);
+      var lines = av.length ? av.map(function (g) {
+        var h = g.secs / 3600;
+        var perH = h > 0 ? numTxt(g.amount / h) + " " + g.unit + " je Stunde" : "Zeit fehlt";
+        return "<b>" + esc(perH) + "</b><br><span class=\"kw-meta\">" + esc(numTxt(g.amount) + " " + g.unit + " in " + numTxt(h) + " h, " + g.count + (g.count === 1 ? " Eintrag" : " Einträge")) + "</span>";
+      }).join("<br>") : '<span class="kw-meta">Noch keine Werte</span>';
+      return '<div class="card pref-card"><div class="kw-pad"><b>' + esc(n) + "</b><br>" + lines + "</div></div>";
+    }).join("") : '<div class="empty">Noch kein Feuer angelegt. Lege ein Feuer an, indem du im Zeiterfassungs-Feld „Feuer“ bei „+ Neues Feuer“ einen Namen eingibst.</div>';
+    var sel = names.length ? '<select id="kohleSel" class="text-input full">' + names.map(function (n) {
+      return '<option' + (n === st.kohleSel ? " selected" : "") + ">" + esc(n) + "</option>";
+    }).join("") + "</select>" : "";
+    var vals = st.kohleSel ? fireEntries(st.kohleSel) : [];
+    var valRows = vals.length ? '<div class="card pref-card">' + vals.map(function (e) {
+      var d = new Date(e.start).toLocaleDateString("de-DE"), h = Number(e.duration || 0) / 3600;
+      var perH = h > 0 ? numTxt(e.fire.amount / h) + " " + e.fire.unit + " je Stunde" : "";
+      return '<div class="pref-row"><span><b>' + esc(e.name) + "</b><br><span class=\"kw-meta\">" + esc(d + " · " + (e.project || "Ohne Projekt") + " · " + numTxt(h) + " h") + "</span></span>" +
+        "<span><b>" + esc(numTxt(e.fire.amount) + " " + e.fire.unit) + "</b><br><span class=\"kw-meta\">" + esc(perH) + "</span></span></div>";
+    }).join("") + "</div>" : (st.kohleSel ? '<div class="empty">Für dieses Feuer gibt es noch keine Werte.</div>' : "");
+    return '<button class="back" data-act="kohle-close">' + ICO_L + " Verbrauchsgegenstände</button>" +
+      "<h1>Kohle/Koks-Verbrauch</h1><p class=\"sub\">Durchschnitt je Stunde aus allen Schmiede-Arbeitsschritten, nach Feuer</p>" +
+      cards +
+      (names.length ? '<h2 class="sec">Gesammelte Werte</h2><div class="kw-pad">' + sel + "</div>" + valRows : "");
   }
   // Bestand unter Mindestbestand?
   function consLow(x) {
@@ -2362,7 +2413,7 @@ function appStart() {
     else if (st.view === "params") html = paramsHtml(true);
     else if (st.view === "customers") html = st.custEdit !== null ? custFormHtml() : customersHtml();
     else if (st.view === "restore") html = restoreHtml();
-    else if (st.view === "consumables") html = consHtml();
+    else if (st.view === "consumables") html = st.kohleOpen ? kohleHtml() : consHtml();
     else if (st.view === "trash") html = trashHtml();
     else if (st.view === "help") html = helpHtml();
     else if (st.view === "settings") html = settingsHtml();
@@ -3074,6 +3125,7 @@ function appStart() {
     },
     "nav": function (t) {
       st.view = t.getAttribute("data-view");
+      st.kohleOpen = false;
       st.calcId = null;
       st.navOpen = false;
       st.detail = null; st.group = null; st.showNew = false; st.showNewGroup = false;
@@ -3880,6 +3932,8 @@ function appStart() {
     },
     "kw-pick-proc": function () { captureWord(); procMenu(); },
     "cons-new": function () { consForm(null); },
+    "kohle-open": function () { st.kohleOpen = true; st.kohleSel = null; renderMain(); },
+    "kohle-close": function () { st.kohleOpen = false; renderMain(); },
     "cons-explain": function () {
       $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verbrauchsgegenstände</div>' +
         '<p class="kw-meta kw-pad">Verbrauchsgegenstände sind Material, das bei der Arbeit verbraucht wird: zum Beispiel Lack, Brünierung, Bohrer, Kohle oder Schleifmittel.</p>' +
@@ -4242,6 +4296,7 @@ function appStart() {
   });
   document.addEventListener("change", function (ev) {
     var fx = ev.target;
+    if (fx && fx.id === "kohleSel") { st.kohleSel = fx.value; renderMain(); return; }
     if (fx && fx.id === "fireSel") {
       if (fx.value === "__new__") { $("fireNew").classList.remove("fire-off"); $("fireNew").focus(); }
       updateFireSum();
@@ -5139,7 +5194,7 @@ function appStart() {
       body: ["Unter Kunden legst du Kunden mit Name und Kontaktdaten an. Eine Karte öffnet die Kundendaten. Kunden lassen sich wie Projekte per Wischen löschen."],
       see: ["swipe"], open: "customers" },
     { id: "consumables", area: "Kunden und Material", title: "Verbrauchsgegenstände", kw: "verbrauch material lack brünierung bohrer kohle schleifmittel kosten",
-      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
+      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Unter Einstellungen → Verbrauchsgegenstände kannst du den Eintrag Kohle/Koks-Verbrauch einschalten. Er zeigt je Feuer den Durchschnitt pro Stunde aus allen Schmiede-Arbeitsschritten und über ein Auswahlfeld alle gesammelten Werte. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
       see: ["trash"], open: "consumables" },
     { id: "calc", area: "Kalkulation", title: "Kalkulation", kw: "kalkulation kalk fixkosten variable kosten kosten je km",
       body: ["Unter Kalk. legst du Kalkulationen an. Fixkosten und variable Kosten richtest du unter Einstellungen → Kalkulation ein, z. B. Kosten je km."],
@@ -5208,6 +5263,7 @@ function appStart() {
           '</div><div class="sec"><h2>Berechnen</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="calc"><div class="proj-main"><div class="proj-name">Kalkulation</div><div class="proj-sub">Fixkosten und variable Kosten</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="files"><div class="proj-main"><div class="proj-name">Projekte</div><div class="proj-sub">Suche und Sortierung</div></div><span class="chev">' + ICO_R + "</span></button>" +
+          '<button class="card proj" data-act="settings-pick" data-id="consumables"><div class="proj-main"><div class="proj-name">Verbrauchsgegenstände</div><div class="proj-sub">Zusätzliche Einträge wie Kohle/Koks</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="report"><div class="proj-main"><div class="proj-name">Auswertung</div><div class="proj-sub">Stunden je Projekt und Kunde, CSV-Export</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '</div><div class="sec"><h2>Daten</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="backup"><div class="proj-main"><div class="proj-name">Sicherung und Geräte</div><div class="proj-sub">Export, Konflikte, Wiederherstellen</div></div><span class="chev">' + ICO_R + "</span></button>" +
@@ -5221,7 +5277,7 @@ function appStart() {
     if (panel === "storage") return storageHtml();
     if (panel === "backup") return backupPanelHtml();
     if (panel === "report") return reportHtml();
-    var title = panel === "time" ? "Zeiterfassung" : "Projekte";
+    var title = panel === "time" ? "Zeiterfassung" : panel === "consumables" ? "Verbrauchsgegenstände" : "Projekte";
     var ordHtml = panel === "time" ? timeOrderHtml() : panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div>' +
       '<div class="sec-col"><div class="sec-box" data-dl="projsecs">' + psecOrder().filter(psecVisible).map(function (k) {
         return '<div class="sec-chip" data-dk="' + k + '">' + PSEC_LABEL[k] + "</div>";
