@@ -976,6 +976,11 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 /* Hilfe */
 .help-search { width: 100%; box-sizing: border-box; height: 48px; padding: 0 16px; margin: 4px 0 14px; border: 1px solid #C7C7CC; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
 .help-search:focus { border-color: #2A78D6; }
+.help-wrap { position: relative; }
+.help-wrap .help-search { padding-right: 46px; }
+.help-wrap .help-ico { position: absolute; right: 16px; top: 4px; height: 48px; width: 20px; margin: 0; transform: none; color: #000; pointer-events: none; }
+.help-wrap .help-ico { top: 14px; height: 20px; }
+.help-wrap.typing .help-ico { color: #2A78D6; }
 .help-group { margin-bottom: 8px; }
 .help-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 8px; overflow: hidden; }
 .help-item summary { cursor: pointer; list-style: none; padding: 14px 16px; font-weight: 600; font-size: 16px; color: var(--ink); }
@@ -1957,12 +1962,6 @@ function appStart() {
     return '<div class="quick-panel"><div class="chip-wrap">' + chips + "</div></div>";
   }
   document.addEventListener("pointerdown", function (ev) {
-    if (st.kpChips && !(ev.target && ev.target.closest && (ev.target.closest(".kp-chips") || ev.target.closest(".kp-card")))) { kpChipsClose(); return; }
-    if (!st.verbQuick) return;
-    var t = ev.target;
-    if (t && t.closest && (t.closest(".verb-panel") || t.closest(".verb-plus"))) return;
-    st.verbQuick = false;
-    verbRefresh();
   }, true);
   // Wischen von links nach rechts geht einen Schritt zurück
   var swipeStart = null;
@@ -3264,7 +3263,7 @@ function appStart() {
     "nav-toggle": function () { st.navOpen = !st.navOpen; renderMain(); },
     "drawer-close": function () { setDrawer(false); },
     "help-go": function (t) {
-      st.helpOpen = t.getAttribute("data-id"); st.view = "help";
+      st.helpOpen = t.getAttribute("data-id"); st.view = "help"; st.searchOpen = false; st.query = "";
       setDrawer(false); renderMain();
       setTimeout(function () { var el = document.getElementById("h-" + st.helpOpen); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }, 60);
     },
@@ -5470,7 +5469,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; Das Feld Verbrauchsgegenstände öffnet beim Antippen die Auswahl der Gegenstände und Kohle/Koks am Feuer mit der Menge in Kerblech. Im Fenster Verbrauchsgegenstände öffnet der Karten-Knopf oben rechts die Chips der Verbrauchsgegenstände; blau heißt ausgewählt, Kohle/Koks-Verbrauch steht am Ende. Wischen von links nach rechts oder Tippen daneben schließt die Auswahl. Keyword-Felder erscheinen erst, wenn du einen Vorschlag im Dropdown antippst, und stehen unten rechts. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; Das Feld Verbrauchsgegenstände öffnet beim Antippen die Auswahl der Gegenstände und Kohle/Koks am Feuer mit der Menge in Kerblech. Im Fenster Verbrauchsgegenstände öffnet der Karten-Knopf oben rechts die Chips der Verbrauchsgegenstände; blau heißt ausgewählt, Kohle/Koks-Verbrauch steht am Ende. Die Chips schließt du mit dem Karten-Knopf. Wischen von links nach rechts geht zurück. Keyword-Felder erscheinen erst, wenn du einen Vorschlag im Dropdown antippst, und stehen unten rechts. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
@@ -5506,7 +5505,7 @@ function appStart() {
       body: ["Im Aufmaß hältst du Maße je Projekt fest: Projekt, Bezeichnung, Maße H × B × L in mm, Menge und eine Notiz. Erreichbar über das Menü und über den Knopf unten links. Löschen fragt vorher nach."],
       see: ["calc"], open: "aufmass" },
     { id: "kwchips", area: "Keywords", title: "Felder auf der Keyword-Seite", kw: "keyword parameter felder karten chips ausblenden",
-      body: ["Auf jeder Keyword-Seite öffnet der Karten-Knopf oben rechts die Chips der Parameter. Blau heißt sichtbar, grau umrandet heißt ausgeblendet. Tippen daneben schließt die Auswahl, Wischen von links nach rechts geht zurück."],
+      body: ["Auf jeder Keyword-Seite öffnet der Karten-Knopf oben rechts die Chips der Parameter. Blau heißt sichtbar, grau umrandet heißt ausgeblendet. Die Auswahl schließt du, indem du erneut auf den Karten-Knopf tippst. Wischen von links nach rechts geht zurück."],
       see: ["params"], open: "params" },
     { id: "calc", area: "Kalkulation", title: "Kalkulation", kw: "kalkulation kalk fixkosten variable kosten kosten je km",
       body: ["Unter Kalk. legst du Kalkulationen an. Fixkosten und variable Kosten richtest du unter Einstellungen → Kalkulation ein, z. B. Kosten je km."],
@@ -5561,7 +5560,8 @@ function appStart() {
   }
   function helpHtml() {
     return "<h1>Hilfe</h1><p class=\"sub\">Antworten zu allen Funktionen</p>" +
-      '<input type="search" id="helpSearch" class="help-search" placeholder="Was möchtest du wissen? z. B. „Wie lösche ich einen Eintrag?“" value="' + esc(st.helpQuery || "") + '" autocomplete="off" />' +
+      '<div class="help-wrap' + (st.helpQuery ? " typing" : "") + '"><input type="search" id="helpSearch" class="help-search" placeholder="Was möchtest du wissen? z. B. „Wie lösche ich einen Eintrag?“" value="' + esc(st.helpQuery || "") + '" autocomplete="off" />' +
+      '<svg class="help-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg></div>' +
       '<div id="helpList">' + helpListHtml() + "</div>";
   }
 
@@ -5691,7 +5691,29 @@ function appStart() {
       '</div><div class="sr-sub">' + esc(sub) + "</div></div>" +
       '<span class="chev">' + ICO_R + "</span></button>";
   }
-  function searchHtml() {
+  var HELP_STOP = ["wie","ich","der","die","das","ein","eine","einen","einem","kann","man","und","oder","mit","von","den","dem","ist","sind","was","wo","wann","warum","bei","auf","für","zu","im","in","es","an","am","mein","meine","meinen","soll","muss","gehe","geht","bekomme"];
+  function helpSearchHits(q) {
+    var words = nrm(q).split(/[^a-z0-9ß]+/).filter(function (w) { return w.length >= 3 && HELP_STOP.indexOf(w) < 0; });
+    if (!words.length) return [];
+    return HELP.map(function (h) {
+      var hay = nrm(h.title + " " + h.body.join(" ") + " " + (h.kw || ""));
+      var score = words.filter(function (w) { return hay.indexOf(w.slice(0, 5)) >= 0; }).length;
+      return { h: h, score: score };
+    }).filter(function (x) { return x.score > 0; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 3).map(function (x) { return x.h; });
+  }
+  function helpSearchHtml() {
+    var q = (st.query || "").trim();
+    if (q.length < 3) return "";
+    var hits = helpSearchHits(q);
+    if (!hits.length) return "";
+    return '<div class="sec"><h2>Hilfe</h2></div>' + hits.map(function (h) {
+      return '<div class="card pref-card kw-pad"><b>' + esc(h.title) + "</b>" +
+        h.body.slice(0, 2).map(function (p) { return "<p class=\"kw-meta\">" + esc(p) + "</p>"; }).join("") +
+        '<button class="help-link" data-act="help-go" data-id="' + esc(h.id) + '">Im Hilfebereich öffnen ›</button></div>';
+    }).join("");
+  }
+  function searchHtml() { return helpSearchHtml() + searchHtmlBase(); }
+  function searchHtmlBase() {
     var toks = st.query.trim().toLowerCase().split(/\s+/);
     var fn = FUNCS.filter(function (f) { return matchAll(lowerOf(f.title + " " + f.sub + " " + f.kw), toks); });
     var prj = st.projects.filter(function (p) { return matchAll(lowerOf(p), toks); });
@@ -6761,7 +6783,7 @@ function appStart() {
   }
   document.addEventListener("input", function (ev) {
     if (ev.target && ev.target.id === "infoText") { setLocal(K_INFO, ev.target.value); growDesc(ev.target); return; }
-    if (ev.target && ev.target.id === "helpSearch") { st.helpQuery = ev.target.value; var hl = $("helpList"); if (hl) hl.innerHTML = helpListHtml(); return; }
+    if (ev.target && ev.target.id === "helpSearch") { st.helpQuery = ev.target.value; ev.target.parentNode.classList.toggle("typing", !!ev.target.value); var hl = $("helpList"); if (hl) hl.innerHTML = helpListHtml(); return; }
     if (ev.target && ev.target.classList && ev.target.classList.contains("img-desc")) growDesc(ev.target);
     if (!ev.target || ev.target.id !== "kwSearch") return;
     st.kwQuery = ev.target.value;
