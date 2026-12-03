@@ -1148,6 +1148,7 @@ body .draft-host .m-body > .field[data-f="images"] { order: 9 !important; }
   <button class="drawer-item" data-act="nav" data-view="params">Keywords</button>
   <button class="drawer-item" data-act="nav" data-view="customers">Kunden</button>
   <button class="drawer-item" data-act="nav" data-view="consumables">Verbrauchsgegenstände</button>
+  <button class="drawer-item" data-act="nav" data-view="aufmass">Aufmaß</button>
   <button class="drawer-item" data-act="nav" data-view="calendar">Kalkulation</button>
   <button class="drawer-item" data-act="nav" data-view="restore">Restaurierung</button>
   <button class="drawer-item" data-act="nav" data-view="trash">Papierkorb</button>
@@ -1304,7 +1305,7 @@ function appStart() {
   // Sortieroptionen der Projektliste
   var SORTS = { az: "Name A–Z", za: "Name Z–A", new: "Zuletzt genutzt", old: "Am längsten nicht genutzt", most: "Meiste Zeit", least: "Wenigste Zeit", favs: "Favoriten zuerst", pins: "Angepinnte zuerst" };
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
-  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_consumables", "zeit_kohle", "zeit_fires", "zeit_firma", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
+  var SYNC_KEYS = ["zeit_aufmass", "zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_consumables", "zeit_kohle", "zeit_fires", "zeit_firma", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
   // Bildgröße in der Cloud: maximale Kante in Pixel und JPEG-Qualität (Originale bleiben auf dem Gerät)
   var IMG_PRESETS = { hoch: [2048, 0.85], standard: [1600, 0.75], sparsam: [1024, 0.6], minimal: [512, 0.5], original: [0, 1] };
   function imgPreset() {
@@ -1456,7 +1457,7 @@ function appStart() {
   var K_BACKUP = "zeit_backup", K_CONF = "zeit_conflicts", K_SYNCED = "zeit_synced";
   var NO_EXPORT = { zeit_mt: 1, zeit_tomb: 1, zeit_running: 1, zeit_backup: 1, zeit_conflicts: 1, zeit_synced: 1 };
   var LABEL_OF = { zeit_entries: "Arbeitsschritte", zeit_projects: "Projekte", zeit_groups: "Baugruppen", zeit_pmeta: "Projekt-Einstellungen",
-    zeit_customers: "Kunden", zeit_calcs: "Kalkulationen", zeit_costs: "Kosten", zeit_keywords: "Keywords", zeit_consumables: "Verbrauchsgegenstände", zeit_prefs: "Einstellungen",
+    zeit_customers: "Kunden", zeit_calcs: "Kalkulationen", zeit_costs: "Kosten", zeit_keywords: "Keywords", zeit_consumables: "Verbrauchsgegenstände", zeit_aufmass: "Aufmaß", zeit_prefs: "Einstellungen",
     zeit_sort: "Sortierung", zeit_trash: "Papierkorb", zeit_devices: "Geräte" };
   function labelOfKey(k) { return LABEL_OF[k] || (k.indexOf(K_IMG) === 0 ? "Bilder" : k); }
   // lokale Werte setzen, ohne Zeitstempel und ohne Synchronisierung
@@ -1682,6 +1683,7 @@ function appStart() {
     { view: "projects", label: "Projekte", icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="3" width="10" height="2.4" rx="1.2" opacity=".45"/><rect x="5" y="6" width="14" height="2.4" rx="1.2" opacity=".7"/><rect x="3" y="9.5" width="18" height="11.5" rx="2.5"/></svg>' },
     { view: "calendar", label: "Kalk.", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="4.8" width="9" height="4" rx="1" fill="#FFFFFF"/><circle cx="8.6" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="12.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="15.2" r="1.1" fill="#FFFFFF"/><circle cx="8.6" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="12" cy="18.2" r="1.1" fill="#FFFFFF"/><circle cx="15.4" cy="18.2" r="1.1" fill="#FFFFFF"/></svg>' },
     { view: "timer", label: "Track", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><line x1="12" y1="13" x2="12" y2="9"/><line x1="10" y1="3" x2="14" y2="3"/><line x1="12" y1="5" x2="12" y2="3"/></svg>' },
+    { view: "aufmass", label: "Aufmaß", icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v4M11 7v6M15 7v4"/></svg>' },
     { view: "params", label: "Keywords", icon: '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4.5" y="2.5" width="15" height="19" rx="2.6" fill="currentColor"/><rect x="7.5" y="6.5" width="9" height="1.9" rx="0.95" fill="#FFFFFF"/><rect x="7.5" y="11" width="9" height="1.9" rx="0.95" fill="#FFFFFF"/><rect x="7.5" y="15.5" width="9" height="1.9" rx="0.95" fill="#FFFFFF"/><circle cx="10" cy="7.45" r="1.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="14" cy="11.95" r="1.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="9" cy="16.45" r="1.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.2"/></svg>' }
   ];
 
@@ -1955,6 +1957,7 @@ function appStart() {
     return '<div class="quick-panel"><div class="chip-wrap">' + chips + "</div></div>";
   }
   document.addEventListener("pointerdown", function (ev) {
+    if (st.kpChips && !(ev.target && ev.target.closest && (ev.target.closest(".kp-chips") || ev.target.closest(".kp-card")))) { kpChipsClose(); return; }
     if (!st.verbQuick) return;
     var t = ev.target;
     if (t && t.closest && (t.closest(".verb-panel") || t.closest(".verb-plus"))) return;
@@ -1970,6 +1973,7 @@ function appStart() {
     if (dx < 80 || Math.abs(dy) > 60) return;
     var kp = $("kwPanel");
     if (kp && kp.classList.contains("open") && st.kpMode === "verb") { closeVerbSheet(); return; }
+    if (kp && kp.classList.contains("open") && st.kpMode === "param") { st.procTmp = null; st.kpChips = false; closeKwPanel(); return; }
     if (st.verbQuick) { st.verbQuick = false; verbRefresh(); }
   }, true);
   // Tippen außerhalb des Wahlfeldes schließt es
@@ -2246,6 +2250,30 @@ function appStart() {
   }
   // ---------- Kohle/Koks-Verbrauch je Feuer ----------
   var kohleMigrated = false;
+  var K_AUF = "zeit_aufmass";
+  function aufList() { return load(K_AUF, []) || []; }
+  function aufmassHtml() {
+    var list = aufList().slice().sort(function (a, b) { return String(b.created).localeCompare(String(a.created)); });
+    var projs = {};
+    list.forEach(function (r) { projs[r.project || "Ohne Projekt"] = (projs[r.project || "Ohne Projekt"] || []).concat([r]); });
+    var rows = Object.keys(projs).map(function (pn) {
+      return '<div class="sec"><h2>' + esc(pn) + '</h2></div><div class="card pref-card">' + projs[pn].map(function (r) {
+        return '<div class="pref-row"><span><b>' + esc(r.name || "Ohne Bezeichnung") + "</b><br><span class=\"kw-meta\">" +
+          esc([r.dims ? r.dims + " mm" : "", r.qty ? "Menge " + r.qty : "", r.note || ""].filter(Boolean).join(" · ")) + "</span></span>" +
+          '<button class="sheet-btn cancel-red" style="width:auto;padding:6px 10px" data-act="aufmass-del" data-id="' + esc(r.id) + '">Löschen</button></div>';
+      }).join("") + "</div>";
+    }).join("");
+    return "<h1>Aufmaß</h1><p class=\"sub\">Maße je Projekt festhalten</p>" +
+      '<div class="card pref-card kw-pad">' +
+      '<label class="kw-l">Projekt</label><input id="amProj" class="text-input full" list="amProjList" autocomplete="off" placeholder="Projekt">' +
+      '<datalist id="amProjList">' + st.projects.map(function (p) { return '<option value="' + esc(p) + '">'; }).join("") + "</datalist>" +
+      '<label class="kw-l">Bezeichnung</label><input id="amName" class="text-input full" autocomplete="off" placeholder="z. B. Stütze links">' +
+      '<label class="kw-l">Maße H × B × L (mm)</label><div class="dims-row"><input id="amH" class="dims-in" inputmode="decimal" placeholder="H"><span>×</span><input id="amB" class="dims-in" inputmode="decimal" placeholder="B"><span>×</span><input id="amL" class="dims-in" inputmode="decimal" placeholder="L"></div>' +
+      '<label class="kw-l">Menge</label><input id="amQty" class="text-input full" inputmode="numeric" placeholder="1">' +
+      '<label class="kw-l">Notiz</label><input id="amNote" class="text-input full" autocomplete="off" placeholder="optional">' +
+      '<button class="sheet-btn ok" data-act="aufmass-save">Aufmaß speichern</button></div>' +
+      (list.length ? rows : '<div class="empty">Noch keine Aufmaße.</div>');
+  }
   function kohleList() { return load(K_KOH, []) || []; }
   function kohleAdd(rec) { save(K_KOH, kohleList().concat([rec])); }
   // Alte Werte, die noch am Eintrag hingen, in den eigenen Speicher übernehmen
@@ -2525,6 +2553,7 @@ function appStart() {
     else if (st.view === "customers") html = st.custEdit !== null ? custFormHtml() : customersHtml();
     else if (st.view === "restore") html = restoreHtml();
     else if (st.view === "consumables") html = st.kohleOpen ? kohleHtml() : consHtml();
+    else if (st.view === "aufmass") html = aufmassHtml();
     else if (st.view === "trash") html = trashHtml();
     else if (st.view === "help") html = helpHtml();
     else if (st.view === "settings") html = settingsHtml();
@@ -3966,7 +3995,16 @@ function appStart() {
       renderMain();
     },
     "proc-open": function (t, id) { openProcSheet(id); },
-    "kp-cancel": function () { st.procTmp = null; closeKwPanel(); },
+    "kp-cancel": function () { st.procTmp = null; st.kpChips = false; closeKwPanel(); },
+    "kp-card": function () { st.kpChips = !st.kpChips; openProcSheet(st.procOnly, true); },
+    "kp-chip": function (t) {
+      var w = t.getAttribute("data-w"), l = t.getAttribute("data-l");
+      prefs.kpHide = prefs.kpHide || {};
+      var h = Array.isArray(prefs.kpHide[w]) ? prefs.kpHide[w] : [];
+      prefs.kpHide[w] = h.indexOf(l) >= 0 ? h.filter(function (x) { return x !== l; }) : h.concat([l]);
+      save(K_PREFS, prefs);
+      openProcSheet(st.procOnly, true);
+    },
     "proc-confirm": function () {
       st.modal.params = st.procTmp || [];
       st.procTmp = null;
@@ -4093,12 +4131,12 @@ function appStart() {
     "verb-close": function () { closeVerbSheet(); },
     "verb-ok": function () {
       if (!st.modal) return;
-      var amts = verbAmountsFromSheet(), list = consList();
-      var kin = $("verbKAmt"), kAmt = kin ? parseNum(kin.value) : parseNum(st.verbFireAmt || "");
+      var amts = st.verbAmt || {}, list = consList();
+      var kAmt = parseNum(String(st.verbFireAmt || "").replace(".", ","));
       st.modal.kohle = st.verbFire ? { fire: st.verbFire, amount: kAmt == null || isNaN(kAmt) ? "" : kAmt } : null;
       st.modal.verb = (st.modal.verb || []).map(function (x) {
         var c = list.filter(function (y) { return y.id === x.id; })[0];
-        return { id: x.id, name: c ? c.name : x.name, unit: c ? (c.unit || "") : (x.unit || ""), amount: amts[x.id] === undefined ? "" : amts[x.id] };
+        return { id: x.id, name: c ? c.name : x.name, unit: c ? (c.unit || "") : (x.unit || ""), amount: amts[x.id] === undefined ? (x.amount === undefined ? "" : x.amount) : amts[x.id] };
       });
       closeVerbSheet();
       renderVerbArea();
@@ -4167,6 +4205,16 @@ function appStart() {
     "cons-del": function (t, id) {
       askDelete("Wirklich löschen?", "Der Gegenstand wird gelöscht und bleibt 30 Tage im Papierkorb.", "cons-del-ok", id);
     },
+    "aufmass-save": function () {
+      var v = function (id) { var e = $(id); return e ? e.value.trim() : ""; };
+      var dims = [v("amH"), v("amB"), v("amL")].filter(Boolean).join(" × ");
+      if (!v("amName") && !dims) return;
+      var rec = { id: genId(), project: v("amProj") || "Ohne Projekt", name: v("amName"), dims: dims, qty: v("amQty"), note: v("amNote"), created: new Date().toISOString() };
+      save(K_AUF, aufList().concat([rec]));
+      renderMain();
+    },
+    "aufmass-del": function (t, id) { askDelete("Wirklich löschen?", "Der Aufmaß-Eintrag wird gelöscht.", "aufmass-del-ok", id); },
+    "aufmass-del-ok": function (t, id) { save(K_AUF, aufList().filter(function (r) { return r.id !== id; })); closeSheet(); renderMain(); },
     "cons-del-ok": function (t, id) {
       closeSheet();
       var x = consList().filter(function (y) { return y.id === id; })[0];
@@ -4578,46 +4626,66 @@ function appStart() {
     chips += '<button class="qchip' + (kon ? " on" : "") + '" data-act="verb-chip-kohle" aria-pressed="' + kon + '">Kohle/Koks-Verbrauch</button>';
     return '<div class="quick-panel verb-panel"><div class="chip-wrap">' + chips + "</div></div>";
   }
-  function verbAmountsFromSheet() {
-    var out = {};
-    document.querySelectorAll('#kwPanel [data-verb-amt]').forEach(function (inp) { out[inp.getAttribute("data-verb-amt")] = parseNum(inp.value); });
-    return out;
+  var VERB_VALS = null;
+  function verbVals() { return VERB_VALS || (VERB_VALS = kwValues({ min: 0, max: 100, step: 0.5 })); }
+  function verbIndex(vals, v) {
+    var n = parseNum(v); if (n == null || isNaN(n)) return 0;
+    var best = 0; vals.forEach(function (x, i) { if (Math.abs(x - n) < Math.abs(vals[best] - n)) best = i; });
+    return best;
   }
   function renderVerbSheet() {
-    var m = st.modal || {}, list = consList();
-    var kin = $("verbKAmt"); if (kin) st.verbFireAmt = kin.value;
-    var amts = verbAmountsFromSheet(); var have = Object.keys(amts).length > 0;
+    var m = st.modal || {}, list = consList(), vals = verbVals();
     var sel = Array.isArray(m.verb) ? m.verb : [];
-    var right = "";
+    var right = '<div class="pick-head kp-full">Verbrauchsgegenstände</div>';
     sel.forEach(function (x) {
-      var c = list.filter(function (y) { return y.id === x.id; })[0];
-      var val = have && amts[x.id] !== undefined ? String(amts[x.id]).replace(".", ",") : (x.amount !== "" && x.amount != null ? String(x.amount).replace(".", ",") : (c ? verbSuggest(c, m.dur || 0, 1) : "").replace(".", ","));
-      right += '<div class="kp-box"><label>' + esc(x.name) + (x.unit ? " (" + esc(x.unit) + ")" : "") + '</label><input type="text" inputmode="decimal" class="text-input pt-text" data-verb-amt="' + esc(x.id) + '" value="' + esc(val) + '" placeholder="Menge" autocomplete="off"></div>';
+      right += '<div class="kp-box"><label>' + esc(x.name) + (x.unit ? " (" + esc(x.unit) + ")" : "") + '</label><div class="qty-wheel-wrap"><div class="qty-wheel pw" data-vid="' + esc(x.id) + '"></div><div class="qty-lens"></div></div></div>';
     });
     if (!sel.length) right += '<div class="kp-box kp-full"><label>Gegenstände</label><span class="kw-meta">Den Karten-Knopf oben rechts antippen und Gegenstände wählen.</span></div>';
     if (m.kohle && m.kohle.fire) {
       var fireBtns = fires().map(function (n) {
         return '<button class="sheet-btn' + (n === st.verbFire ? " on" : "") + '" data-act="verb-fire" data-val="' + esc(n) + '">' + esc(n) + "</button>";
       }).join("");
-      right += '<div class="kp-box kp-full"><label>Kohle/Koks am Feuer</label>' + fireBtns + '</div>' +
-        '<div class="kp-box kp-full"><label>Kohle/Koks in Kerblech</label><input id="verbKAmt" type="text" inputmode="decimal" class="text-input pt-text" value="' + esc(st.verbFireAmt || "") + '" placeholder="z. B. 2,5" autocomplete="off"></div>';
+      right += '<div class="pick-head kp-full">Kohle/Koks am Feuer</div>' +
+        '<div class="kp-box kp-full">' + fireBtns + '</div>' +
+        '<div class="kp-box kp-full"><label>Kohle/Koks in Kerblech</label><div class="qty-wheel-wrap"><div class="qty-wheel pw" data-fire="1"></div><div class="qty-lens"></div></div></div>';
+    }
+    var chips = "";
+    if (st.verbQuick) {
+      chips = consList().map(function (x) {
+        var on = sel.some(function (y) { return y.id === x.id; });
+        return '<button class="qchip' + (on ? " on" : "") + '" data-act="verb-chip" data-val="' + esc(x.id) + '" aria-pressed="' + on + '">' + esc(x.name) + "</button>";
+      }).join("");
+      var kon = !!(m.kohle && m.kohle.fire);
+      chips += '<button class="qchip' + (kon ? " on" : "") + '" data-act="verb-chip-kohle" aria-pressed="' + kon + '">Kohle/Koks-Verbrauch</button>';
+      chips = '<div class="quick-panel verb-panel"><div class="chip-wrap">' + chips + "</div></div>";
     }
     var kp = $("kwPanel");
     kp.innerHTML =
       '<div class="kp-head"><button class="back" data-act="verb-close">' + ICO_L + ' Zurück</button><b>Verbrauchsgegenstände</b>' +
       '<button class="plus-btn verb-plus" data-act="verb-quick-toggle" aria-label="Verbrauchsgegenstände wählen" aria-expanded="' + (st.verbQuick ? "true" : "false") + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="16" rx="2.5" fill="#FFFFFF" /><rect x="3" y="7" width="13" height="14" rx="2.5" fill="#2A78D6" stroke="#FFFFFF" stroke-width="2" /></svg>' + '</button></div>' +
-      (st.verbQuick ? verbChipsHtml() : "") +
+      chips +
       '<div class="kp-grid">' + right + "</div>" +
       '<button class="kp-check" data-act="verb-ok" aria-label="Übernehmen">' +
       '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></button>';
     kp.classList.add("open");
     st.kpMode = "verb";
+    kp.querySelectorAll(".pw[data-vid]").forEach(function (w) {
+      var id = w.getAttribute("data-vid");
+      var c = list.filter(function (y) { return y.id === id; })[0];
+      var cur = st.verbAmt && st.verbAmt[id] !== undefined ? st.verbAmt[id]
+        : (sel.filter(function (y) { return y.id === id; })[0] || {}).amount;
+      if (cur === "" || cur == null) cur = c ? verbSuggest(c, m.dur || 0, Math.max(1, parseInt($("qtyInput") ? $("qtyInput").value : "1", 10) || 1)) : 0;
+      buildValueWheel(w, vals, verbIndex(vals, cur), function (v) { st.verbAmt = st.verbAmt || {}; st.verbAmt[id] = v; });
+    });
+    kp.querySelectorAll(".pw[data-fire]").forEach(function (w) {
+      buildValueWheel(w, vals, verbIndex(vals, st.verbFireAmt || 0), function (v) { st.verbFireAmt = String(v); });
+    });
   }
   function openVerbPick() {
     var m = st.modal || {};
     st.verbFire = m.kohle && m.kohle.fire ? m.kohle.fire : "";
-    st.verbFireAmt = m.kohle && m.kohle.amount !== "" && m.kohle.amount != null ? String(m.kohle.amount).replace(".", ",") : "";
-    st.verbQuick = false;
+    st.verbFireAmt = m.kohle && m.kohle.amount !== "" && m.kohle.amount != null ? String(m.kohle.amount) : "";
+    st.verbAmt = {}; st.verbQuick = false;
     renderVerbSheet();
   }
   function verbRefresh() {
@@ -4625,6 +4693,7 @@ function appStart() {
     var kp = $("kwPanel");
     if (kp && kp.classList.contains("open") && st.kpMode === "verb") renderVerbSheet(); else renderMain();
   }
+  function kpChipsClose() { st.kpChips = false; if (st.kpMode === "param" && $("kwPanel") && $("kwPanel").classList.contains("open")) openProcSheet(st.procOnly, true); }
   function closeVerbSheet() {
     var kp = $("kwPanel"); if (kp) kp.classList.remove("open");
     st.kpMode = null;
@@ -4878,7 +4947,7 @@ function appStart() {
     var img = 0, imgN = 0, data = 0, trash = 0, groups = {};
     var GROUP = { zeit_entries: "Arbeitsschritte", zeit_projects: "Projekte und Baugruppen", zeit_groups: "Projekte und Baugruppen", zeit_pmeta: "Projekte und Baugruppen",
       zeit_customers: "Kunden und Kalkulationen", zeit_calcs: "Kunden und Kalkulationen", zeit_keywords: "Keywords", zeit_costs: "Kosten und Einstellungen",
-      zeit_consumables: "Verbrauchsgegenstände", zeit_prefs: "Kosten und Einstellungen", zeit_sort: "Kosten und Einstellungen", zeit_devices: "Kosten und Einstellungen" };
+      zeit_consumables: "Verbrauchsgegenstände", zeit_aufmass: "Aufmaß", zeit_prefs: "Kosten und Einstellungen", zeit_sort: "Kosten und Einstellungen", zeit_devices: "Kosten und Einstellungen" };
     Object.keys(MEM).forEach(function (k) {
       if (SYNC_KEYS.indexOf(k) < 0 && k.indexOf(K_IMG) !== 0) return;
       var n = new Blob([JSON.stringify(MEM[k])]).size;
@@ -5424,6 +5493,12 @@ function appStart() {
     { id: "consumables", area: "Kunden und Material", title: "Verbrauchsgegenstände", kw: "verbrauch material lack brünierung bohrer kohle schleifmittel kosten",
       body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Unter Einstellungen → Verbrauchsgegenstände kannst du den Eintrag Kohle/Koks-Verbrauch einschalten. Dort legst du auch die Feuer an. Er zeigt je Feuer den Durchschnitt pro Stunde aus allen Schmiede-Arbeitsschritten und über ein Auswahlfeld alle gesammelten Werte. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
       see: ["trash"], open: "consumables" },
+    { id: "aufmass", area: "Aufmaß", title: "Aufmaß", kw: "aufmass aufmaß maß messen projekt bezeichnung",
+      body: ["Im Aufmaß hältst du Maße je Projekt fest: Projekt, Bezeichnung, Maße H × B × L in mm, Menge und eine Notiz. Erreichbar über das Menü und über den Knopf unten links. Löschen fragt vorher nach."],
+      see: ["calc"], open: "aufmass" },
+    { id: "kwchips", area: "Keywords", title: "Felder auf der Keyword-Seite", kw: "keyword parameter felder karten chips ausblenden",
+      body: ["Auf jeder Keyword-Seite öffnet der Karten-Knopf oben rechts die Chips der Parameter. Blau heißt sichtbar, grau umrandet heißt ausgeblendet. Tippen daneben schließt die Auswahl, Wischen von links nach rechts geht zurück."],
+      see: ["params"], open: "params" },
     { id: "calc", area: "Kalkulation", title: "Kalkulation", kw: "kalkulation kalk fixkosten variable kosten kosten je km",
       body: ["Unter Kalk. legst du Kalkulationen an. Fixkosten und variable Kosten richtest du unter Einstellungen → Kalkulation ein, z. B. Kosten je km."],
       see: ["settings"], open: "calendar" },
@@ -6159,14 +6234,26 @@ function appStart() {
     var rec = { word: word, label: p.label, unit: p.unit || "", value: value };
     if (i >= 0) st.procTmp[i] = rec; else st.procTmp.push(rec);
   }
-  function openProcSheet(only) {
+  function kpHidden(word, label) {
+    var h = prefs.kpHide && prefs.kpHide[word];
+    return Array.isArray(h) && h.indexOf(label) >= 0;
+  }
+  function openProcSheet(only, keep) {
     var kws = matchedKws().filter(function (k) { return !only || k.word === only; });
     if (!kws.length) return;
-    st.procTmp = JSON.parse(JSON.stringify(Array.isArray(st.modal.params) ? st.modal.params : []));
-    var right = "", pend = [];
+    st.procOnly = only; st.kpMode = "param";
+    if (!(keep && st.procTmp)) st.procTmp = JSON.parse(JSON.stringify(Array.isArray(st.modal.params) ? st.modal.params : []));
+    var right = "", pend = [], chips = "";
+    kws.forEach(function (k) {
+      (k.params || []).forEach(function (p) {
+        var on = !kpHidden(k.word, p.label);
+        chips += '<button class="qchip' + (on ? " on" : "") + '" data-act="kp-chip" data-w="' + esc(k.word) + '" data-l="' + esc(p.label) + '" aria-pressed="' + on + '">' + esc(cap(k.word)) + " · " + esc(p.label) + "</button>";
+      });
+    });
     kws.forEach(function (k) {
       right += '<div class="pick-head kp-full">' + esc(cap(k.word)) + "</div>";
       (k.params || []).forEach(function (p) {
+        if (kpHidden(k.word, p.label)) return;
         var lab = esc(p.label) + (p.unit ? " (" + esc(p.unit) + ")" : "");
         if (paramKind(p) === "text") {
           var rec = st.procTmp.filter(function (r) { return r.word === k.word && r.label === p.label; })[0];
@@ -6192,7 +6279,9 @@ function appStart() {
     });
     var kp = $("kwPanel");
     kp.innerHTML =
-      '<div class="kp-head"><button class="back" data-act="kp-cancel">' + ICO_L + ' Zurück</button><b>Keywords</b></div>' +
+      '<div class="kp-head"><button class="back" data-act="kp-cancel">' + ICO_L + ' Zurück</button><b>Keywords</b>' +
+      '<button class="plus-btn kp-card" data-act="kp-card" aria-label="Felder auswählen" aria-expanded="' + (st.kpChips ? "true" : "false") + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="16" rx="2.5" fill="#FFFFFF" /><rect x="3" y="7" width="13" height="14" rx="2.5" fill="#2A78D6" stroke="#FFFFFF" stroke-width="2" /></svg>' + '</button></div>' +
+      (st.kpChips ? '<div class="quick-panel kp-chips"><div class="chip-wrap">' + chips + "</div></div>" : "") +
       '<div class="kp-grid">' + right + "</div>" +
       '<button class="kp-check" data-act="proc-confirm" aria-label="Keyword speichern">' +
       '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></button>';
