@@ -872,11 +872,11 @@
   body.dark .add-row, body.dark .upload, body.dark .empty { border-color: #48484a !important; background: #1c1c1e !important; color: #5A93DE !important; }
   body.dark .add-row span { color: #5A93DE; }
   /* Hinzufügen-Felder grün, leere Hinweise grau */
-  .add-row, .upload { color: #3FA35E !important; }
-  .add-row span { color: #3FA35E; }
+  .add-row, .upload { color: #2A78D6 !important; }
+  .add-row span { color: #2A78D6; }
   .empty { color: #8E8E93 !important; }
-  body.dark .add-row, body.dark .upload { color: #5FBF7E !important; }
-  body.dark .add-row span { color: #5FBF7E; }
+  body.dark .add-row, body.dark .upload { color: #5A93DE !important; }
+  body.dark .add-row span { color: #5A93DE; }
   body.dark .empty { color: #8E8E93 !important; }
   /* Firmenkopf-Formular: saubere Abstände innerhalb der Karte */
   .card.pref-card.firma-form, .firma-form { padding: 16px !important; display: flex; flex-direction: column; gap: 14px; }
@@ -929,6 +929,13 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .nav-pop, body.dark .nav-pop { bottom: 72px !important; }
 /* Aktionsknöpfe: immer gleich breit */
 .actions .ctl, body.dark .actions .ctl { width: 128px; min-width: 128px; }
+/* Blaue Textaktion im Auswahlfenster (z. B. + Neues Projekt) */
+.sheet-text-add { display: block; width: 100%; background: none; border: none; color: #2A78D6; font: inherit; font-size: 16px; font-weight: 600; padding: 12px 8px; margin: 0 0 6px; cursor: pointer; text-align: center; }
+body.dark .sheet-text-add { color: #5A93DE; }
+.sheet-recent { flex-wrap: wrap; overflow: visible; margin: 4px 0 10px; }
+.sheet-recent .quick-chip { padding: 8px 12px; font-size: 14px; }
+.help-hit { cursor: pointer; }
+.help-hit .help-link { pointer-events: none; }
 /* Bilder hinzufügen: blau und etwas kleiner */
 .upload.upload, .draft-host .upload { color: #2A78D6 !important; font-size: 12px !important; font-weight: 600; }
 /* Eingabefenster oben: zwei gleich breite Spalten, Dauer und Titel nebeneinander, dann Projekt/Baugruppe, Bilder/Stückzahl */
@@ -3113,12 +3120,55 @@ function appStart() {
         return '<button class="quick-chip" data-act="proj-set" data-val="' + esc(pn) + '">' + esc(pn) + "</button>";
       }).join("") + "</div>" : "");
   }
-  function openProjPick() {
-    var rows = st.projects.map(function (p) {
-      return '<button class="sheet-btn' + (p === st.modal.project ? " on" : "") + '" data-act="proj-set" data-val="' + esc(p) + '">' + esc(p) + "</button>";
+  function projRecent(n) {
+    var rec = [], seen = {};
+    for (var i = st.entries.length - 1; i >= 0 && rec.length < n; i--) {
+      var pn = st.entries[i].project;
+      if (!pn || pn === "Ohne Projekt" || seen[pn] || st.projects.indexOf(pn) < 0) continue;
+      seen[pn] = 1; rec.push(pn);
+    }
+    return rec;
+  }
+  function projPickListHtml(q) {
+    var cur = st.modal ? st.modal.project : "";
+    var projs = st.projects.filter(function (p) { return p !== "Ohne Projekt"; });
+    var qn = nrm((q || "").trim());
+    if (!qn) {
+      return projs.map(function (p) {
+        return '<button class="sheet-btn' + (p === cur ? " on" : "") + '" data-act="proj-set" data-val="' + esc(p) + '">' + esc(p) + "</button>";
+      }).join("");
+    }
+    var out = projs.filter(function (p) { return nrm(p).indexOf(qn) >= 0; }).map(function (p) {
+      return '<button class="sheet-btn' + (p === cur ? " on" : "") + '" data-act="proj-set" data-val="' + esc(p) + '">' + esc(p) + "</button>";
     }).join("");
-    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Projekt wählen</div>' + rows +
-      '<button class="sheet-btn" data-act="npm-open">+ Neues Projekt</button>' +
+    out += (st.customers || []).filter(function (c) { return nrm(c.name).indexOf(qn) >= 0; }).map(function (c) {
+      return '<button class="sheet-btn" data-act="proj-cust" data-id="' + esc(c.id) + '">Kunde: ' + esc(c.name) + " ›</button>";
+    }).join("");
+    return out || '<div class="empty">Kein Projekt und kein Kunde gefunden.</div>';
+  }
+  function openProjPick() {
+    var rec = projRecent(3);
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Projekt wählen</div>' +
+      '<input type="search" id="projSearch" class="text-input full" placeholder="Projekt oder Kunde suchen" autocomplete="off">' +
+      '<div id="projSugg">' + projPickListHtml("") + "</div>" +
+      '<button class="sheet-text-add" data-act="npm-open">+ Neues Projekt</button>' +
+      (rec.length ? '<div class="recent-chips sheet-recent">' + rec.map(function (pn) {
+        return '<button class="quick-chip" data-act="proj-set" data-val="' + esc(pn) + '">' + esc(pn) + "</button>";
+      }).join("") + "</div>" : "") +
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+  }
+  function openCustProjPick(cid) {
+    var cu = (st.customers || []).filter(function (x) { return x.id === cid; })[0];
+    if (!cu) return;
+    var cur = st.modal ? st.modal.project : "";
+    var ps = st.projects.filter(function (p) { var k = customerOfProject(p); return p !== "Ohne Projekt" && k && k.id === cid; });
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Projekte von ' + esc(cu.name) + "</div>" +
+      (ps.length ? ps.map(function (p) {
+        return '<button class="sheet-btn' + (p === cur ? " on" : "") + '" data-act="proj-set" data-val="' + esc(p) + '">' + esc(p) + "</button>";
+      }).join("") : '<div class="empty">Dieser Kunde hat noch kein Projekt.</div>') +
+      '<button class="sheet-btn" data-act="proj-pick">Zurück zur Suche</button>' +
       '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -3146,12 +3196,12 @@ function appStart() {
   }
   function openGrpPick() {
     var pr = st.modal.project || "";
-    var rows = '<button class="sheet-btn' + (!st.modal.groupId ? " on" : "") + '" data-act="grp-set" data-val="">Einzelarbeitsschritt</button>' +
+    var rows = '<button class="sheet-btn" data-act="grp-set" data-val="">Einzelarbeitsschritt</button>' +
       groupsOf(pr).map(function (g) {
         return '<button class="sheet-btn' + (g.id === st.modal.groupId ? " on" : "") + '" data-act="grp-set" data-val="' + esc(g.id) + '">' + esc(g.name) + "</button>";
       }).join("");
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Baugruppe wählen</div>' + rows +
-      '<button class="sheet-btn" data-act="ngm-open">+ Neue Baugruppe</button>' +
+      '<button class="sheet-text-add" data-act="ngm-open">+ Neue Baugruppe</button>' +
       '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -4015,6 +4065,7 @@ function appStart() {
       renderParamArea();
     },
     "proj-pick": function () { openProjPick(); },
+    "proj-cust": function (t) { openCustProjPick(t.getAttribute("data-id")); },
     "proj-set": function (t) {
       st.modal.project = t.getAttribute("data-val");
       st.modal.groupId = null;
@@ -5469,7 +5520,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; Das Feld Verbrauchsgegenstände öffnet beim Antippen die Auswahl der Gegenstände und Kohle/Koks am Feuer mit der Menge in Kerblech. Im Fenster Verbrauchsgegenstände öffnet der Karten-Knopf oben rechts die Chips der Verbrauchsgegenstände; blau heißt ausgewählt, Kohle/Koks-Verbrauch steht am Ende. Die Chips schließt du mit dem Karten-Knopf. Wischen von links nach rechts geht zurück. Keyword-Felder erscheinen erst, wenn du einen Vorschlag im Dropdown antippst, und stehen unten rechts. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Im Fenster Projekt wählen suchst du oben nach Projekt- oder Kundennamen; ein Kundenname öffnet dessen Projekte. Darunter stehen die drei zuletzt genutzten Projekte als Chips. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; Das Feld Verbrauchsgegenstände öffnet beim Antippen die Auswahl der Gegenstände und Kohle/Koks am Feuer mit der Menge in Kerblech. Im Fenster Verbrauchsgegenstände öffnet der Karten-Knopf oben rechts die Chips der Verbrauchsgegenstände; blau heißt ausgewählt, Kohle/Koks-Verbrauch steht am Ende. Die Chips schließt du mit dem Karten-Knopf. Wischen von links nach rechts geht zurück. Keyword-Felder erscheinen erst, wenn du einen Vorschlag im Dropdown antippst, und stehen unten rechts. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
@@ -5560,8 +5611,7 @@ function appStart() {
   }
   function helpHtml() {
     return "<h1>Hilfe</h1><p class=\"sub\">Antworten zu allen Funktionen</p>" +
-      '<div class="help-wrap' + (st.helpQuery ? " typing" : "") + '"><input type="search" id="helpSearch" class="help-search" placeholder="Was möchtest du wissen? z. B. „Wie lösche ich einen Eintrag?“" value="' + esc(st.helpQuery || "") + '" autocomplete="off" />' +
-      '<svg class="help-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg></div>' +
+      '<p class="kw-meta help-hint">Suchen kannst du auf jeder Seite über die Lupe oben. Tippe dort deine Frage ein, dann erscheinen die passenden Hilfekarten.</p>' +
       '<div id="helpList">' + helpListHtml() + "</div>";
   }
 
@@ -5707,9 +5757,9 @@ function appStart() {
     var hits = helpSearchHits(q);
     if (!hits.length) return "";
     return '<div class="sec"><h2>Hilfe</h2></div>' + hits.map(function (h) {
-      return '<div class="card pref-card kw-pad"><b>' + esc(h.title) + "</b>" +
+      return '<div class="card pref-card kw-pad help-hit" data-act="help-go" data-id="' + esc(h.id) + '"><b>' + esc(h.title) + "</b>" +
         h.body.slice(0, 2).map(function (p) { return "<p class=\"kw-meta\">" + esc(p) + "</p>"; }).join("") +
-        '<button class="help-link" data-act="help-go" data-id="' + esc(h.id) + '">Im Hilfebereich öffnen ›</button></div>';
+        '<span class="help-link">Im Hilfebereich öffnen ›</span></div>';
     }).join("");
   }
   function searchHtml() { return helpSearchHtml() + searchHtmlBase(); }
@@ -6783,7 +6833,7 @@ function appStart() {
   }
   document.addEventListener("input", function (ev) {
     if (ev.target && ev.target.id === "infoText") { setLocal(K_INFO, ev.target.value); growDesc(ev.target); return; }
-    if (ev.target && ev.target.id === "helpSearch") { st.helpQuery = ev.target.value; ev.target.parentNode.classList.toggle("typing", !!ev.target.value); var hl = $("helpList"); if (hl) hl.innerHTML = helpListHtml(); return; }
+    if (ev.target && ev.target.id === "projSearch") { var psg = $("projSugg"); if (psg) psg.innerHTML = projPickListHtml(ev.target.value); return; }
     if (ev.target && ev.target.classList && ev.target.classList.contains("img-desc")) growDesc(ev.target);
     if (!ev.target || ev.target.id !== "kwSearch") return;
     st.kwQuery = ev.target.value;
