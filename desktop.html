@@ -999,6 +999,20 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .draft-host .m-body > #procArea { margin-left: auto !important; }
 .draft-host .m-body > #procArea > .kwfield { width: 100% !important; flex: none; min-width: 0; margin: 0; order: 0; grid-column: auto; }
 .draft-host .m-body > .field[data-f="qty"] { order: 4 !important; }
+
+/* Telefon: Abmessung + Stückzahl nebeneinander, Bilder links darunter, Keywords rechts darunter */
+@media (max-width: 640px) {
+  .draft-host .m-body { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; flex-direction: initial !important; flex-wrap: nowrap !important; gap: 10px !important; align-items: start !important; }
+  .draft-host .m-body > * { grid-column: 1 / -1 !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  .draft-host .m-body > .field[data-f="info"] { order: 3 !important; }
+  .draft-host .m-body > .field[data-f="dims"] { grid-column: 1 !important; order: 4 !important; }
+  .draft-host .m-body > .field[data-f="qty"] { grid-column: 2 !important; order: 4 !important; }
+  .draft-host .m-body > .field[data-f="images"] { grid-column: 1 !important; order: 5 !important; display: flex !important; flex-direction: column !important; gap: 8px !important; }
+  .draft-host .m-body > #procArea { grid-column: 2 !important; order: 6 !important; display: block !important; }
+  .draft-host .m-body > #procArea:empty { display: none !important; }
+  .draft-host .m-body > .field[data-f="dims"], .draft-host .m-body > .field[data-f="qty"], .draft-host .m-body > .field[data-f="images"], .draft-host .m-body > #procArea { width: auto !important; }
+  .draft-host .m-body > #procArea > .kwfield { width: 100% !important; margin: 0 0 10px !important; }
+}
 </style>
 </head>
 <body>
@@ -3926,9 +3940,14 @@ function appStart() {
     "kw-suggest": function (t) {
       var inp = $("nameInput");
       if (!inp) return;
-      var cur = inp.value, idx = cur.search(/\S*$/);
-      inp.value = cur.slice(0, idx) + t.getAttribute("data-w") + " ";
-      st.kwPicked = (st.kwPicked || []).filter(function (w) { return w !== t.getAttribute("data-w"); }).concat([t.getAttribute("data-w")]);
+      var cur = inp.value, idx = cur.search(/\S*$/), w = t.getAttribute("data-w"), val = t.getAttribute("data-val");
+      inp.value = cur.slice(0, idx) + w + " ";
+      st.kwPicked = (st.kwPicked || []).filter(function (x) { return x !== w; }).concat([w]);
+      if (val !== null) {
+        var k = st.keywords.filter(function (x) { return x.word === w; })[0];
+        var p = k ? (k.params || []).filter(function (x) { return x.label === t.getAttribute("data-label"); })[0] : null;
+        if (p) setParam(w, p, val);
+      }
       if ($("kwSuggest")) { $("kwSuggest").hidden = true; $("kwSuggest").innerHTML = ""; }
       renderParamArea();
     },
@@ -4147,11 +4166,23 @@ function appStart() {
     if (!box || !inp) return;
     var v = inp.value, tok = (v.match(/\S*$/) || [""])[0].toLowerCase();
     var list = tok ? st.keywords.filter(function (k) { return k.word.toLowerCase().indexOf(tok) === 0; }) : [];
+    var vals = [];
+    if (tok) st.keywords.forEach(function (k) {
+      if (list.indexOf(k) >= 0) return;
+      (k.params || []).forEach(function (p) {
+        if (p.type !== "list") return;
+        (p.options || []).forEach(function (o) {
+          if (String(o).toLowerCase().indexOf(tok) === 0) vals.push({ k: k, p: p, o: String(o) });
+        });
+      });
+    });
     box.innerHTML = list.map(function (k) {
       return '<button class="kw-sug" data-act="kw-suggest" data-w="' + esc(k.word) + '"><b>' + esc(k.word) + "</b>" +
         (k.process ? "<span>" + esc(k.process) + "</span>" : "") + "</button>";
+    }).join("") + vals.slice(0, 10).map(function (x) {
+      return '<button class="kw-sug" data-act="kw-suggest" data-w="' + esc(x.k.word) + '" data-label="' + esc(x.p.label) + '" data-val="' + esc(x.o) + '"><b>' + esc(x.o) + "</b><span>" + esc(x.k.word) + "</span></button>";
     }).join("");
-    box.hidden = !list.length;
+    box.hidden = !(list.length || vals.length);
   }
   document.addEventListener("change", function (ev) {
     var t = ev.target;
@@ -4863,7 +4894,7 @@ function appStart() {
       body: ["Dauer wird bei der Messung automatisch gefüllt. Titel/Beschreibung beschreibt die Arbeit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
-      body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt."],
+      body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
       see: ["keywords"], open: "timer" },
     { id: "images", area: "Zeiterfassung", title: "Bilder hinzufügen", kw: "bilder foto hinzufügen beschreibung titelbild kamera",
       body: ["„+ Bilder hinzufügen“ öffnet die Auswahl. Zu jedem Bild gibt es ein Beschreibungsfeld, das mit dem Text mitwächst. „Bild entfernen“ löscht ein Bild aus diesem Arbeitsschritt.", "Das erste Bild eines Arbeitsschritts wird automatisch das kleine Titelbild in der Liste unter Projekte. Ein eigenes Titelbild bleibt erhalten."],
