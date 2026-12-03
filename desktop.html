@@ -4642,12 +4642,12 @@ function appStart() {
     });
     if (!sel.length) right += '<div class="kp-box kp-full"><label>Gegenstände</label><span class="kw-meta">Den Karten-Knopf oben rechts antippen und Gegenstände wählen.</span></div>';
     if (m.kohle && m.kohle.fire) {
-      var fireBtns = fires().map(function (n) {
-        return '<button class="sheet-btn' + (n === st.verbFire ? " on" : "") + '" data-act="verb-fire" data-val="' + esc(n) + '">' + esc(n) + "</button>";
+      var fireOpts = fires().map(function (n) {
+        return '<option value="' + esc(n) + '"' + (n === st.verbFire ? " selected" : "") + ">" + esc(n) + "</option>";
       }).join("");
       right += '<div class="pick-head kp-full">Kohle/Koks am Feuer</div>' +
-        '<div class="kp-box kp-full">' + fireBtns + '</div>' +
-        '<div class="kp-box kp-full"><label>Kohle/Koks in Kerblech</label><div class="qty-wheel-wrap"><div class="qty-wheel pw" data-fire="1"></div><div class="qty-lens"></div></div></div>';
+        '<div class="kp-box"><label>Feuerauswahl</label><select id="verbFireSel" class="text-input pt-text"><option value="">–</option>' + fireOpts + "</select></div>" +
+        '<div class="kp-box"><label>Menge (Kerblech)</label><div class="qty-wheel-wrap"><div class="qty-wheel pw" data-fire="1"></div><div class="qty-lens"></div></div></div>';
     }
     var chips = "";
     if (st.verbQuick) {
@@ -4678,8 +4678,10 @@ function appStart() {
       buildValueWheel(w, vals, verbIndex(vals, cur), function (v) { st.verbAmt = st.verbAmt || {}; st.verbAmt[id] = v; });
     });
     kp.querySelectorAll(".pw[data-fire]").forEach(function (w) {
-      buildValueWheel(w, vals, verbIndex(vals, st.verbFireAmt || 0), function (v) { st.verbFireAmt = String(v); });
+      buildValueWheel(w, kwValues({ min: 0, max: 50, step: 1 }), verbIndex(kwValues({ min: 0, max: 50, step: 1 }), st.verbFireAmt || 0), function (v) { st.verbFireAmt = String(v); });
     });
+    var fsel = $("verbFireSel");
+    if (fsel) fsel.addEventListener("change", function () { st.verbFire = fsel.value; });
   }
   function openVerbPick() {
     var m = st.modal || {};
