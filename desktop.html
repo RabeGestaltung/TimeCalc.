@@ -1041,16 +1041,6 @@ body.dark #actions .act-time { background: #1c1c1e; }
 .dims-in::-webkit-outer-spin-button, .dims-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .dims-free { width: 100%; box-sizing: border-box; height: 40px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; outline: none; }
 
-/* Feuer-Feld (erscheint bei Schmieden / Warmformgeben im Titel) */
-.fire-off { display: none !important; }
-.draft-host .m-body > .field[data-f="fire"] { grid-column: 1 / -1 !important; width: auto !important; margin: 0 !important; }
-.fire-row { display: flex; gap: 6px; align-items: stretch; }
-.fire-row select, .fire-row input { height: 40px; min-width: 0; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; padding: 0 8px; box-sizing: border-box; }
-.fire-sel { flex: 1.5 1 0; }
-.fire-amt { flex: 1 1 0; width: 0; }
-.fire-unit { flex: 1.1 1 0; }
-.fire-new { width: 100%; box-sizing: border-box; height: 40px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
-#fireSum { margin-top: 6px; font-size: 13px; color: var(--muted); }
 
 /* Kohle/Koks-Verbrauch Seite */
 #kohleSel { margin: 6px 0 10px; }
@@ -1136,10 +1126,6 @@ body.dark #actions .act-time { background: #1c1c1e; }
           </div>
       <div class="field" data-f="info"><label for="infoText">Info</label><textarea id="infoText" class="info-text" rows="2" placeholder="Hinweise, Notizen …"></textarea></div>
       <div id="procArea"></div>
-      <div class="field fire-off" id="fireField" data-f="fire"><label>Feuer und Verbrauch</label>
-        <div class="fire-row"><select id="fireSel" class="fire-sel"></select><input type="number" id="fireAmt" inputmode="decimal" class="fire-amt" placeholder="Menge" /><select id="fireUnit" class="fire-unit"><option>Schippen</option><option>Kerblech</option></select></div>
-        <input type="text" id="fireNew" class="fire-new fire-off" placeholder="Name des Feuers" autocomplete="off" />
-        <div class="kw-meta" id="fireSum"></div></div>
       <div class="field" data-f="images">
         <div class="img-col img-col-l">
           <label>Bilder</label>
@@ -1256,7 +1242,7 @@ function appStart() {
   // Sortieroptionen der Projektliste
   var SORTS = { az: "Name A–Z", za: "Name Z–A", new: "Zuletzt genutzt", old: "Am längsten nicht genutzt", most: "Meiste Zeit", least: "Wenigste Zeit", favs: "Favoriten zuerst", pins: "Angepinnte zuerst" };
   // ---------- Synchronisation zwischen Geräten (Cloudflare Worker + R2) ----------
-  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_consumables", "zeit_firma", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
+  var SYNC_KEYS = ["zeit_entries", "zeit_projects", "zeit_groups", "zeit_pmeta", "zeit_customers", "zeit_calcs", "zeit_costs", "zeit_keywords", "zeit_consumables", "zeit_kohle", "zeit_fires", "zeit_firma", "zeit_prefs", "zeit_sort", "zeit_trash", "zeit_devices"];
   // Bildgröße in der Cloud: maximale Kante in Pixel und JPEG-Qualität (Originale bleiben auf dem Gerät)
   var IMG_PRESETS = { hoch: [2048, 0.85], standard: [1600, 0.75], sparsam: [1024, 0.6], minimal: [512, 0.5], original: [0, 1] };
   function imgPreset() {
@@ -2162,49 +2148,77 @@ function appStart() {
       kohleRow + (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
   }
   // ---------- Kohle/Koks-Verbrauch je Feuer ----------
+  var kohleMigrated = false;
+  function kohleList() { return load(K_KOH, []) || []; }
+  function kohleAdd(rec) { save(K_KOH, kohleList().concat([rec])); }
+  // Alte Werte, die noch am Eintrag hingen, in den eigenen Speicher übernehmen
+  function migrateKohle() {
+    if (kohleMigrated) return;
+    kohleMigrated = true;
+    var ents = load(K_ENT, []) || [], koh = kohleList(), changed = false;
+    ents = ents.map(function (e) {
+      if (!e.fire) return e;
+      changed = true;
+      if (!koh.some(function (r) { return r.entryId === e.id; })) {
+        koh.push({ id: genId(), entryId: e.id, fire: e.fire.name, amount: Number(e.fire.amount || 0), unit: e.fire.unit || "Schippen",
+          secs: Number(e.duration || 0), start: e.start, project: e.project || "Ohne Projekt", name: e.name || "" });
+      }
+      var c = Object.assign({}, e); delete c.fire; return c;
+    });
+    if (changed) { save(K_KOH, koh); save(K_ENT, ents); st.entries = ents; }
+  }
   function allFireNames() {
     var out = fires().slice();
-    st.entries.forEach(function (e) { if (e.fire && e.fire.name && out.indexOf(e.fire.name) < 0) out.push(e.fire.name); });
+    kohleList().forEach(function (r) { if (r.fire && out.indexOf(r.fire) < 0) out.push(r.fire); });
     return out;
   }
-  function fireEntries(name) {
-    return st.entries.filter(function (e) { return e.fire && e.fire.name === name; })
+  function fireRecords(name) {
+    return kohleList().filter(function (r) { return r.fire === name; })
       .sort(function (a, b) { return new Date(b.start) - new Date(a.start); });
   }
-  function fireAverages(name) {
+  function fireTotals(recs) {
     var by = {};
-    fireEntries(name).forEach(function (e) {
-      var u = e.fire.unit, g = by[u] || (by[u] = { unit: u, amount: 0, secs: 0, count: 0 });
-      g.amount += Number(e.fire.amount || 0); g.secs += Number(e.duration || 0); g.count += 1;
+    recs.forEach(function (r) {
+      var g = by[r.unit] || (by[r.unit] = { unit: r.unit, amount: 0, secs: 0, count: 0 });
+      g.amount += Number(r.amount || 0); g.secs += Number(r.secs || 0); g.count += 1;
     });
     return Object.keys(by).map(function (u) { return by[u]; });
   }
   function numTxt(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
   function kohleHtml() {
+    migrateKohle();
     var names = allFireNames();
     if (!st.kohleSel || names.indexOf(st.kohleSel) < 0) st.kohleSel = names[0] || null;
     var cards = names.length ? names.map(function (n) {
-      var av = fireAverages(n);
-      var lines = av.length ? av.map(function (g) {
+      var recs = fireRecords(n), tots = fireTotals(recs);
+      var lines = tots.length ? tots.map(function (g) {
         var h = g.secs / 3600;
         var perH = h > 0 ? numTxt(g.amount / h) + " " + g.unit + " je Stunde" : "Zeit fehlt";
         return "<b>" + esc(perH) + "</b><br><span class=\"kw-meta\">" + esc(numTxt(g.amount) + " " + g.unit + " in " + numTxt(h) + " h, " + g.count + (g.count === 1 ? " Eintrag" : " Einträge")) + "</span>";
       }).join("<br>") : '<span class="kw-meta">Noch keine Werte</span>';
-      return '<div class="card pref-card"><div class="kw-pad"><b>' + esc(n) + "</b><br>" + lines + "</div></div>";
-    }).join("") : '<div class="empty">Noch kein Feuer angelegt. Lege ein Feuer an, indem du im Zeiterfassungs-Feld „Feuer“ bei „+ Neues Feuer“ einen Namen eingibst.</div>';
+      var byProj = {};
+      recs.forEach(function (r) { byProj[r.project] = (byProj[r.project] || 0) + Number(r.amount || 0); });
+      var projTxt = Object.keys(byProj).map(function (p) { return esc(p) + ": " + esc(numTxt(byProj[p])); }).join(" · ");
+      return '<div class="card pref-card"><div class="kw-pad"><b>' + esc(n) + "</b><br>" + lines +
+        (projTxt ? '<br><span class="kw-meta">' + projTxt + "</span>" : "") +
+        '<br><a class="inline-link" data-act="kohle-del-fire" data-val="' + esc(n) + '">Feuer entfernen</a></div></div>';
+    }).join("") : '<div class="empty">Noch kein Feuer angelegt.</div>';
     var sel = names.length ? '<select id="kohleSel" class="text-input full">' + names.map(function (n) {
       return '<option' + (n === st.kohleSel ? " selected" : "") + ">" + esc(n) + "</option>";
     }).join("") + "</select>" : "";
-    var vals = st.kohleSel ? fireEntries(st.kohleSel) : [];
-    var valRows = vals.length ? '<div class="card pref-card">' + vals.map(function (e) {
-      var d = new Date(e.start).toLocaleDateString("de-DE"), h = Number(e.duration || 0) / 3600;
-      var perH = h > 0 ? numTxt(e.fire.amount / h) + " " + e.fire.unit + " je Stunde" : "";
-      return '<div class="pref-row"><span><b>' + esc(e.name) + "</b><br><span class=\"kw-meta\">" + esc(d + " · " + (e.project || "Ohne Projekt") + " · " + numTxt(h) + " h") + "</span></span>" +
-        "<span><b>" + esc(numTxt(e.fire.amount) + " " + e.fire.unit) + "</b><br><span class=\"kw-meta\">" + esc(perH) + "</span></span></div>";
+    var vals = st.kohleSel ? fireRecords(st.kohleSel) : [];
+    var valRows = vals.length ? '<div class="card pref-card">' + vals.map(function (r) {
+      var d = new Date(r.start).toLocaleDateString("de-DE"), h = Number(r.secs || 0) / 3600;
+      var perH = h > 0 ? numTxt(r.amount / h) + " " + r.unit + " je Stunde" : "";
+      return '<div class="pref-row"><span><b>' + esc(r.name) + "</b><br><span class=\"kw-meta\">" + esc(d + " · " + (r.project || "Ohne Projekt") + " · " + numTxt(h) + " h") + "</span></span>" +
+        "<span><b>" + esc(numTxt(r.amount) + " " + r.unit) + "</b><br><span class=\"kw-meta\">" + esc(perH) + "</span></span></div>";
     }).join("") + "</div>" : (st.kohleSel ? '<div class="empty">Für dieses Feuer gibt es noch keine Werte.</div>' : "");
+    var addForm = '<div class="kw-pad"><label class="kw-l">Neues Feuer</label><div class="sheet-row">' +
+      '<input id="kohleNewFire" class="text-input full" placeholder="z. B. Esse 1" autocomplete="off">' +
+      '<button class="sheet-btn half ok" data-act="kohle-add-fire">Anlegen</button></div></div>';
     return '<button class="back" data-act="kohle-close">' + ICO_L + " Verbrauchsgegenstände</button>" +
-      "<h1>Kohle/Koks-Verbrauch</h1><p class=\"sub\">Durchschnitt je Stunde aus allen Schmiede-Arbeitsschritten, nach Feuer</p>" +
-      cards +
+      "<h1>Kohle/Koks-Verbrauch</h1><p class=\"sub\">Verbrauchsstatistik aus allen Schmiede-Arbeitsschritten, nach Feuer. Werte in Kerblech.</p>" +
+      addForm + cards +
       (names.length ? '<h2 class="sec">Gesammelte Werte</h2><div class="kw-pad">' + sel + "</div>" + valRows : "");
   }
   // Bestand unter Mindestbestand?
@@ -2917,11 +2931,7 @@ function appStart() {
     st.modalNew = false;
     $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Arbeitsschritt bearbeiten";
     $("nameInput").value = e.name || "";
-    renderFireSel(e.fire ? e.fire.name : null);
-    $("fireAmt").value = e.fire ? String(e.fire.amount).replace(".", ",") : "";
-    $("fireUnit").value = e.fire ? e.fire.unit : "Schippen";
-    $("fireNew").classList.add("fire-off");
-    updateFireField();
+    st.modal.kohle = null;
     growDesc($("nameInput"));
     renderDims(e.dims || "");
     if ($("infoText")) { $("infoText").value = load(K_INFO, ""); growDesc($("infoText")); }
@@ -3062,7 +3072,10 @@ function appStart() {
     var imgs = st.imgs.map(function (im) { return { s: im.s, d: im.d || "" }; });
     var project = (m.project || "").trim() || "Ohne Projekt";
     var name = $("nameInput").value.trim() || "Unbenannter Arbeitsschritt";
-    var fire = getFire();
+    var secsNow = (m.dur != null) ? m.dur : (new Date(m.end) - new Date(m.start)) / 1000;
+    var kohleRec = (m.kohle && m.kohle.fire && FIRE_RE.test(name) && m.kohle.amount !== "" && m.kohle.amount != null)
+      ? { id: genId(), fire: m.kohle.fire, amount: Number(m.kohle.amount), unit: "Kerblech", secs: secsNow, start: m.start, project: (m.project || "").trim() || "Ohne Projekt", name: name }
+      : null;
     var qty = Math.max(1, parseInt($("qtyInput").value, 10) || 1);
     var groupId = (m.groupId && st.groups.some(function (g) { return g.id === m.groupId && g.project === project; })) ? m.groupId : null;
     Promise.all(imgs.map(function (im) { return thumb(im.s); })).then(function (ths) {
@@ -3073,11 +3086,11 @@ function appStart() {
         id: m.id, name: name, project: project, start: m.start, end: m.end,
         duration: (m.dur != null) ? m.dur : (new Date(m.end) - new Date(m.start)) / 1000,
         qty: qty, dims: ($("dimsInput") ? $("dimsInput").value.trim() : ""), groupId: groupId, params: Array.isArray(m.params) ? m.params : [],
-        fire: fire || undefined,
         imageCount: imgs.length,
         photos: ths.map(function (t, i) { return { t: t, d: imgs[i].d }; })
       };
       if (cover) { meta.cover = cover; meta.autoCover = !manualCover; }
+      if (kohleRec) { kohleRec.entryId = m.id; kohleAdd(kohleRec); }
       var lp = load(K_LASTP, {}) || {};
       (Array.isArray(m.params) ? m.params : []).forEach(function (r) {
         if (!lp[r.word]) lp[r.word] = {};
@@ -3933,6 +3946,29 @@ function appStart() {
     "kw-pick-proc": function () { captureWord(); procMenu(); },
     "cons-new": function () { consForm(null); },
     "kohle-open": function () { st.kohleOpen = true; st.kohleSel = null; renderMain(); },
+    "kohle-add-fire": function () {
+      var inp = $("kohleNewFire"), v = inp ? inp.value.trim() : "";
+      if (!v) return;
+      if (fires().indexOf(v) < 0) save(K_FIRES, fires().concat([v]));
+      renderMain();
+    },
+    "kohle-del-fire": function (t) {
+      var n = t.getAttribute("data-val");
+      save(K_FIRES, fires().filter(function (x) { return x !== n; }));
+      renderMain();
+    },
+    "fire-pick": function () { openFirePick(); },
+    "fire-choose": function (t) {
+      st.fireTmp = t.getAttribute("data-val");
+      document.querySelectorAll('#sheet [data-act="fire-choose"]').forEach(function (b) { b.classList.toggle("on", b === t); });
+    },
+    "fire-ok": function () {
+      if (!st.fireTmp || !st.modal) return;
+      var amt = parseNum($("fireKAmt") ? $("fireKAmt").value : "");
+      st.modal.kohle = { fire: st.fireTmp, amount: amt };
+      closeSheet();
+      renderParamArea();
+    },
     "kohle-close": function () { st.kohleOpen = false; renderMain(); },
     "cons-explain": function () {
       $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verbrauchsgegenstände</div>' +
@@ -4297,21 +4333,6 @@ function appStart() {
   document.addEventListener("change", function (ev) {
     var fx = ev.target;
     if (fx && fx.id === "kohleSel") { st.kohleSel = fx.value; renderMain(); return; }
-    if (fx && fx.id === "fireSel") {
-      if (fx.value === "__new__") { $("fireNew").classList.remove("fire-off"); $("fireNew").focus(); }
-      updateFireSum();
-    }
-    if (fx && fx.id === "fireUnit") updateFireSum();
-    if (fx && fx.id === "fireNew") {
-      var nn = fx.value.trim();
-      if (nn) {
-        var lst = fires();
-        if (lst.indexOf(nn) < 0) save(K_FIRES, lst.concat([nn]));
-        renderFireSel(nn);
-      }
-      fx.value = ""; fx.classList.add("fire-off");
-      updateFireSum();
-    }
   });
   document.addEventListener("change", function (ev) {
     var t = ev.target;
@@ -4382,46 +4403,31 @@ function appStart() {
     }
   }
   var K_FIRES = "zeit_fires";
+  var K_KOH = "zeit_kohle";
   var FIRE_RE = /schmied|warmformgeb|warm\s?umform/i;
-  function fires() { var l = load(K_FIRES, null); return Array.isArray(l) && l.length ? l : ["Schmiedefeuer"]; }
-  function renderFireSel(sel) {
-    var list = fires();
-    if (sel && list.indexOf(sel) < 0) list = list.concat([sel]);
-    $("fireSel").innerHTML = list.map(function (o) { return '<option' + (o === sel ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") +
-      '<option value="__new__">+ Neues Feuer</option>';
-    if (!sel) $("fireSel").selectedIndex = 0;
+  function fires() { var l = load(K_FIRES, null); return Array.isArray(l) ? l : ["Schmiedefeuer"]; }
+  function fireTriggered() { return FIRE_RE.test((($("nameInput") || { value: "" }).value) || ""); }
+  function fireKwHtml() {
+    var k = st.modal && st.modal.kohle;
+    var txt = k && k.fire ? esc(k.fire) + (k.amount !== "" && k.amount != null ? " · " + numTxt(Number(k.amount)) + " Kerblech" : "") : "Feuer wählen";
+    return '<div class="kwfield"><label>Feuer</label><button class="proc-btn" data-act="fire-pick">' + txt + " ›</button></div>";
   }
-  function updateFireField() {
-    var on = FIRE_RE.test(($("nameInput") || { value: "" }).value || "");
-    $("fireField").classList.toggle("fire-off", !on);
-    if (on && !$("fireSel").options.length) renderFireSel(null);
-    if (on) updateFireSum();
-  }
-  function getFire() {
-    if ($("fireField").classList.contains("fire-off")) return null;
-    var name = $("fireSel").value;
-    if (!name || name === "__new__") return null;
-    var amt = parseNum($("fireAmt").value);
-    if (amt === "") return null;
-    return { name: name, amount: amt, unit: $("fireUnit").value };
-  }
-  function updateFireSum() {
-    var out = $("fireSum");
-    if (!out) return;
-    var name = $("fireSel").value;
-    if (!name || name === "__new__") { out.textContent = ""; return; }
-    var proj = st.modal ? (st.modal.project || "") : "";
-    var sums = {}, secs = 0;
-    st.entries.forEach(function (e) {
-      if (!e.fire || e.fire.name !== name || (e.project || "") !== proj) return;
-      sums[e.fire.unit] = (sums[e.fire.unit] || 0) + Number(e.fire.amount || 0);
-      secs += Number(e.duration || 0);
-    });
-    var hrs = secs / 3600, parts = Object.keys(sums).map(function (u) {
-      var per = hrs > 0 ? " (" + String(Math.round(sums[u] / hrs * 100) / 100).replace(".", ",") + " " + u + " je Stunde)" : "";
-      return String(Math.round(sums[u] * 100) / 100).replace(".", ",") + " " + u + per;
-    });
-    out.textContent = parts.length ? "Projekt bisher: " + parts.join(" · ") + " in " + String(Math.round(hrs * 10) / 10).replace(".", ",") + " h" : "Noch kein Verbrauch in diesem Projekt erfasst.";
+  function openFirePick() {
+    var m = st.modal || {};
+    var cur = m.kohle && m.kohle.fire ? m.kohle.fire : "";
+    st.fireTmp = cur;
+    var secs = st.running ? elapsedOf(st.running) : (m.dur || 0);
+    var rows = fires().map(function (n) {
+      return '<button class="sheet-btn' + (n === cur ? " on" : "") + '" data-act="fire-choose" data-val="' + esc(n) + '">' + esc(n) + "</button>";
+    }).join("") || '<p class="kw-meta kw-pad">Noch keine Feuer angelegt. Lege sie unter Verbrauchsgegenstände → Kohle/Koks-Verbrauch an.</p>';
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Feuer wählen</div>' + rows +
+      '<label class="kw-l">Kohle/Koks in Kerblech</label>' +
+      '<input id="fireKAmt" inputmode="decimal" class="text-input full" value="' + esc(m.kohle && m.kohle.amount !== "" && m.kohle.amount != null ? String(m.kohle.amount).replace(".", ",") : "") + '" placeholder="z. B. 2,5">' +
+      '<p class="kw-meta kw-pad">Zeit dieses Eintrags: ' + numTxt(secs / 3600) + " h</p>" +
+      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
+      '<button class="sheet-btn half ok" data-act="fire-ok">Übernehmen</button></div>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
   }
   function updateSuggest() {
     var box = $("kwSuggest"), inp = $("nameInput");
@@ -4484,8 +4490,7 @@ function appStart() {
       }).join("");
       box.hidden = !list.length;
     }
-    if (ev.target && ev.target.id === "nameInput") { updateSuggest(); growDesc(ev.target); updateFireField(); }
-    if (ev.target && ev.target.id === "fireAmt") updateFireSum();
+    if (ev.target && ev.target.id === "nameInput") { updateSuggest(); growDesc(ev.target); }
     if (ev.target && (ev.target.classList.contains("dims-in") || ev.target.id === "dimsText")) { dimsFromInputs(); return; }
     var t = ev.target;
     if (t.classList && t.classList.contains("pt-text")) {
@@ -5164,7 +5169,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Enthält der Titel „schmieden“ oder „warmformgeben“, erscheint das Feld Feuer und Verbrauch: Wähle das Feuer, trage die Menge in Schippen oder Kerblech ein. Die Summe für das Projekt steht darunter. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Enthält der Titel „schmieden“ oder „warmformgeben“, erscheint bei den Keyword-Feldern der Knopf „Feuer“. Tippe darauf, wähle das Feuer und trage den Kohle-/Koksverbrauch in Kerblech ein. Die Werte werden nicht am Eintrag gespeichert, sondern in der Kohle/Koks-Statistik unter Verbrauchsgegenstände. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
@@ -5194,7 +5199,7 @@ function appStart() {
       body: ["Unter Kunden legst du Kunden mit Name und Kontaktdaten an. Eine Karte öffnet die Kundendaten. Kunden lassen sich wie Projekte per Wischen löschen."],
       see: ["swipe"], open: "customers" },
     { id: "consumables", area: "Kunden und Material", title: "Verbrauchsgegenstände", kw: "verbrauch material lack brünierung bohrer kohle schleifmittel kosten",
-      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Unter Einstellungen → Verbrauchsgegenstände kannst du den Eintrag Kohle/Koks-Verbrauch einschalten. Er zeigt je Feuer den Durchschnitt pro Stunde aus allen Schmiede-Arbeitsschritten und über ein Auswahlfeld alle gesammelten Werte. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
+      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Unter Einstellungen → Verbrauchsgegenstände kannst du den Eintrag Kohle/Koks-Verbrauch einschalten. Dort legst du auch die Feuer an. Er zeigt je Feuer den Durchschnitt pro Stunde aus allen Schmiede-Arbeitsschritten und über ein Auswahlfeld alle gesammelten Werte. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
       see: ["trash"], open: "consumables" },
     { id: "calc", area: "Kalkulation", title: "Kalkulation", kw: "kalkulation kalk fixkosten variable kosten kosten je km",
       body: ["Unter Kalk. legst du Kalkulationen an. Fixkosten und variable Kosten richtest du unter Einstellungen → Kalkulation ein, z. B. Kosten je km."],
@@ -5899,7 +5904,8 @@ function appStart() {
     var area = $("procArea");
     if (!area) return;
     var kws = matchedKws();
-    if (!kws.length) { area.innerHTML = ""; return; }
+    var fireHtml = fireTriggered() ? fireKwHtml() : "";
+    if (!kws.length) { area.innerHTML = fireHtml; return; }
     if (!Array.isArray(st.modal.params)) st.modal.params = [];
     var words = kws.map(function (k) { return k.word; });
     st.modal.params = st.modal.params.filter(function (r) { return words.indexOf(r.word) >= 0; });
@@ -5921,7 +5927,7 @@ function appStart() {
       return '<div class="kwfield"><label>' + esc(cap(k.word)) + '</label>' +
         '<button class="proc-btn" data-act="proc-open" data-id="' + esc(k.word) + '">' +
         esc(parts.length ? parts.join(" · ") : "Werte wählen") + " ›</button></div>";
-    }).join("");
+    }).join("") + fireHtml;
   }
   function setTmp(word, p, value) {
     var i = -1;
