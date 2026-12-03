@@ -937,6 +937,20 @@ body.dark .sheet-text-add { color: #5A93DE; }
 .help-hit { cursor: pointer; }
 .help-row { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 0.5px solid var(--line); font: inherit; font-size: 16px; font-weight: 600; color: #2A78D6; padding: 12px 16px; cursor: pointer; }
 body.dark .help-row { color: #5A93DE; }
+/* Neuer Gegenstand: kompakt, damit alles auf einen Blick passt */
+#sheet.cons-sheet { padding-top: 8px; padding-bottom: 12px; }
+#sheet.cons-sheet .sheet-title { margin-bottom: 4px; }
+#sheet.cons-sheet .cn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+#sheet.cons-sheet .cn-full { grid-column: 1 / -1; }
+#sheet.cons-sheet .kw-l { margin: 6px 0 2px; font-size: 11px; }
+#sheet.cons-sheet .text-input.full { margin-bottom: 0; padding: 7px 10px; font-size: 15px; height: 36px; box-sizing: border-box; }
+#sheet.cons-sheet .kw-meta { margin: 4px 0 0; font-size: 12px; }
+#sheet.cons-sheet .cn-actions { margin-top: 10px; }
+#sheet.cons-sheet .sheet-btn { padding: 9px 12px; margin: 8px 0 0; font-size: 15px; }
+#sheet.cons-sheet .cn-full > .sheet-btn { margin: 8px 0 0; }
+/* Auswahl-Chips: nicht gewählte mit Rahmen wie auf den anderen Seiten */
+.sort-bar .seg-btn:not(.on) { border: 1px solid #C7C7CC; background: #fff; color: #000; border-radius: 999px; }
+body.dark .sort-bar .seg-btn:not(.on) { border-color: #48484a; background: #1c1c1e; color: #fff; }
 .sheet-note { text-align: center; color: var(--muted); font-size: 15px; margin: 8px 0 14px; }
 .help-hit .help-link { pointer-events: none; }
 /* Bilder hinzufügen: blau und etwas kleiner */
@@ -2378,33 +2392,29 @@ function appStart() {
     var sel = function (id, opts, val) {
       return '<select id="' + id + '" class="text-input full">' + opts.map(function (o) { return '<option' + (o === val ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select>";
     };
+    $("sheet").classList.add("cons-sheet");
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">' + (item ? "Gegenstand bearbeiten" : "Neuer Gegenstand") + "</div>" +
-      '<label class="kw-l">Bezeichnung</label><input id="consName" class="text-input full" value="' + esc(d.name) + '" placeholder="z. B. Brünierlösung" autocomplete="off">' +
-      '<label class="kw-l">Kategorie</label>' + sel("consCat", CONS_CATS, d.category) +
-      '<label class="kw-l">Einheit</label>' + sel("consUnit", CONS_UNITS, d.unit) +
-      '<label class="kw-l">Verbrauch</label><div class="sheet-row">' +
-        '<div style="flex:1"><label class="kw-l">Menge</label><input id="consRate" inputmode="decimal" class="text-input full" value="' + esc(d.rate === undefined || d.rate === "" || d.rate === null ? "" : String(d.rate).replace(".", ",")) + '" placeholder="z. B. 2,5"></div>' +
-        '<div style="flex:1"><label class="kw-l">je</label>' + sel("consRateBase", CONS_RATE_BASE, d.rateBase || "Stunde") + "</div>" +
+      '<div class="cn-grid">' +
+        '<div class="cn-full"><label class="kw-l">Bezeichnung</label><input id="consName" class="text-input full" value="' + esc(d.name) + '" placeholder="z. B. Brünierlösung" autocomplete="off"></div>' +
+        '<div><label class="kw-l">Kategorie</label>' + sel("consCat", CONS_CATS, d.category) + "</div>" +
+        '<div><label class="kw-l">Einheit</label>' + sel("consUnit", CONS_UNITS, d.unit) + "</div>" +
+        '<div><label class="kw-l">Verbrauch (Menge)</label><input id="consRate" inputmode="decimal" class="text-input full" value="' + esc(d.rate === undefined || d.rate === "" || d.rate === null ? "" : String(d.rate).replace(".", ",")) + '" placeholder="z. B. 2,5"></div>' +
+        '<div><label class="kw-l">je</label>' + sel("consRateBase", CONS_RATE_BASE, d.rateBase || "Stunde") + "</div>" +
+        '<div><label class="kw-l">Lager: Bestand</label><input id="consStock" inputmode="decimal" class="text-input full" value="' + esc(d.stock === undefined || d.stock === "" ? "" : String(d.stock)) + '"></div>' +
+        '<div><label class="kw-l">Mindestbestand</label><input id="consMin" inputmode="decimal" class="text-input full" value="' + esc(d.minStock === undefined || d.minStock === "" ? "" : String(d.minStock)) + '"></div>' +
+        '<div class="cn-full"><label class="kw-l">Lagerort</label><input id="consPlace" class="text-input full" value="' + esc(d.place || "") + '" placeholder="z. B. Regal 2, Schrank links" autocomplete="off"></div>' +
+        '<div><label class="kw-l">Preis Netto €</label><input id="consNet" inputmode="decimal" class="text-input full" value="' + esc(d.priceNet === "" || d.priceNet == null ? "" : String(d.priceNet).replace(".", ",")) + '"></div>' +
+        '<div><label class="kw-l">Brutto €</label><input id="consGross" inputmode="decimal" class="text-input full" value=""></div>' +
+        '<div><label class="kw-l">MwSt %</label><input id="consVat" inputmode="decimal" class="text-input full" value="' + esc(String(d.vat === "" || d.vat == null ? prefVat() : d.vat).replace(".", ",")) + '"></div>' +
+        (d.priceHist && d.priceHist.length ? '<div class="cn-full kw-meta">Preisverlauf: ' + d.priceHist.slice().reverse().map(function (h) {
+          return esc(fmtWhen(h.until).split(",")[0]) + " bis: " + esc(String(h.net).replace(".", ",")) + " € netto";
+        }).join(" · ") + "</div>" : "") +
+        '<div><label class="kw-l">Lieferant / Shop</label><input id="consSupplier" class="text-input full" value="' + esc(d.supplier || "") + '" placeholder="z. B. Würth" autocomplete="off"></div>' +
+        '<div><label class="kw-l">Notiz</label><input id="consNote" class="text-input full" value="' + esc(d.note) + '" placeholder="z. B. Hersteller, Größe" autocomplete="off"></div>' +
+        '<div class="cn-full"><label class="kw-l">Link zum Produkt</label><input id="consLink" class="text-input full" value="' + esc(d.link || "") + '" placeholder="https://…" autocomplete="off"></div>' +
+        '<div class="cn-full"><button class="sheet-btn" data-act="cons-search">Im Web suchen (Google öffnen)</button></div>' +
       "</div>" +
-      '<label class="kw-l">Lager</label><div class="sheet-row">' +
-        '<div style="flex:1"><label class="kw-l">Bestand</label><input id="consStock" inputmode="decimal" class="text-input full" value="' + esc(d.stock === undefined || d.stock === "" ? "" : String(d.stock)) + '"></div>' +
-        '<div style="flex:1"><label class="kw-l">Mindestbestand</label><input id="consMin" inputmode="decimal" class="text-input full" value="' + esc(d.minStock === undefined || d.minStock === "" ? "" : String(d.minStock)) + '"></div>' +
-      "</div>" +
-      '<label class="kw-l">Lagerort</label><input id="consPlace" class="text-input full" value="' + esc(d.place || "") + '" placeholder="z. B. Regal 2, Schrank links" autocomplete="off">' +
-      '<label class="kw-l">Preis</label><div class="sheet-row">' +
-        '<div style="flex:1"><label class="kw-l">Netto €</label><input id="consNet" inputmode="decimal" class="text-input full" value="' + esc(d.priceNet === "" || d.priceNet == null ? "" : String(d.priceNet).replace(".", ",")) + '"></div>' +
-        '<div style="flex:1"><label class="kw-l">Brutto €</label><input id="consGross" inputmode="decimal" class="text-input full" value=""></div>' +
-        '<div style="flex:1"><label class="kw-l">MwSt %</label><input id="consVat" inputmode="decimal" class="text-input full" value="' + esc(String(d.vat === "" || d.vat == null ? prefVat() : d.vat).replace(".", ",")) + '"></div>' +
-      "</div>" +
-      (d.priceHist && d.priceHist.length ? '<div class="kw-meta kw-pad">Preisverlauf: ' + d.priceHist.slice().reverse().map(function (h) {
-        return esc(fmtWhen(h.until).split(",")[0]) + " bis: " + esc(String(h.net).replace(".", ",")) + " € netto";
-      }).join(" · ") + "</div>" : "") +
-      '<label class="kw-l">Lieferant / Shop</label><input id="consSupplier" class="text-input full" value="' + esc(d.supplier || "") + '" placeholder="z. B. Würth, Hornbach" autocomplete="off">' +
-      '<label class="kw-l">Link zum Produkt</label><input id="consLink" class="text-input full" value="' + esc(d.link || "") + '" placeholder="https://…" autocomplete="off">' +
-      '<button class="sheet-btn" data-act="cons-search">Im Web suchen (Google öffnen)</button>' +
-      '<p class="kw-meta kw-pad">Google öffnet sich in einem neuen Tab. Dort den Produktlink kopieren und oben einfügen.</p>' +
-      '<label class="kw-l">Notiz</label><input id="consNote" class="text-input full" value="' + esc(d.note) + '" placeholder="z. B. Hersteller, Art, Größe" autocomplete="off">' +
-      '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
+      '<div class="sheet-row cn-actions"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="cons-save" data-id="' + esc(d.id) + '">Speichern</button></div>' +
       (item ? '<button class="sheet-btn" data-act="cons-del" data-id="' + esc(d.id) + '">Löschen</button>' : "");
     $("sheetOverlay").classList.add("open");
@@ -2972,6 +2982,7 @@ function appStart() {
   }
   function closeSheet() {
     $("sheet").classList.remove("kw-wide");
+    $("sheet").classList.remove("cons-sheet");
     $("sheetOverlay").classList.remove("open");
     $("sheet").classList.remove("open");
     st.sheetGroup = null;
