@@ -1029,6 +1029,17 @@ body.dark #actions .act-time { background: #1c1c1e; }
 @media (max-width: 640px) {
   .draft-host .m-body { align-items: stretch !important; }
 }
+
+/* Zuletzt verwendet, Abmessung als H × B × L */
+.recent-chips { display: flex; gap: 6px; overflow-x: auto; margin-top: 6px; scrollbar-width: none; }
+.recent-chips::-webkit-scrollbar { display: none; }
+.recent-chips .quick-chip { flex: 0 0 auto; padding: 5px 10px; font-size: 13px; }
+.dims-row { display: flex; align-items: center; gap: 4px; }
+.dims-row > span { color: var(--muted); font-size: 13px; }
+.dims-row .dims-u { font-size: 12px; }
+.dims-in { flex: 1 1 0; width: 0; min-width: 0; height: 40px; padding: 0 6px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; outline: none; -moz-appearance: textfield; }
+.dims-in::-webkit-outer-spin-button, .dims-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.dims-free { width: 100%; box-sizing: border-box; height: 40px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; outline: none; }
 </style>
 </head>
 <body>
@@ -1102,7 +1113,7 @@ body.dark #actions .act-time { background: #1c1c1e; }
       <div class="field" data-f="project"><label>Projekt</label><div id="projectFieldArea"></div></div>
       <div class="field" data-f="group"><label>Baugruppe</label><div id="groupFieldArea"></div></div>
       </div>
-      <div class="field" data-f="dims"><label for="dimsInput">Bauteilabmessung (H × B × L)</label><input type="text" id="dimsInput" placeholder="z. B. 500 × 300 × 1200" autocomplete="off" /></div>
+      <div class="field" data-f="dims"><label>Bauteilabmessung (H × B × L)</label><div id="dimsArea"></div><input type="hidden" id="dimsInput" /></div>
       <div class="field" data-f="qty"><label>Stückzahl</label>
 
             
@@ -1532,6 +1543,7 @@ function appStart() {
   var K_COV = "zeit_cover_";
   var NONE = "__none__";
   var K_KW = "zeit_keywords";
+  var K_LASTP = "zeit_lastparams";
   var K_CONS = "zeit_consumables";
   var CONS_CATS = ["Lack", "Brünierung", "Bohrer", "Kohle", "Werkzeug", "Schleifmittel", "Schweißzusatz", "Gas", "Sonstiges"];
   var CONS_UNITS = ["Stk", "l", "kg", "m", "Dose", "Rolle", "Paket"];
@@ -2830,7 +2842,7 @@ function appStart() {
     $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Arbeitsschritt bearbeiten";
     $("nameInput").value = e.name || "";
     growDesc($("nameInput"));
-    if ($("dimsInput")) $("dimsInput").value = e.dims || "";
+    renderDims(e.dims || "");
     if ($("infoText")) { $("infoText").value = load(K_INFO, ""); growDesc($("infoText")); }
     $("qtyInput").value = e.qty || 1;
     var dur = $("durationInput");
@@ -2869,7 +2881,16 @@ function appStart() {
   }
   function renderProjField() {
     var cur = st.modal ? (st.modal.project || "") : "";
-    $("projectFieldArea").innerHTML = '<button class="proc-btn" data-act="proj-pick">' + esc(cur || "Projekt wählen …") + " ›</button>";
+    var rec = [], seen = {};
+    for (var i = st.entries.length - 1; i >= 0 && rec.length < 4; i--) {
+      var pn = st.entries[i].project;
+      if (!pn || pn === "Ohne Projekt" || pn === cur || seen[pn]) continue;
+      seen[pn] = 1; rec.push(pn);
+    }
+    $("projectFieldArea").innerHTML = '<button class="proc-btn" data-act="proj-pick">' + esc(cur || "Projekt wählen …") + " ›</button>" +
+      (rec.length ? '<div class="recent-chips">' + rec.map(function (pn) {
+        return '<button class="quick-chip" data-act="proj-set" data-val="' + esc(pn) + '">' + esc(pn) + "</button>";
+      }).join("") + "</div>" : "");
   }
   function openProjPick() {
     var rows = st.projects.map(function (p) {
@@ -2887,7 +2908,20 @@ function appStart() {
       var g = st.groups.filter(function (x) { return x.id === st.modal.groupId; })[0];
       cur = g ? g.name : "";
     }
-    $("groupFieldArea").innerHTML = '<button class="proc-btn" data-act="grp-pick">' + esc(cur || "Einzelarbeitsschritt") + " ›</button>";
+    var pr = st.modal ? (st.modal.project || "") : "";
+    var curG = st.modal ? st.modal.groupId : null;
+    var rg = [], seenG = {};
+    for (var i = st.entries.length - 1; i >= 0 && rg.length < 3; i--) {
+      var e = st.entries[i];
+      if (e.project !== pr || !e.groupId || e.groupId === curG || seenG[e.groupId]) continue;
+      var gg = st.groups.filter(function (x) { return x.id === e.groupId; })[0];
+      if (!gg) continue;
+      seenG[e.groupId] = 1; rg.push(gg);
+    }
+    $("groupFieldArea").innerHTML = '<button class="proc-btn" data-act="grp-pick">' + esc(cur || "Einzelarbeitsschritt") + " ›</button>" +
+      (rg.length ? '<div class="recent-chips">' + rg.map(function (g) {
+        return '<button class="quick-chip" data-act="grp-set" data-val="' + esc(g.id) + '">' + esc(g.name) + "</button>";
+      }).join("") + "</div>" : "");
   }
   function openGrpPick() {
     var pr = st.modal.project || "";
@@ -2961,6 +2995,12 @@ function appStart() {
         photos: ths.map(function (t, i) { return { t: t, d: imgs[i].d }; })
       };
       if (cover) { meta.cover = cover; meta.autoCover = !manualCover; }
+      var lp = load(K_LASTP, {}) || {};
+      (Array.isArray(m.params) ? m.params : []).forEach(function (r) {
+        if (!lp[r.word]) lp[r.word] = {};
+        lp[r.word][r.label] = r.value;
+      });
+      save(K_LASTP, lp);
       addProject(project);
       if (m.isNew) st.entries.push(meta);
       else st.entries = st.entries.map(function (e) { return e.id === meta.id ? meta : e; });
@@ -3598,6 +3638,16 @@ function appStart() {
     "cover-cam": function () { closeSheet(); $("camInput").click(); },
     "cover-lib": function () { closeSheet(); $("libInput").click(); },
     "cover-remove": function (t, id) { coverRemove(t.getAttribute("data-kind"), id); closeSheet(); renderMain(); },
+    "title-suggest": function (t) {
+      var inp = $("nameInput");
+      if (!inp) return;
+      inp.value = t.getAttribute("data-t");
+      growDesc(inp);
+      if ($("kwSuggest")) { $("kwSuggest").hidden = true; $("kwSuggest").innerHTML = ""; }
+      renderParamArea();
+    },
+    "dims-free": function () { renderDims($("dimsInput") ? $("dimsInput").value : ""); $("dimsText") && $("dimsText").focus(); },
+    "dims-std": function () { renderDims(""); },
     "pick-project": function (t, id) { openPickSheet("project", id); },
     "pick-group": function (t, id) { openPickSheet("group", id); },
     "set-project": function (t, id) {
@@ -4185,6 +4235,36 @@ function appStart() {
   });
 
   document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target && ev.target.id === "nameInput") ev.preventDefault(); });
+  function dimsParse(v) {
+    var m = /^\s*(\d+(?:[.,]\d+)?)\s*[×x*]\s*(\d+(?:[.,]\d+)?)\s*[×x*]\s*(\d+(?:[.,]\d+)?)\s*$/i.exec(v || "");
+    return m ? [m[1], m[2], m[3]] : null;
+  }
+  function renderDims(v) {
+    var p = dimsParse(v);
+    var html;
+    if (v && !p) {
+      html = '<input type="text" id="dimsText" class="dims-free" value="' + esc(v) + '" autocomplete="off" />' +
+        '<a class="inline-link" data-act="dims-std">Maße eintragen</a>';
+    } else {
+      var lab = ["H", "B", "L"];
+      html = '<div class="dims-row">' + [0, 1, 2].map(function (i) {
+        return (i ? "<span>×</span>" : "") + '<input type="number" inputmode="decimal" class="dims-in" placeholder="' + lab[i] + '" value="' + (p ? esc(p[i]) : "") + '" />';
+      }).join("") + '<span class="dims-u">mm</span></div>' +
+        '<a class="inline-link" data-act="dims-free">Freitext</a>';
+    }
+    $("dimsArea").innerHTML = html;
+    $("dimsInput").value = v || "";
+  }
+  function dimsFromInputs() {
+    var ins = document.querySelectorAll("#dimsArea .dims-in");
+    if (ins.length) {
+      var vals = [].map.call(ins, function (i) { return i.value.trim(); });
+      var filled = vals.filter(Boolean);
+      $("dimsInput").value = filled.length === 3 ? vals.join(" × ") : filled.join(" × ");
+    } else if ($("dimsText")) {
+      $("dimsInput").value = $("dimsText").value.trim();
+    }
+  }
   function updateSuggest() {
     var box = $("kwSuggest"), inp = $("nameInput");
     if (!box || !inp) return;
@@ -4206,7 +4286,16 @@ function appStart() {
     }).join("") + vals.slice(0, 10).map(function (x) {
       return '<button class="kw-sug" data-act="kw-suggest" data-w="' + esc(x.k.word) + '" data-label="' + esc(x.p.label) + '" data-val="' + esc(x.o) + '"><b>' + esc(x.o) + "</b><span>" + esc(x.k.word) + "</span></button>";
     }).join("");
-    box.hidden = !(list.length || vals.length);
+    var full = v.trim().toLowerCase(), titles = [], seenT = {};
+    if (full.length >= 2) for (var i = st.entries.length - 1; i >= 0 && titles.length < 4; i--) {
+      var nm = (st.entries[i].name || "").trim();
+      if (!nm || nm === "Unbenannter Arbeitsschritt" || seenT[nm]) continue;
+      if (nm.toLowerCase().indexOf(full) === 0 && nm.toLowerCase() !== full) { seenT[nm] = 1; titles.push(nm); }
+    }
+    box.innerHTML += titles.map(function (t) {
+      return '<button class="kw-sug" data-act="title-suggest" data-t="' + esc(t) + '"><b>' + esc(t) + "</b><span>Titel</span></button>";
+    }).join("");
+    box.hidden = !(list.length || vals.length || titles.length);
   }
   document.addEventListener("change", function (ev) {
     var t = ev.target;
@@ -4238,6 +4327,7 @@ function appStart() {
       box.hidden = !list.length;
     }
     if (ev.target && ev.target.id === "nameInput") { updateSuggest(); growDesc(ev.target); }
+    if (ev.target && (ev.target.classList.contains("dims-in") || ev.target.id === "dimsText")) { dimsFromInputs(); return; }
     var t = ev.target;
     if (t.classList && t.classList.contains("pt-text")) {
       setTmp(t.getAttribute("data-w"), { label: t.getAttribute("data-l"), unit: t.getAttribute("data-u") || "" }, (t.type === "number" && t.value !== "") ? parseFloat(t.value) : t.value);
@@ -4915,7 +5005,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
@@ -5655,7 +5745,10 @@ function appStart() {
     kws.forEach(function (k) {
       (k.params || []).forEach(function (p) {
         var vals = paramValues(p);
-        if (vals.length && findParam(k.word, p.label) < 0) setParam(k.word, p, vals[0]);
+        if (vals.length && findParam(k.word, p.label) < 0) {
+          var lastV = ((load(K_LASTP, {}) || {})[k.word] || {})[p.label];
+          setParam(k.word, p, vals.indexOf(lastV) >= 0 ? lastV : vals[0]);
+        }
       });
     });
     area.innerHTML = kws.map(function (k) {
