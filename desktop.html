@@ -2244,9 +2244,12 @@ function appStart() {
       }).join("");
     });
     var kohleRow = pref("kohle") ? '<div class="card pref-card"><button class="kw-tap" data-act="kohle-open"><b>Kohle/Koks-Verbrauch</b> <span class="kw-meta">Durchschnitt je Stunde je Feuer</span></button></div>' : "";
+    var fireSec = '<div class="pick-head">Feuer (Kohle/Koks)</div><div class="card pref-card">' + fires().map(function (n) {
+      return '<div class="pref-row"><span><b>' + esc(n) + '</b></span><button class="sheet-btn cancel-red" style="width:auto;padding:6px 10px" data-act="fire-del" data-id="' + esc(n) + '">Löschen</button></div>';
+    }).join("") + '<div class="pref-row"><input id="fireNew" class="text-input" placeholder="Neues Feuer, z. B. Esse 1" autocomplete="off" style="flex:1;min-width:0"><button class="sheet-btn ok" style="width:auto;padding:6px 12px" data-act="fire-add">Anlegen</button></div></div>';
     return "<h1>Verbrauchsgegenstände</h1><p class=\"sub\">Produkte und Verbrauchsmaterial, z. B. Lack, Brünierung, Bohrer, Kohle, Schleifmittel</p>" +
       sortBarHtml("cons", '<button class="add-row" data-act="cons-new"><span style="font-size:20px;line-height:1">+</span> Gegenstand hinzufügen</button>') + chips +
-      kohleRow + (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>');
+      kohleRow + (rows ? '<div class="card pref-card">' + rows + "</div>" : '<div class="empty">Noch keine Verbrauchsgegenstände.</div>') + fireSec;
   }
   // ---------- Kohle/Koks-Verbrauch je Feuer ----------
   var kohleMigrated = false;
@@ -4100,11 +4103,15 @@ function appStart() {
       if (fires().indexOf(v) < 0) save(K_FIRES, fires().concat([v]));
       renderMain();
     },
-    "kohle-del-fire": function (t) {
-      var n = t.getAttribute("data-val");
-      save(K_FIRES, fires().filter(function (x) { return x !== n; }));
+    "kohle-del-fire": function (t) { var n = t.getAttribute("data-val"); askDelete("Wirklich löschen?", "Das Feuer wird aus der Auswahl entfernt.", "fire-del-ok", n); },
+    "fire-add": function () {
+      var inp = $("fireNew"), v = inp ? inp.value.trim() : "";
+      if (!v) return;
+      if (fires().indexOf(v) < 0) save(K_FIRES, fires().concat([v]));
       renderMain();
     },
+    "fire-del": function (t, id) { askDelete("Wirklich löschen?", "Das Feuer wird aus der Auswahl entfernt.", "fire-del-ok", id); },
+    "fire-del-ok": function (t, id) { save(K_FIRES, fires().filter(function (x) { return x !== id; })); closeSheet(); renderMain(); },
     "fire-pick": function () { openFirePick(); },
     "verb-pick": function () { openVerbPick(); },
     "verb-quick-toggle": function () { st.verbQuick = !st.verbQuick; renderVerbSheet(); },
