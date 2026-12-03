@@ -1841,6 +1841,18 @@ function appStart() {
     custPrefill: null,
     navOpen: false
   };
+  // Seite merken: nur solange das Tab offen ist (Hintergrund, Neuladen). Nach einem Neustart der App startet immer die Zeiterfassung.
+  var NAV_KEY = "zeit_nav";
+  function navRestore() {
+    try {
+      var n = JSON.parse(sessionStorage.getItem(NAV_KEY) || "null");
+      if (n && n.view) { st.view = n.view; st.detail = n.detail || null; st.group = n.group || null; st.settingsPanel = n.settingsPanel || null; }
+    } catch (e) {}
+  }
+  function navSave() {
+    try { sessionStorage.setItem(NAV_KEY, JSON.stringify({ view: st.view, detail: st.detail, group: st.group, settingsPanel: st.settingsPanel })); } catch (e) {}
+  }
+  navRestore();
   var tickId = null;
 
   // ---------- data helpers ----------
@@ -2589,6 +2601,7 @@ function appStart() {
   }
   function renderMain() {
     ensureDraft();
+    navSave();
     var keepQty = $("qtyInput") ? $("qtyInput").value : "";
     var html;
     if (st.searchOpen && st.query.trim()) html = searchHtml();
