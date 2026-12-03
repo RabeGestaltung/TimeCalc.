@@ -1132,6 +1132,27 @@ body .draft-host .m-body > .field[data-f="dims"], body .draft-host .m-body > .fi
 body .draft-host .m-body > #procArea { display: contents !important; grid-column: auto !important; order: 9 !important; }
 body .draft-host .m-body > #procArea > .kwfield { grid-column: 2 !important; order: 10 !important; width: auto !important; margin: 0 !important; min-width: 0 !important; }
 body .draft-host .m-body > .field[data-f="images"] { order: 9 !important; }
+/* Einheitliche Chips überall: nicht gewählt = weiße Pille mit grauem Rahmen, gewählt = blau */
+.seg { background: transparent !important; padding: 0 !important; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.seg.chip-row { overflow: visible; padding: 0 0 8px; }
+.seg-full { width: 100%; }
+.seg-full .seg-btn { flex: 1 1 0; text-align: center; }
+.seg-btn, .qchip, .quick-chip, .chip-btn:not(.ok):not(.cancel):not(.cancel-red) {
+  border: 1px solid #C7C7CC !important; background: #fff !important; color: #000 !important;
+  border-radius: 999px !important; box-shadow: none !important; font-size: 14px !important; font-weight: 500 !important;
+  padding: 6px 14px !important; line-height: 1.2 !important; font-family: inherit; cursor: pointer; white-space: nowrap;
+}
+.seg-btn.on, .qchip.on, .quick-chip.on, .chip-btn.ok {
+  background: #2A78D6 !important; border-color: #2A78D6 !important; color: #fff !important; font-weight: 600 !important;
+}
+.seg-btn.calc-chip-del { color: #E10600 !important; font-weight: 700 !important; }
+.seg-btn.calc-chip-save { color: #2A78D6 !important; font-weight: 700 !important; }
+body.dark .seg-btn:not(.on):not(.calc-chip-del):not(.calc-chip-save), body.dark .qchip:not(.on), body.dark .quick-chip:not(.on), body.dark .chip-btn:not(.ok):not(.cancel):not(.cancel-red) {
+  background: #1c1c1e !important; border-color: #48484a !important; color: #fff !important;
+}
+body.dark .seg-btn.on, body.dark .qchip.on, body.dark .quick-chip.on, body.dark .chip-btn.ok { background: #2A78D6 !important; border-color: #2A78D6 !important; color: #fff !important; }
+.recent-chips { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; }
+.recent-chips .quick-chip { padding: 6px 14px !important; font-size: 14px !important; }
 </style>
 </head>
 <body>
