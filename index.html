@@ -966,7 +966,10 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .sort-toggle.open { background: #2A78D6; color: #fff; border-color: #2A78D6; }
 .sort-wrap .sort-bar { margin-top: 8px; align-self: stretch; }
 /* Infofeld: normales Eingabefeld in der Reihe der Felder */
-.draft-host .m-body > .field[data-f="info"] { grid-column: 1 / -1 !important; }
+.draft-host .m-body > .field[data-f="info"] { grid-column: 1 / -1 !important; width: 100% !important; }
+.draft-host .m-body > .field[data-f="qty"] { width: calc(50% - 6px) !important; min-width: 0; margin: 0; grid-column: auto; }
+/* Leere Keyword-Fläche nimmt im Formular keinen Abstand ein */
+.draft-host #paramArea:not(:has(.kwfield)) { display: none; }
 .draft-host .m-body > .field[data-f="info"] .info-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; border: 1px solid #C7C7CC; border-radius: 14px; padding: 10px 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
 /* Bildbeschreibung: keine Scrollleiste, Höhe passt sich dem Text an */
 .img-desc { overflow: hidden; resize: none; }
@@ -987,6 +990,15 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 .help-open { background: #2A78D6; color: #fff; }
 /* Leere Aktionsleiste (außerhalb der Zeiterfassung) nicht als weiße Pille zeigen */
 #actions:empty { display: none !important; }
+
+/* Stichwort-/Parameterfeld steht rechts unter der Stückzahl */
+.draft-host .m-body > .field[data-f="dims"], .draft-host .m-body > .field[data-f="qty"], .draft-host .m-body > #procArea { width: calc(50% - 6px) !important; min-width: 0; margin: 0; grid-column: auto; }
+.draft-host .m-body { flex-direction: row !important; }
+.draft-host .m-body > #procArea { display: block !important; order: 4 !important; }
+.draft-host .m-body > #procArea:empty { display: none !important; }
+.draft-host .m-body > #procArea { margin-left: auto !important; }
+.draft-host .m-body > #procArea > .kwfield { width: 100% !important; flex: none; min-width: 0; margin: 0; order: 0; grid-column: auto; }
+.draft-host .m-body > .field[data-f="qty"] { order: 4 !important; }
 </style>
 </head>
 <body>
@@ -1061,7 +1073,14 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
       <div class="field" data-f="group"><label>Baugruppe</label><div id="groupFieldArea"></div></div>
       </div>
       <div class="field" data-f="dims"><label for="dimsInput">Bauteilabmessung (H × B × L)</label><input type="text" id="dimsInput" placeholder="z. B. 500 × 300 × 1200" autocomplete="off" /></div>
+      <div class="field" data-f="qty"><label>Stückzahl</label>
+
+            
+          <div class="qty-wheel-wrap"><div class="qty-wheel" id="qtyWheel"></div><div class="qty-lens" data-act="qty-edit"></div></div>
+          <input type="number" id="qtyInput" inputmode="numeric" min="0" max="1000" step="1" value="1" hidden />
+          </div>
       <div class="field" data-f="info"><label for="infoText">Info</label><textarea id="infoText" class="info-text" rows="2" placeholder="Hinweise, Notizen …"></textarea></div>
+      <div id="procArea"></div>
       <div class="field" data-f="images">
         <div class="img-col img-col-l">
           <label>Bilder</label>
@@ -1069,13 +1088,6 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
           <div id="imgGrid"></div>
         </div>
         <div class="img-col img-col-r">
-          <label class="qty-lbl">Stückzahl</label>
-          <div class="field" data-f="qty">
-            
-          <div class="qty-wheel-wrap"><div class="qty-wheel" id="qtyWheel"></div><div class="qty-lens" data-act="qty-edit"></div></div>
-          <input type="number" id="qtyInput" inputmode="numeric" min="0" max="1000" step="1" value="1" hidden />
-          </div>
-          <div id="procArea"></div>
         </div>
         <input type="file" id="fileInput" accept="image/*" multiple />
       </div>
@@ -1528,6 +1540,9 @@ function appStart() {
   var TSEC_DEF = ["name", "qty", "project", "group", "images", "dims", "info"];
   var TSEC_LABEL = { name: "Name", qty: "Stückzahl", project: "Projekt", group: "Baugruppe", images: "Bilder", dims: "Bauteilabmessung (H × B × L)", info: "Infofeld" };
   function tsecOrder() {
+    return tsecOrderRaw().filter(function (k) { return k !== "qty"; });
+  }
+  function tsecOrderRaw() {
     var v = load(K_TSEC, null), out = [];
     if (Array.isArray(v)) v.forEach(function (k) { if (TSEC_DEF.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
     TSEC_DEF.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
@@ -4307,6 +4322,9 @@ function appStart() {
     M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
       var i = tord.indexOf(el.getAttribute("data-f")); el.style.order = i >= 0 ? String(i) : "";
     });
+    // Stückzahl liegt immer direkt neben der Bauteilabmessung
+    var dEl = M_BODY.querySelector('[data-f="dims"]'), qEl = M_BODY.querySelector('[data-f="qty"]');
+    if (dEl && qEl) qEl.style.order = dEl.style.order;
   }
   function fmtMB(b) {
     return (b / 1048576).toFixed(b < 10485760 ? 2 : 1).replace(".", ",") + " MB";
@@ -4845,7 +4863,7 @@ function appStart() {
       body: ["Dauer wird bei der Messung automatisch gefüllt. Titel/Beschreibung beschreibt die Arbeit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
-      body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint darunter das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt."],
+      body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt."],
       see: ["keywords"], open: "timer" },
     { id: "images", area: "Zeiterfassung", title: "Bilder hinzufügen", kw: "bilder foto hinzufügen beschreibung titelbild kamera",
       body: ["„+ Bilder hinzufügen“ öffnet die Auswahl. Zu jedem Bild gibt es ein Beschreibungsfeld, das mit dem Text mitwächst. „Bild entfernen“ löscht ein Bild aus diesem Arbeitsschritt.", "Das erste Bild eines Arbeitsschritts wird automatisch das kleine Titelbild in der Liste unter Projekte. Ein eigenes Titelbild bleibt erhalten."],
