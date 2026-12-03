@@ -1047,9 +1047,10 @@ body.dark #actions .act-time { background: #1c1c1e; }
 #kohleSel { margin: 6px 0 10px; }
 
 /* Blauer Plus-Knopf neben der Überschrift Zeiterfassung */
-.time-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.time-head h1 { margin: 0; }
-.plus-btn { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #2A78D6; color: #fff; font-size: 28px; line-height: 1; font-weight: 400; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(42,120,214,.35); }
+.time-head { display: flex; align-items: center; gap: 10px; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+.time-head h1 { flex: 1 1 auto; min-width: 0; }
+.plus-btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: #2A78D6; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(42,120,214,.35); }
+.plus-btn svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; display: block; }
 .quick-panel { margin: 10px 0 14px; }
 </style>
 </head>
@@ -1586,7 +1587,7 @@ function appStart() {
   function pref(k) { return (k === "info" || k === "kohle") ? prefs[k] === true : prefs[k] !== false; }
   var PREF_ROWS = {
     consumables: [["kohle", "Kohle/Koks-Verbrauch"]],
-    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"]],
+    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"], ["fire", "Feuer (Kohle/Koks-Verbrauch)"]],
     files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"], ["pjKunde", "Kunde in der Projektübersicht"], ["pjMat", "Materialliste"], ["pjVerb", "Verbrauchsmaterial"], ["pjStatus", "Status und Liefertermin"]]
   };
 
@@ -1899,7 +1900,7 @@ function appStart() {
     return '<div class="card pref-card quick-panel">' + rows + "</div>";
   }
   function timerHtml() {
-    var head = '<div class="time-head"><h1>Zeiterfassung</h1><button class="plus-btn" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="' + (st.quickOpen ? "true" : "false") + '">+</button></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>' + (st.quickOpen ? quickPanelHtml() : "");
+    var head = '<div class="time-head"><h1>Zeiterfassung</h1><button class="plus-btn" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="' + (st.quickOpen ? "true" : "false") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>' + (st.quickOpen ? quickPanelHtml() : "");
     if (!st.running) {
       var seen = {}, recent = st.entries.slice().sort(byNewest).map(function (e) { return e.project; }).filter(function (p) {
         if (!p || seen[p] || st.projects.indexOf(p) < 0) return false; seen[p] = true; return true;
@@ -3615,6 +3616,7 @@ function appStart() {
       prefs[key] = !pref(key);
       save(K_PREFS, prefs);
       renderMain();
+      if (key === "fire" && st.modal) renderParamArea();
     },
     "pref-toggle": function (t) {
       var key = t.getAttribute("data-key"), panel = t.getAttribute("data-id");
@@ -4428,7 +4430,7 @@ function appStart() {
   var K_KOH = "zeit_kohle";
   var FIRE_RE = /schmied|warmformgeb|warm\s?umform/i;
   function fires() { var l = load(K_FIRES, null); return Array.isArray(l) ? l : ["Schmiedefeuer"]; }
-  function fireTriggered() { return FIRE_RE.test((($("nameInput") || { value: "" }).value) || ""); }
+  function fireTriggered() { return pref("fire") && FIRE_RE.test((($("nameInput") || { value: "" }).value) || ""); }
   function fireKwHtml() {
     var k = st.modal && st.modal.kohle;
     var txt = k && k.fire ? esc(k.fire) + (k.amount !== "" && k.amount != null ? " · " + numTxt(Number(k.amount)) + " Kerblech" : "") : "Feuer wählen";
@@ -5191,7 +5193,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen + neben der Überschrift Zeiterfassung blendest du einzelne Felder direkt auf der Seite ein oder aus; dieselbe Auswahl findest du unter Einstellungen → Zeiterfassung. Enthält der Titel „schmieden“ oder „warmformgeben“, erscheint bei den Keyword-Feldern der Knopf „Feuer“. Tippe darauf, wähle das Feuer und trage den Kohle-/Koksverbrauch in Kerblech ein. Die Werte werden nicht am Eintrag gespeichert, sondern in der Kohle/Koks-Statistik unter Verbrauchsgegenstände. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen + neben der Überschrift Zeiterfassung blendest du einzelne Felder direkt auf der Seite ein oder aus; dieselbe Auswahl findest du unter Einstellungen → Zeiterfassung. Dort lässt sich auch das Feuer-Feld (Kohle/Koks-Verbrauch) ein- und ausschalten. Enthält der Titel „schmieden“ oder „warmformgeben“, erscheint bei den Keyword-Feldern der Knopf „Feuer“. Tippe darauf, wähle das Feuer und trage den Kohle-/Koksverbrauch in Kerblech ein. Die Werte werden nicht am Eintrag gespeichert, sondern in der Kohle/Koks-Statistik unter Verbrauchsgegenstände. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
