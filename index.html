@@ -3006,7 +3006,8 @@ function appStart() {
     st.modalNew = false;
     $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Arbeitsschritt bearbeiten";
     $("nameInput").value = e.name || "";
-    st.modal.kohle = null;
+    var kohleOld = kohleList().filter(function (k) { return k.entryId === e.id; })[0];
+    st.modal.kohle = kohleOld ? { fire: kohleOld.fire, amount: kohleOld.amount } : null;
     growDesc($("nameInput"));
     renderDims(e.dims || "");
     renderVerbArea();
@@ -3149,7 +3150,7 @@ function appStart() {
     var project = (m.project || "").trim() || "Ohne Projekt";
     var name = $("nameInput").value.trim() || "Unbenannter Arbeitsschritt";
     var secsNow = (m.dur != null) ? m.dur : (new Date(m.end) - new Date(m.start)) / 1000;
-    var kohleRec = (m.kohle && m.kohle.fire && FIRE_RE.test(name) && m.kohle.amount !== "" && m.kohle.amount != null)
+    var kohleRec = (m.kohle && m.kohle.fire && m.kohle.amount !== "" && m.kohle.amount != null)
       ? { id: genId(), fire: m.kohle.fire, amount: Number(m.kohle.amount), unit: "Kerblech", secs: secsNow, start: m.start, project: (m.project || "").trim() || "Ohne Projekt", name: name }
       : null;
     var qty = Math.max(1, parseInt($("qtyInput").value, 10) || 1);
@@ -3166,6 +3167,7 @@ function appStart() {
         photos: ths.map(function (t, i) { return { t: t, d: imgs[i].d }; })
       };
       if (cover) { meta.cover = cover; meta.autoCover = !manualCover; }
+      save(K_KOH, kohleList().filter(function (k) { return k.entryId !== m.id; }));
       if (kohleRec) { kohleRec.entryId = m.id; kohleAdd(kohleRec); }
       var lp = load(K_LASTP, {}) || {};
       (Array.isArray(m.params) ? m.params : []).forEach(function (r) {
@@ -4047,12 +4049,21 @@ function appStart() {
     "verb-pick": function () { openVerbPick(); },
     "verb-toggle": function (t) {
       var id = t.getAttribute("data-val"), keep = verbAmountsFromSheet();
+      var kin0 = $("verbKAmt"); if (kin0) st.verbFireAmt = kin0.value;
       st.verbTmp = st.verbTmp.indexOf(id) >= 0 ? st.verbTmp.filter(function (x) { return x !== id; }) : st.verbTmp.concat([id]);
       st.verbAmts = keep; renderVerbSheet();
+    },
+    "verb-fire": function (t) {
+      var inp = $("verbKAmt"); if (inp) st.verbFireAmt = inp.value;
+      var v = t.getAttribute("data-val");
+      st.verbFire = st.verbFire === v ? "" : v;
+      renderVerbSheet();
     },
     "verb-ok": function () {
       if (!st.modal) return;
       var amts = verbAmountsFromSheet(), list = consList();
+      var kin = $("verbKAmt"), kAmt = kin ? parseNum(kin.value) : parseNum(st.verbFireAmt || "");
+      st.modal.kohle = st.verbFire ? { fire: st.verbFire, amount: kAmt == null || isNaN(kAmt) ? "" : kAmt } : null;
       st.modal.verb = st.verbTmp.map(function (id) {
         var c = list.filter(function (x) { return x.id === id; })[0];
         return c ? { id: c.id, name: c.name, unit: c.unit || "", amount: amts[id] === undefined ? "" : amts[id] } : null;
@@ -4519,7 +4530,10 @@ function appStart() {
   function renderVerbArea() {
     var a = $("verbArea"); if (!a) return;
     var sel = (st.modal && Array.isArray(st.modal.verb)) ? st.modal.verb : [];
-    var txt = sel.length ? sel.map(function (x) { return esc(x.name) + (x.amount !== "" && x.amount != null ? " " + numTxt(Number(x.amount)) + " " + esc(x.unit || "") : ""); }).join(", ") : "Gegenstände wählen";
+    var parts = sel.map(function (x) { return esc(x.name) + (x.amount !== "" && x.amount != null ? " " + numTxt(Number(x.amount)) + " " + esc(x.unit || "") : ""); });
+    var k = st.modal && st.modal.kohle;
+    if (k && k.fire) parts.push(esc(k.fire) + (k.amount !== "" && k.amount != null ? " " + numTxt(Number(k.amount)) + " Kerblech" : ""));
+    var txt = parts.length ? parts.join(", ") : "Gegenstände wählen";
     a.innerHTML = '<button class="proc-btn" data-act="verb-pick">' + txt + " ›</button>";
   }
   function verbAmountsFromSheet() {
@@ -4542,7 +4556,12 @@ function appStart() {
       var val = prev != null && !isNaN(prev) ? String(prev).replace(".", ",") : verbSuggest(c, secs, qty).replace(".", ",");
       amts += '<label class="kw-l">' + esc(c.name) + " in " + esc(c.unit || "Stück") + '</label><input inputmode="decimal" class="text-input full" data-verb-amt="' + esc(id) + '" value="' + esc(val) + '">';
     });
-    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verbrauchsgegenstände</div>' + rows + amts +
+    var fireRows = fires().map(function (n) {
+      return '<button class="sheet-btn' + (n === st.verbFire ? " on" : "") + '" data-act="verb-fire" data-val="' + esc(n) + '">' + esc(n) + "</button>";
+    }).join("");
+    var fire = '<div class="sec"><h2>Kohle/Koks am Feuer</h2></div>' + (fireRows || '<p class="kw-meta kw-pad">Noch keine Feuer angelegt. Lege sie unter Verbrauchsgegenstände → Kohle/Koks-Verbrauch an.</p>') +
+      (st.verbFire ? '<label class="kw-l">Kohle/Koks in Kerblech</label><input id="verbKAmt" inputmode="decimal" class="text-input full" value="' + esc(st.verbFireAmt || "") + '" placeholder="z. B. 2,5">' : "");
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verbrauchsgegenstände</div>' + rows + amts + fire +
       '<div class="sheet-row"><button class="sheet-btn half cancel-red" data-act="sheet-close">Abbrechen</button>' +
       '<button class="sheet-btn half ok" data-act="verb-ok">Übernehmen</button></div>';
   }
@@ -4550,6 +4569,8 @@ function appStart() {
     var m = st.modal || {};
     st.verbTmp = (m.verb || []).map(function (x) { return x.id; });
     st.verbAmts = null;
+    st.verbFire = m.kohle && m.kohle.fire ? m.kohle.fire : "";
+    st.verbFireAmt = m.kohle && m.kohle.amount !== "" && m.kohle.amount != null ? String(m.kohle.amount).replace(".", ",") : "";
     renderVerbSheet();
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
@@ -5317,7 +5338,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; dieselbe Auswahl findest du unter Einstellungen → Zeiterfassung. Dort kannst du auch das Feld Verbrauchsgegenstände einschalten. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Mit dem blauen Knopf mit den zwei Karten neben dem Titelfeld blendest du einzelne Felder direkt auf der Seite ein oder aus; Das Feld Verbrauchsgegenstände öffnet beim Antippen die Auswahl der Gegenstände und Kohle/Koks am Feuer mit der Menge in Kerblech. Tippst du es an, wählst du die Gegenstände und trägst je Gegenstand die Menge ein; die Menge wird aus dem Verbrauch je Einheit vorgeschlagen. Das Feuer-Feld für Kohle/Koks wurde durch dieses Feld ersetzt; die Kohle/Koks-Statistik bleibt unter Verbrauchsgegenstände einschaltbar. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
@@ -5326,7 +5347,7 @@ function appStart() {
       body: ["„+ Bilder hinzufügen“ öffnet die Auswahl. Zu jedem Bild gibt es ein Beschreibungsfeld, das mit dem Text mitwächst. „Bild entfernen“ löscht ein Bild aus diesem Arbeitsschritt.", "Das erste Bild eines Arbeitsschritts wird automatisch das kleine Titelbild in der Liste unter Projekte. Ein eigenes Titelbild bleibt erhalten."],
       see: ["projects-cards"], open: "timer" },
     { id: "info", area: "Zeiterfassung", title: "Infofeld", kw: "info notiz hinweis freitext feld",
-      body: ["Das Infofeld ist ein freies Textfeld für Hinweise. Es ist standardmäßig ausgeblendet. Einschalten: Einstellungen → Zeiterfassung → Infofeld. Der Text ist auf diesem Gerät gespeichert und nicht an einen Arbeitsschritt gebunden."],
+      body: ["Das Infofeld ist ein freies Textfeld für Hinweise. Es ist standardmäßig ausgeblendet. Einschalten: Tippe oben neben dem Titelfeld auf den blauen Knopf mit den Karten und wähle Infofeld. Der Text ist auf diesem Gerät gespeichert und nicht an einen Arbeitsschritt gebunden."],
       see: ["settings"], open: null },
     { id: "repeat", area: "Zeiterfassung", title: "Zuletzt und Wiederholen", kw: "zuletzt wiederholen schnell kopieren vorlage",
       body: ["Über den Chips „Zuletzt“ öffnest du einen neuen Arbeitsschritt für ein kürzlich genutztes Projekt. „Wiederholen“ übernimmt Titel, Projekt und Baugruppe eines früheren Schritts."],
@@ -5410,28 +5431,29 @@ function appStart() {
     if (!st.settingsPanel) {
       return '<button class="back" data-act="settings-back">' + ICO_L + " Zeiterfassung</button>" +
         "<h1>Einstellungen</h1><p class=\"sub\">Was auf den Seiten angezeigt wird</p>" +
-        '<div class="sec"><h2>Anzeige und Eingabe</h2></div><div class="list">' +
+        '<div class="sec"><h2>Allgemein</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="general"><div class="proj-main"><div class="proj-name">Allgemein</div><div class="proj-sub">Sprache und Farbdarstellung</div></div><span class="chev">' + ICO_R + "</span></button>" +
-          '<button class="card proj" data-act="settings-pick" data-id="time"><div class="proj-main"><div class="proj-name">Zeiterfassung</div><div class="proj-sub">Eingabefelder</div></div><span class="chev">' + ICO_R + "</span></button>" +
-          '</div><div class="sec"><h2>Berechnen</h2></div><div class="list">' +
-          '<button class="card proj" data-act="settings-pick" data-id="calc"><div class="proj-main"><div class="proj-name">Kalkulation</div><div class="proj-sub">Fixkosten und variable Kosten</div></div><span class="chev">' + ICO_R + "</span></button>" +
+        '</div><div class="sec"><h2>Eingabe</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="files"><div class="proj-main"><div class="proj-name">Projekte</div><div class="proj-sub">Suche und Sortierung</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="consumables"><div class="proj-main"><div class="proj-name">Verbrauchsgegenstände</div><div class="proj-sub">Zusätzliche Einträge wie Kohle/Koks</div></div><span class="chev">' + ICO_R + "</span></button>" +
+        '</div><div class="sec"><h2>Berechnen</h2></div><div class="list">' +
+          '<button class="card proj" data-act="settings-pick" data-id="calc"><div class="proj-main"><div class="proj-name">Kalkulation</div><div class="proj-sub">Fixkosten und variable Kosten</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="report"><div class="proj-main"><div class="proj-name">Auswertung</div><div class="proj-sub">Stunden je Projekt und Kunde, CSV-Export</div></div><span class="chev">' + ICO_R + "</span></button>" +
-          '</div><div class="sec"><h2>Daten</h2></div><div class="list">' +
+        '</div><div class="sec"><h2>Daten</h2></div><div class="list">' +
           '<button class="card proj" data-act="settings-pick" data-id="backup"><div class="proj-main"><div class="proj-name">Sicherung und Geräte</div><div class="proj-sub">Export, Konflikte, Wiederherstellen</div></div><span class="chev">' + ICO_R + "</span></button>" +
           '<button class="card proj" data-act="settings-pick" data-id="storage"><div class="proj-main"><div class="proj-name">Speicher</div><div class="proj-sub">Belegter und verfügbarer Platz</div></div><span class="chev">' + ICO_R + "</span></button>" +
         "</div>";
     }
     var panel = st.settingsPanel;
+    if (panel === "time") panel = "consumables";
     if (panel === "general") return generalHtml();
     if (panel === "calc") return calcSettingsHtml();
     if (panel === "params") return paramsHtml(true);
     if (panel === "storage") return storageHtml();
     if (panel === "backup") return backupPanelHtml();
     if (panel === "report") return reportHtml();
-    var title = panel === "time" ? "Zeiterfassung" : panel === "consumables" ? "Verbrauchsgegenstände" : "Projekte";
-    var ordHtml = panel === "time" ? timeOrderHtml() : panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div>' +
+    var title = panel === "consumables" ? "Verbrauchsgegenstände" : "Projekte";
+    var ordHtml = panel === "files" ? '<div class="sec"><h2>Reihenfolge auf der Projektseite</h2></div>' +
       '<div class="sec-col"><div class="sec-box" data-dl="projsecs">' + psecOrder().filter(psecVisible).map(function (k) {
         return '<div class="sec-chip" data-dk="' + k + '">' + PSEC_LABEL[k] + "</div>";
       }).join("") + '</div></div><p class="kw-meta sec-note">Chip gedrückt halten und an die gewünschte Stelle ziehen. Die Änderung wird sofort gespeichert.</p>' : "";
@@ -5440,7 +5462,7 @@ function appStart() {
         '" role="switch" aria-checked="' + pref(r[0]) + '" data-act="pref-toggle" data-key="' + r[0] +
         '" data-id="' + panel + '"></button></div>';
     }).join("");
-    var explain = panel === "time" ? '<div class="sec"><h2>Hilfe</h2></div><div class="card pref-card"><button class="kw-tap" data-act="cons-explain"><b>Was sind Verbrauchsgegenstände?</b></button></div>' : "";
+    var explain = panel === "consumables" ? '<div class="sec"><h2>Hilfe</h2></div><div class="card pref-card"><button class="kw-tap" data-act="cons-explain"><b>Was sind Verbrauchsgegenstände?</b></button></div>' : "";
     return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
       "<h1>" + title + '</h1><p class="sub">Wähle, was angezeigt wird</p>' +
       '<div class="card pref-card">' + rows + "</div>" + ordHtml + explain;
