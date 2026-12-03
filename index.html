@@ -1040,6 +1040,17 @@ body.dark #actions .act-time { background: #1c1c1e; }
 .dims-in { flex: 1 1 0; width: 0; min-width: 0; height: 40px; padding: 0 6px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; outline: none; -moz-appearance: textfield; }
 .dims-in::-webkit-outer-spin-button, .dims-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .dims-free { width: 100%; box-sizing: border-box; height: 40px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; outline: none; }
+
+/* Feuer-Feld (erscheint bei Schmieden / Warmformgeben im Titel) */
+.fire-off { display: none !important; }
+.draft-host .m-body > .field[data-f="fire"] { grid-column: 1 / -1 !important; width: auto !important; margin: 0 !important; }
+.fire-row { display: flex; gap: 6px; align-items: stretch; }
+.fire-row select, .fire-row input { height: 40px; min-width: 0; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; padding: 0 8px; box-sizing: border-box; }
+.fire-sel { flex: 1.5 1 0; }
+.fire-amt { flex: 1 1 0; width: 0; }
+.fire-unit { flex: 1.1 1 0; }
+.fire-new { width: 100%; box-sizing: border-box; height: 40px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
+#fireSum { margin-top: 6px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1122,6 +1133,10 @@ body.dark #actions .act-time { background: #1c1c1e; }
           </div>
       <div class="field" data-f="info"><label for="infoText">Info</label><textarea id="infoText" class="info-text" rows="2" placeholder="Hinweise, Notizen …"></textarea></div>
       <div id="procArea"></div>
+      <div class="field fire-off" id="fireField" data-f="fire"><label>Feuer und Verbrauch</label>
+        <div class="fire-row"><select id="fireSel" class="fire-sel"></select><input type="number" id="fireAmt" inputmode="decimal" class="fire-amt" placeholder="Menge" /><select id="fireUnit" class="fire-unit"><option>Schippen</option><option>Kerblech</option></select></div>
+        <input type="text" id="fireNew" class="fire-new fire-off" placeholder="Name des Feuers" autocomplete="off" />
+        <div class="kw-meta" id="fireSum"></div></div>
       <div class="field" data-f="images">
         <div class="img-col img-col-l">
           <label>Bilder</label>
@@ -2132,6 +2147,7 @@ function appStart() {
         return '<div class="pref-row"><button class="kw-tap" data-act="cons-edit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> <span class="kw-meta">' +
           esc(x.unit) + (x.supplier ? " · " + esc(x.supplier) : "") + (consPriceText(x) ? "<br>" + esc(consPriceText(x)) : "") + (x.note ? " · " + esc(x.note) : "") +
           (x.place ? "<br>Lagerort: " + esc(x.place) : "") +
+          (consRateText(x) ? "<br>" + esc(consRateText(x)) : "") +
           (x.stock !== undefined && x.stock !== "" ? "<br>Bestand: " + esc(String(x.stock)) + " " + esc(x.unit) + (consLow(x) ? ' <b class="cons-low">· Nachbestellen</b>' : "") : "") + "</span></button>" +
           (x.link ? '<a class="cons-shop" data-id="' + esc(x.id) + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">Shop ↗</a>' : "") + "</div>";
       }).join("");
@@ -2150,6 +2166,11 @@ function appStart() {
     if (!/^https?:\/\//i.test(v)) v = "https://" + v;
     return /^https?:\/\/\S+$/i.test(v) ? v : "";
   }
+  var CONS_RATE_BASE = ["Stunde", "Stück", "Meter", "Kilogramm", "Liter"];
+  function consRateText(x) {
+    if (x.rate === undefined || x.rate === "" || x.rate === null) return "";
+    return "Verbrauch " + String(x.rate).replace(".", ",") + " " + (x.unit || "") + " je " + (x.rateBase || "Stunde");
+  }
   function consForm(item) {
     var d = item || { id: "", name: "", category: "Sonstiges", unit: "Stk", note: "" };
     var sel = function (id, opts, val) {
@@ -2159,6 +2180,10 @@ function appStart() {
       '<label class="kw-l">Bezeichnung</label><input id="consName" class="text-input full" value="' + esc(d.name) + '" placeholder="z. B. Brünierlösung" autocomplete="off">' +
       '<label class="kw-l">Kategorie</label>' + sel("consCat", CONS_CATS, d.category) +
       '<label class="kw-l">Einheit</label>' + sel("consUnit", CONS_UNITS, d.unit) +
+      '<label class="kw-l">Verbrauch</label><div class="sheet-row">' +
+        '<div style="flex:1"><label class="kw-l">Menge</label><input id="consRate" inputmode="decimal" class="text-input full" value="' + esc(d.rate === undefined || d.rate === "" || d.rate === null ? "" : String(d.rate).replace(".", ",")) + '" placeholder="z. B. 2,5"></div>' +
+        '<div style="flex:1"><label class="kw-l">je</label>' + sel("consRateBase", CONS_RATE_BASE, d.rateBase || "Stunde") + "</div>" +
+      "</div>" +
       '<label class="kw-l">Lager</label><div class="sheet-row">' +
         '<div style="flex:1"><label class="kw-l">Bestand</label><input id="consStock" inputmode="decimal" class="text-input full" value="' + esc(d.stock === undefined || d.stock === "" ? "" : String(d.stock)) + '"></div>' +
         '<div style="flex:1"><label class="kw-l">Mindestbestand</label><input id="consMin" inputmode="decimal" class="text-input full" value="' + esc(d.minStock === undefined || d.minStock === "" ? "" : String(d.minStock)) + '"></div>' +
@@ -2841,6 +2866,11 @@ function appStart() {
     st.modalNew = false;
     $("modalTitle").textContent = e.isNew ? "Zeit erfassen" : "Arbeitsschritt bearbeiten";
     $("nameInput").value = e.name || "";
+    renderFireSel(e.fire ? e.fire.name : null);
+    $("fireAmt").value = e.fire ? String(e.fire.amount).replace(".", ",") : "";
+    $("fireUnit").value = e.fire ? e.fire.unit : "Schippen";
+    $("fireNew").classList.add("fire-off");
+    updateFireField();
     growDesc($("nameInput"));
     renderDims(e.dims || "");
     if ($("infoText")) { $("infoText").value = load(K_INFO, ""); growDesc($("infoText")); }
@@ -2981,6 +3011,7 @@ function appStart() {
     var imgs = st.imgs.map(function (im) { return { s: im.s, d: im.d || "" }; });
     var project = (m.project || "").trim() || "Ohne Projekt";
     var name = $("nameInput").value.trim() || "Unbenannter Arbeitsschritt";
+    var fire = getFire();
     var qty = Math.max(1, parseInt($("qtyInput").value, 10) || 1);
     var groupId = (m.groupId && st.groups.some(function (g) { return g.id === m.groupId && g.project === project; })) ? m.groupId : null;
     Promise.all(imgs.map(function (im) { return thumb(im.s); })).then(function (ths) {
@@ -2991,6 +3022,7 @@ function appStart() {
         id: m.id, name: name, project: project, start: m.start, end: m.end,
         duration: (m.dur != null) ? m.dur : (new Date(m.end) - new Date(m.start)) / 1000,
         qty: qty, dims: ($("dimsInput") ? $("dimsInput").value.trim() : ""), groupId: groupId, params: Array.isArray(m.params) ? m.params : [],
+        fire: fire || undefined,
         imageCount: imgs.length,
         photos: ths.map(function (t, i) { return { t: t, d: imgs[i].d }; })
       };
@@ -3848,6 +3880,15 @@ function appStart() {
     },
     "kw-pick-proc": function () { captureWord(); procMenu(); },
     "cons-new": function () { consForm(null); },
+    "cons-explain": function () {
+      $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Verbrauchsgegenstände</div>' +
+        '<p class="kw-meta kw-pad">Verbrauchsgegenstände sind Material, das bei der Arbeit verbraucht wird: zum Beispiel Lack, Brünierung, Bohrer, Kohle oder Schleifmittel.</p>' +
+        '<p class="kw-meta kw-pad">Du legst sie im Bereich Verbrauchsgegenstände an. Mit einem Verbrauch je Stunde (oder je Stück, Meter, Kilogramm, Liter) kannst du später sehen, wie viel davon verbraucht wird.</p>' +
+        '<p class="kw-meta kw-pad">Ordne sie Projekten zu, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb.</p>' +
+        '<button class="sheet-btn cancel-red" data-act="sheet-close">Schließen</button>';
+      $("sheetOverlay").classList.add("open");
+      $("sheet").classList.add("open");
+    },
     "cons-edit": function (t, id) {
       var x = consList().filter(function (y) { return y.id === id; })[0];
       if (x) consForm(x);
@@ -3860,6 +3901,8 @@ function appStart() {
         supplier: $("consSupplier").value.trim(), link: normLink($("consLink").value), priceNet: parseNum($("consNet").value), vat: vat === "" ? prefVat() : vat };
       var stock = parseNum($("consStock").value), minS = parseNum($("consMin").value);
       rec.stock = stock === "" ? "" : stock; rec.minStock = minS === "" ? "" : minS; rec.place = $("consPlace").value.trim();
+      var rate = parseNum($("consRate").value);
+      rec.rate = rate === "" ? "" : rate; rec.rateBase = $("consRateBase").value;
       var list = consList(), prev = id ? list.filter(function (x) { return x.id === id; })[0] : null;
       rec.created = prev ? (prev.created || 0) : Date.now();
       rec.priceHist = prev && Array.isArray(prev.priceHist) ? prev.priceHist.slice() : [];
@@ -4198,6 +4241,24 @@ function appStart() {
     if (ev.target && ev.target.id === "pmDue") { pmSet(ev.target.getAttribute("data-name"), { due: ev.target.value }); return; }
   });
   document.addEventListener("change", function (ev) {
+    var fx = ev.target;
+    if (fx && fx.id === "fireSel") {
+      if (fx.value === "__new__") { $("fireNew").classList.remove("fire-off"); $("fireNew").focus(); }
+      updateFireSum();
+    }
+    if (fx && fx.id === "fireUnit") updateFireSum();
+    if (fx && fx.id === "fireNew") {
+      var nn = fx.value.trim();
+      if (nn) {
+        var lst = fires();
+        if (lst.indexOf(nn) < 0) save(K_FIRES, lst.concat([nn]));
+        renderFireSel(nn);
+      }
+      fx.value = ""; fx.classList.add("fire-off");
+      updateFireSum();
+    }
+  });
+  document.addEventListener("change", function (ev) {
     var t = ev.target;
     if (t.id === "ptitle") {
       var nv = t.value.trim();
@@ -4265,6 +4326,48 @@ function appStart() {
       $("dimsInput").value = $("dimsText").value.trim();
     }
   }
+  var K_FIRES = "zeit_fires";
+  var FIRE_RE = /schmied|warmformgeb|warm\s?umform/i;
+  function fires() { var l = load(K_FIRES, null); return Array.isArray(l) && l.length ? l : ["Schmiedefeuer"]; }
+  function renderFireSel(sel) {
+    var list = fires();
+    if (sel && list.indexOf(sel) < 0) list = list.concat([sel]);
+    $("fireSel").innerHTML = list.map(function (o) { return '<option' + (o === sel ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") +
+      '<option value="__new__">+ Neues Feuer</option>';
+    if (!sel) $("fireSel").selectedIndex = 0;
+  }
+  function updateFireField() {
+    var on = FIRE_RE.test(($("nameInput") || { value: "" }).value || "");
+    $("fireField").classList.toggle("fire-off", !on);
+    if (on && !$("fireSel").options.length) renderFireSel(null);
+    if (on) updateFireSum();
+  }
+  function getFire() {
+    if ($("fireField").classList.contains("fire-off")) return null;
+    var name = $("fireSel").value;
+    if (!name || name === "__new__") return null;
+    var amt = parseNum($("fireAmt").value);
+    if (amt === "") return null;
+    return { name: name, amount: amt, unit: $("fireUnit").value };
+  }
+  function updateFireSum() {
+    var out = $("fireSum");
+    if (!out) return;
+    var name = $("fireSel").value;
+    if (!name || name === "__new__") { out.textContent = ""; return; }
+    var proj = st.modal ? (st.modal.project || "") : "";
+    var sums = {}, secs = 0;
+    st.entries.forEach(function (e) {
+      if (!e.fire || e.fire.name !== name || (e.project || "") !== proj) return;
+      sums[e.fire.unit] = (sums[e.fire.unit] || 0) + Number(e.fire.amount || 0);
+      secs += Number(e.duration || 0);
+    });
+    var hrs = secs / 3600, parts = Object.keys(sums).map(function (u) {
+      var per = hrs > 0 ? " (" + String(Math.round(sums[u] / hrs * 100) / 100).replace(".", ",") + " " + u + " je Stunde)" : "";
+      return String(Math.round(sums[u] * 100) / 100).replace(".", ",") + " " + u + per;
+    });
+    out.textContent = parts.length ? "Projekt bisher: " + parts.join(" · ") + " in " + String(Math.round(hrs * 10) / 10).replace(".", ",") + " h" : "Noch kein Verbrauch in diesem Projekt erfasst.";
+  }
   function updateSuggest() {
     var box = $("kwSuggest"), inp = $("nameInput");
     if (!box || !inp) return;
@@ -4326,7 +4429,8 @@ function appStart() {
       }).join("");
       box.hidden = !list.length;
     }
-    if (ev.target && ev.target.id === "nameInput") { updateSuggest(); growDesc(ev.target); }
+    if (ev.target && ev.target.id === "nameInput") { updateSuggest(); growDesc(ev.target); updateFireField(); }
+    if (ev.target && ev.target.id === "fireAmt") updateFireSum();
     if (ev.target && (ev.target.classList.contains("dims-in") || ev.target.id === "dimsText")) { dimsFromInputs(); return; }
     var t = ev.target;
     if (t.classList && t.classList.contains("pt-text")) {
@@ -5005,7 +5109,7 @@ function appStart() {
       body: ["Der grüne Start-Knopf unten rechts startet die Zeitmessung. Pause hält sie an, Fortsetzen läuft weiter. Stopp beendet die Messung und öffnet das Formular für den Arbeitsschritt.", "Speichern übernimmt den Arbeitsschritt in die Liste. Der rote Knopf verwirft die laufende Messung."],
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe",
-      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
+      body: ["Nach dem Start erscheint unten in der Leiste die Zeit, darunter Pause und Stop. Die Zeit läuft beim Messen automatisch mit. Titel/Beschreibung beschreibt die Arbeit; ist er länger als eine Zeile, wächst das Feld nach unten mit. Projekt und Baugruppe ordnen den Schritt ein. Stückzahl legt fest, wie viele Teile bearbeitet wurden. Enthält der Titel „schmieden“ oder „warmformgeben“, erscheint das Feld Feuer und Verbrauch: Wähle das Feuer, trage die Menge in Schippen oder Kerblech ein. Die Summe für das Projekt steht darunter. Zuletzt genutzte Projekte und Baugruppen erscheinen als Chips unter dem Feld. Die Abmessung trägst du als H × B × L in mm ein, bei Sonderfällen als Freitext. Tippst du den Anfang eines früheren Titels, wird er als Vorschlag angeboten. Keyword-Parameter starten mit dem zuletzt gewählten Wert.", "Welche Felder sichtbar sind und in welcher Reihenfolge, legst du unter Einstellungen → Zeiterfassung fest."],
       see: ["keyword-params", "images", "info"], open: "timer" },
     { id: "keyword-params", area: "Zeiterfassung", title: "Keyword-Parameter im Titel", kw: "keyword parameter wert schweißen wig vorschlag titel",
       body: ["Tippst du im Titel ein Wort, das als Keyword angelegt ist, werden Vorschläge angezeigt. Tippst du einen Vorschlag an, erscheint rechts unter der Stückzahl das Feld mit den Parametern des Keywords (z. B. Stromstärke oder Drahtart). Dort wählst du die Werte für diesen Arbeitsschritt. Passt dein Wort zu einem Parameterwert (z. B. „verzinken“), wird das Keyword mit genau diesem Wert vorausgewählt. Mehrere Keyword-Felder stapeln sich rechts unter der Stückzahl."],
@@ -5035,7 +5139,7 @@ function appStart() {
       body: ["Unter Kunden legst du Kunden mit Name und Kontaktdaten an. Eine Karte öffnet die Kundendaten. Kunden lassen sich wie Projekte per Wischen löschen."],
       see: ["swipe"], open: "customers" },
     { id: "consumables", area: "Kunden und Material", title: "Verbrauchsgegenstände", kw: "verbrauch material lack brünierung bohrer kohle schleifmittel kosten",
-      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
+      body: ["Hier stehen Verbrauchsmaterialien wie Lack, Brünierung, Bohrer, Kohle oder Schleifmittel. Beim Anlegen kannst du den Verbrauch eintragen, zum Beispiel 2,5 kg je Stunde (oder je Stück, Meter, Kilogramm, Liter). Gegenstände werden Projekten zugeordnet, indem du die Chips antippst. Gelöschte Gegenstände bleiben 30 Tage im Papierkorb."],
       see: ["trash"], open: "consumables" },
     { id: "calc", area: "Kalkulation", title: "Kalkulation", kw: "kalkulation kalk fixkosten variable kosten kosten je km",
       body: ["Unter Kalk. legst du Kalkulationen an. Fixkosten und variable Kosten richtest du unter Einstellungen → Kalkulation ein, z. B. Kosten je km."],
@@ -5127,9 +5231,10 @@ function appStart() {
         '" role="switch" aria-checked="' + pref(r[0]) + '" data-act="pref-toggle" data-key="' + r[0] +
         '" data-id="' + panel + '"></button></div>';
     }).join("");
+    var explain = panel === "time" ? '<div class="sec"><h2>Hilfe</h2></div><div class="card pref-card"><button class="kw-tap" data-act="cons-explain"><b>Was sind Verbrauchsgegenstände?</b></button></div>' : "";
     return '<button class="back" data-act="settings-back">' + ICO_L + " Einstellungen</button>" +
       "<h1>" + title + '</h1><p class="sub">Wähle, was angezeigt wird</p>' +
-      '<div class="card pref-card">' + rows + "</div>" + ordHtml;
+      '<div class="card pref-card">' + rows + "</div>" + ordHtml + explain;
   }
 
   // ---------- Kalender: Zeiten nach Tagen ----------
