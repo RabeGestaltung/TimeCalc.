@@ -1052,6 +1052,9 @@ body.dark #actions .act-time { background: #1c1c1e; }
 .plus-btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: #2A78D6; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(42,120,214,.35); }
 .plus-btn svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; display: block; }
 .quick-panel { margin: 10px 0 14px; }
+.quick-panel .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.qchip { font: inherit; font-size: 13px; line-height: 1.2; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--ink); cursor: pointer; }
+.qchip.on { background: #2A78D6; border-color: #2A78D6; color: #fff; }
 </style>
 </head>
 <body>
@@ -1893,12 +1896,20 @@ function appStart() {
   }
 
   function quickPanelHtml() {
-    var rows = PREF_ROWS.time.map(function (r) {
-      return '<div class="pref-row"><span>' + r[1] + '</span><button class="switch' + (pref(r[0]) ? " on" : "") +
-        '" role="switch" aria-checked="' + pref(r[0]) + '" data-act="quick-field" data-key="' + r[0] + '"></button></div>';
+    var chips = PREF_ROWS.time.map(function (r) {
+      var on = pref(r[0]);
+      return '<button class="qchip' + (on ? " on" : "") + '" data-act="quick-field" data-key="' + r[0] + '" aria-pressed="' + on + '">' + esc(r[1]) + "</button>";
     }).join("");
-    return '<div class="card pref-card quick-panel">' + rows + "</div>";
+    return '<div class="quick-panel"><div class="chip-wrap">' + chips + "</div></div>";
   }
+  // Tippen außerhalb des Wahlfeldes schließt es
+  document.addEventListener("pointerdown", function (ev) {
+    if (!st.quickOpen) return;
+    var t = ev.target;
+    if (t && t.closest && (t.closest(".quick-panel") || t.closest(".plus-btn"))) return;
+    st.quickOpen = false;
+    renderMain();
+  }, true);
   function timerHtml() {
     var head = '<div class="time-head"><h1>Zeiterfassung</h1><button class="plus-btn" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="' + (st.quickOpen ? "true" : "false") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>' + (st.quickOpen ? quickPanelHtml() : "");
     if (!st.running) {
