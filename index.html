@@ -160,7 +160,7 @@
   .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line2); margin: 0 auto 12px; }
   .sheet-title { font-size: 14px; font-weight: 600; color: var(--muted); text-align: center; margin-bottom: 12px; }
   .sheet-btn { width: 100%; padding: 14px; border: none; background: var(--soft); border-radius: 12px; font-size: 16px; color: var(--ink); margin-bottom: 8px; cursor: pointer; text-align: center; }
-  .sheet-btn.on { background: var(--ink); color: #fff; }
+  .sheet-btn.on { background: #2A78D6; color: #fff; }
   .text-input.full { display: block; width: 100%; min-width: 0; margin-bottom: 14px; }
   .sheet-row { display: flex; gap: 8px; }
   .sheet-btn.half { flex: 1; margin-bottom: 0; }
@@ -576,7 +576,7 @@
     background-color: #30302e !important; color: #ffffff !important; border-color: #6b6b68 !important;
   }
   body.dark .seg-btn.on { background-color: #4a4a47 !important; }
-  body.dark .switch.on, body.dark .sheet-btn.ok { background-color: #5A93DE !important; color: #ffffff !important; }
+  body.dark .switch.on, body.dark .sheet-btn.ok, body.dark .sheet-btn.on { background-color: #5A93DE !important; color: #ffffff !important; }
   body.dark .sheet-btn.danger { color: #fff !important; background: var(--red-t) !important; }
   body.dark .cancel-red, body.dark .chip-btn.cancel { color: #E10600 !important; border-color: #636366 !important; background: #1c1c1e !important; }
   body.dark .del, body.dark .ctl.del { color: #E10600 !important; }
@@ -2043,27 +2043,6 @@ function appStart() {
   }, true);
   function timerHtml() {
     var head = '<div class="time-head"><h1>Zeiterfassung</h1></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>';
-    if (!st.running) {
-      var seen = {}, recent = st.entries.slice().sort(byNewest).map(function (e) { return e.project; }).filter(function (p) {
-        if (!p || seen[p] || st.projects.indexOf(p) < 0) return false; seen[p] = true; return true;
-      }).slice(0, 3);
-      if (recent.length) {
-        head += '<div class="quick-row"><span class="kw-meta">Zuletzt:</span>' + recent.map(function (p) {
-          return '<button class="quick-chip" data-act="new-entry-for" data-id="' + esc(p) + '">' + esc(p) + "</button>";
-        }).join("") + "</div>";
-      }
-      var combos = {}, rep3 = [];
-      st.entries.slice().sort(byNewest).forEach(function (e) {
-        var key = e.project + "|" + e.name + "|" + (e.groupId || "");
-        if (combos[key] || rep3.length >= 3 || st.projects.indexOf(e.project) < 0) return;
-        combos[key] = true; rep3.push(e);
-      });
-      if (rep3.length) {
-        head += '<div class="quick-row"><span class="kw-meta">Wiederholen:</span>' + rep3.map(function (e) {
-          return '<button class="quick-chip" data-act="repeat-entry" data-id="' + esc(e.id) + '">' + esc(e.name) + " · " + esc(e.project) + "</button>";
-        }).join("") + "</div>";
-      }
-    }
     var elapsed = st.running ? elapsedOf(st.running) : (st.draft ? (st.draft.dur || 0) : 0);
     var clock = '<div class="time-bar top-time" id="timerDisplay">' + hms(elapsed) + "</div>";
     if (!st.draft) return head;
@@ -3158,16 +3137,7 @@ function appStart() {
   }
   function renderProjField() {
     var cur = st.modal ? (st.modal.project || "") : "";
-    var rec = [], seen = {};
-    for (var i = st.entries.length - 1; i >= 0 && rec.length < 4; i--) {
-      var pn = st.entries[i].project;
-      if (!pn || pn === "Ohne Projekt" || pn === cur || seen[pn]) continue;
-      seen[pn] = 1; rec.push(pn);
-    }
-    $("projectFieldArea").innerHTML = '<button class="proc-btn" data-act="proj-pick">' + esc(cur || "Projekt wählen …") + " ›</button>" +
-      (rec.length ? '<div class="recent-chips">' + rec.map(function (pn) {
-        return '<button class="quick-chip" data-act="proj-set" data-val="' + esc(pn) + '">' + esc(pn) + "</button>";
-      }).join("") + "</div>" : "");
+    $("projectFieldArea").innerHTML = '<button class="proc-btn" data-act="proj-pick">' + esc(cur || "Projekt wählen …") + " ›</button>";
   }
   function projRecent(n) {
     var rec = [], seen = {};
@@ -3230,18 +3200,7 @@ function appStart() {
     }
     var pr = st.modal ? (st.modal.project || "") : "";
     var curG = st.modal ? st.modal.groupId : null;
-    var rg = [], seenG = {};
-    for (var i = st.entries.length - 1; i >= 0 && rg.length < 3; i--) {
-      var e = st.entries[i];
-      if (e.project !== pr || !e.groupId || e.groupId === curG || seenG[e.groupId]) continue;
-      var gg = st.groups.filter(function (x) { return x.id === e.groupId; })[0];
-      if (!gg) continue;
-      seenG[e.groupId] = 1; rg.push(gg);
-    }
-    $("groupFieldArea").innerHTML = '<button class="proc-btn" data-act="grp-pick">' + esc(cur || "Einzelarbeitsschritt") + " ›</button>" +
-      (rg.length ? '<div class="recent-chips">' + rg.map(function (g) {
-        return '<button class="quick-chip" data-act="grp-set" data-val="' + esc(g.id) + '">' + esc(g.name) + "</button>";
-      }).join("") + "</div>" : "");
+    $("groupFieldArea").innerHTML = '<button class="proc-btn" data-act="grp-pick">' + esc(cur || "Einzelarbeitsschritt") + " ›</button>";
   }
   function openGrpPick() {
     var pr = st.modal.project || "";
@@ -5573,7 +5532,7 @@ function appStart() {
       see: ["time-form", "trash"], open: "timer" },
     { id: "time-form", area: "Zeiterfassung", title: "Arbeitsschritt ausfüllen", kw: "formular felder dauer titel projekt baugruppe stückzahl eingabe abmessung",
       body: ["Der Titel beschreibt die Arbeit. Projekt und Baugruppe ordnen sie ein, Stückzahl zählt die Teile. Die Abmessung trägst du als H × B × L in mm ein.", "Welche Felder sichtbar sind, legst du unter Einstellungen → Zeiterfassung fest."],
-      see: ["project-pick", "fields", "keyword-params", "consum-field", "images", "info", "repeat"], open: "timer" },
+      see: ["project-pick", "fields", "keyword-params", "consum-field", "images", "info"], open: "timer" },
     { id: "project-pick", area: "Zeiterfassung", title: "Projekt wählen", kw: "projekt kunde suche auswahl zuletzt chips",
       body: ["Suche oben nach Projekt oder Kunde. Ein Kundenname öffnet dessen Projekte. Darunter stehen die drei zuletzt genutzten Projekte als Chips."],
       see: ["projects-cards"], open: "timer" },
@@ -5592,9 +5551,6 @@ function appStart() {
     { id: "info", area: "Zeiterfassung", title: "Infofeld", kw: "info notiz hinweis freitext feld",
       body: ["Ein freies Textfeld für Hinweise, standardmäßig ausgeblendet. Einblenden über den blauen Karten-Knopf neben dem Titel."],
       see: ["fields"], open: null },
-    { id: "repeat", area: "Zeiterfassung", title: "Zuletzt und Wiederholen", kw: "zuletzt wiederholen schnell kopieren vorlage",
-      body: ["„Zuletzt“ öffnet einen neuen Arbeitsschritt für ein kürzlich genutztes Projekt. „Wiederholen“ übernimmt Titel, Projekt und Baugruppe des letzten Schritts."],
-      see: [], open: "timer" },
     { id: "projects-cards", area: "Projekte und Keywords", title: "Projekte", kw: "projekt karte liste titelbild anlegen öffnen",
       body: ["Jedes Projekt ist eine Karte. Tippe sie an, um Baugruppen, Arbeitsschritte, Material und Kontakt zu sehen. „Neues Projekt“ legt eins an."],
       see: ["sort", "swipe"], open: "projects" },
