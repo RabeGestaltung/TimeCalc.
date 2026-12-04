@@ -1165,7 +1165,7 @@ body.dark .seg-btn.on, body.dark .qchip.on, body.dark .quick-chip.on, body.dark 
     </button>
     <nav class="dtop" id="dtop">
       <button class="dtop-btn" data-act="nav" data-view="timer">Zeiterfassung</button>
-      <button class="dtop-btn" data-act="nav" data-view="projects">Projekte</button>
+      <button class="dtop-btn" data-act="nav" data-view="projects">Projekte und Arbeitszeiten</button>
       <button class="dtop-btn" data-act="nav" data-view="params">Keywords</button>
       <button class="dtop-btn" data-act="nav" data-view="customers">Kunden</button>
       <button class="dtop-btn" data-act="nav" data-view="calendar">Kalkulation</button>
@@ -1196,7 +1196,7 @@ body.dark .seg-btn.on, body.dark .qchip.on, body.dark .quick-chip.on, body.dark 
     <button class="close-x" data-act="drawer-close" aria-label="Schließen">&times;</button>
   </div>
   <button class="drawer-item" data-act="nav" data-view="timer">Zeiterfassung</button>
-  <button class="drawer-item" data-act="nav" data-view="projects">Projekte</button>
+  <button class="drawer-item" data-act="nav" data-view="projects">Projekte und Arbeitszeiten</button>
   <button class="drawer-item" data-act="nav" data-view="params">Keywords</button>
   <button class="drawer-item" data-act="nav" data-view="customers">Kunden</button>
   <button class="drawer-item" data-act="nav" data-view="consumables">Verbrauchsgegenstände</button>
@@ -2080,6 +2080,27 @@ function appStart() {
       '<span class="chev">' + ICO_R + "</span></button>";
   }
 
+  // Fester Ordner „Einzelarbeitsschritte“ für Arbeitsschritte ohne Projekt
+  var LOOSE_ID = "__loose__";
+  var LOOSE_TITLE = "Einzelarbeitsschritte";
+  function looseEntry(e) { return !e.project || e.project === "Ohne Projekt"; }
+  function looseCard() {
+    var list = st.entries.filter(looseEntry), sum = statsOf(list), c = colorFor(LOOSE_TITLE);
+    return '<button class="card proj" data-act="open-loose">' +
+      '<div class="proj-icon" style="background:' + c.bg + '">' + folderIco(c.dot, 26) + "</div>" +
+      '<div class="proj-main"><div class="proj-name">' + LOOSE_TITLE + '</div><div class="proj-sub mono">' +
+      hms(sum.total) + " · " + countLabel(list.length, "Arbeitsschritt", "Arbeitsschritte") + "</div></div>" +
+      '<span class="chev">' + ICO_R + "</span></button>";
+  }
+  function looseHtml() {
+    var entries = st.entries.filter(looseEntry), sum = statsOf(entries), c = colorFor(LOOSE_TITLE);
+    return '<button class="back" data-act="back">' + ICO_L + " Projekte und Arbeitszeiten</button>" +
+      '<div class="loose-head"><div class="proj-icon big" style="background:' + c.bg + '">' + folderIco(c.dot, 30) + "</div>" +
+      '<div class="dh-text"><h1>' + LOOSE_TITLE + '</h1><p class="sub mono">Gesamtzeit ' + hms(sum.total) + "</p></div></div>" +
+      sortBarHtml("entries") + '<div class="sec"><h2>Arbeitsschritte</h2><span>' + entries.length + "</span></div>" +
+      fileList(sortItems(entries.map(function (e) { return { name: e.name || "", time: e.duration || 0, created: new Date(e.start).getTime() || 0, obj: e }; }), "entries").map(function (v) { return v.obj; })) +
+      '<button class="add-row" data-act="new-entry-for" data-id="">+ Arbeitsschritt hinzufügen</button>';
+  }
   function projRows() {
     var list = sortedProjects();
     return list.length
@@ -2099,9 +2120,9 @@ function appStart() {
       ? '<div class="card new-row"><input id="npIn" class="text-input" placeholder="Projektname" autocomplete="off">' +
         '<button class="btn-ok" data-act="np-ok">Anlegen</button><button class="btn-ghost cancel-red" data-act="np-cancel">Abbrechen</button></div>'
       : '<button class="add-row" data-act="new-project"><span style="font-size:20px;line-height:1">+</span> Neues Projekt</button>';
-    return "<h1>Projekte</h1><p class=\"sub\">Deine Projekte auf einen Blick</p>" + search +
+    return "<h1>Projekte und Arbeitszeiten</h1><p class=\"sub\">Deine Projekte auf einen Blick</p>" + search +
       (st.showNew ? add + sortBarHtml("projects") : sortBarHtml("projects", add)) +
-      '<div class="list" id="projList" data-dl="projects">' + projRows() + "</div>";
+      '<div class="list" id="projList" data-dl="projects">' + looseCard() + projRows() + "</div>";
   }
 
   function groupCard(gs) {
@@ -2601,6 +2622,7 @@ function appStart() {
     else if (st.view === "calendar") html = calcHtml();
     else if (st.view === "timer") html = timerHtml();
     else if (st.detail && st.group) html = groupDetailHtml(st.group);
+    else if (st.detail === LOOSE_ID) html = looseHtml();
     else if (st.detail) html = projectDetailHtml(st.detail);
     else html = projectsHtml();
     parkDraft();
@@ -3373,6 +3395,7 @@ function appStart() {
       st.showNew = false;
       renderMain();
     },
+    "open-loose": function () { st.detail = LOOSE_ID; st.group = null; st.showNewGroup = false; renderMain(); },
     "open-project": function (t, id) { st.detail = id; st.group = null; st.showNewGroup = false; renderMain(); },
     "open-group": function (t, id) { st.group = id; st.showNewGroup = false; renderMain(); },
     "new-entry-for": function (t, id) {
@@ -5592,7 +5615,10 @@ function appStart() {
       see: ["fields"], open: null },
     { id: "projects-cards", area: "Projekte und Keywords", title: "Projekte", kw: "projekt karte liste titelbild anlegen öffnen",
       body: ["Jedes Projekt ist eine Karte. Tippe sie an, um Baugruppen, Arbeitsschritte, Material und Kontakt zu sehen. „Neues Projekt“ legt eins an."],
-      see: ["sort", "swipe"], open: "projects" },
+      see: ["sort", "swipe", "loose-folder"], open: "projects" },
+    { id: "loose-folder", area: "Projekte und Keywords", title: "Einzelarbeitsschritte ohne Projekt", kw: "einzelarbeitsschritt ohne projekt ordner fest sammeln",
+      body: ["Arbeitsschritte ohne Projekt landen im festen Ordner Einzelarbeitsschritte ganz oben auf der Seite Projekte und Arbeitszeiten."],
+      see: ["projects-cards"], open: "projects" },
     { id: "sort", area: "Projekte und Keywords", title: "Sortieren", kw: "sortieren reihenfolge a-z z-a fertigung eigene reihenfolge chips",
       body: ["Der runde Pfeil-Knopf öffnet die Sortierchips: A–Z, Z–A, Fertigung oder Eigene Reihenfolge. Der Knopf wird blau, solange die Chips offen sind."],
       see: [], open: "projects" },
