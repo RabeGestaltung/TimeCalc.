@@ -1896,6 +1896,7 @@ function appStart() {
   var SORT_MODES = [["time", "Zeit"], ["created", "Erstellt"], ["alpha", "A–Z"]];
   var KW_SORT_MODES = [["alpha", "A–Z"], ["alphaDesc", "Z–A"], ["process", "Nach Fertigungsverfahrensgruppen"]];
   var PROJ_SORT_MODES = [["time", "Zeit"], ["createdasc", "Datum älteste zuerst"], ["created", "Datum neueste zuerst"]];
+  var PROJS_SORT_MODES = [["time", "Zeit"], ["alpha", "A–Z"], ["alphaDesc", "Z–A"], ["createdasc", "Datum älteste zuerst"], ["created", "Datum neueste zuerst"]];
   function sortMap() { return load(K_SORTMAP, {}) || {}; }
   function canCustom(scope) { return scope === "projects" || String(scope).indexOf("folders:") === 0; }
   // Abschnitte der Projektseite: Reihenfolge und Sichtbarkeit
@@ -1920,7 +1921,7 @@ function appStart() {
   // Sortierchips sind hinter einem Knopf versteckt; Tippen klappt die Chips auf
   function sortBarHtml(scope, addHtml) {
     var cur = sortMode(scope);
-    var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : scope === "params" ? KW_SORT_MODES : scope === "loose" ? SORT_MODES.concat([["tat", "Tätigkeit"]]) : SORT_MODES;
+    var modes = scope === "projects" ? PROJS_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : scope === "params" ? KW_SORT_MODES : scope === "loose" ? SORT_MODES.concat([["tat", "Tätigkeit"]]) : SORT_MODES;
     var curLabel = modes.filter(function (m) { return m[0] === cur; })[0];
     var open = st.sortOpen === scope;
     var head = '<button class="sort-toggle' + (open ? " open" : "") + '" data-act="sort-toggle" data-id="' + scope + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="Sortieren: ' + esc(curLabel ? curLabel[1] : "") + '" title="Sortieren: ' + esc(curLabel ? curLabel[1] : "") + '">' +
@@ -2123,6 +2124,17 @@ function appStart() {
     });
     return hit || "Ohne Verfahren";
   }
+  var LOOSE_DOC = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg>';
+  function looseRows(list) {
+    return '<div class="list">' + list.map(function (e) {
+      var c = colorFor(e.project || "Ohne Projekt");
+      var sub = hms(e.duration || 0) + (e.qty ? " · " + e.qty + " Stk." : "");
+      return swipeWrap('<button class="card proj" data-act="open-entry" data-id="' + esc(e.id) + '">' +
+        '<div class="proj-icon" style="background:' + c.bg + ";color:" + c.dot + '">' + LOOSE_DOC + "</div>" +
+        '<div class="proj-main"><div class="proj-name">' + esc(e.name || "Unbenannter Arbeitsschritt") + '</div><div class="proj-sub mono">' + esc(sub) + "</div></div>" +
+        '<span class="chev">' + ICO_R + "</span></button>", "entry-del-ask", e.id);
+    }).join("") + "</div>";
+  }
   function looseHtml() {
     var entries = st.entries.filter(looseEntry), c = colorFor(LOOSE_TITLE);
     var mode = sortMode("loose");
@@ -2137,10 +2149,10 @@ function appStart() {
       });
       body = names.map(function (g) {
         var list = sortItems(groups[g].map(item), "alpha").map(function (v) { return v.obj; });
-        return '<div class="pick-head">' + esc(g) + "</div>" + fileList(list);
+        return '<div class="pick-head">' + esc(g) + "</div>" + looseRows(list);
       }).join("");
     } else {
-      body = fileList(sortItems(entries.map(item), "loose").map(function (v) { return v.obj; }));
+      body = looseRows(sortItems(entries.map(item), "loose").map(function (v) { return v.obj; }));
     }
     return '<button class="back" data-act="back">' + ICO_L + " Projekte und Arbeitszeiten</button>" +
       '<div class="loose-head"><div class="proj-icon big" style="background:' + c.bg + '">' + folderIco(c.dot, 30) + "</div>" +
