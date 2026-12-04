@@ -934,6 +934,13 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 body.dark .sheet-text-add { color: #5A93DE; }
 .sheet-recent { flex-wrap: wrap; overflow: visible; margin: 4px 0 10px; }
 .recent-pick { display: flex; gap: 6px; margin: 0 0 12px; }
+.ctl.cancel, .act-row .ctl.cancel { background: #fff !important; color: #E10600 !important; border: 1px solid #C7C7CC; box-shadow: none; }
+body.dark .ctl.cancel { background: #2c2c2e; border-color: #48484a; }
+.loose-head { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; }
+.loose-head > .proj-icon { flex: 0 0 auto; }
+.loose-head .dh-text { min-width: 0; flex: 1 1 auto; }
+.loose-head h1 { font-size: 26px; margin: 0; }
+.loose-head + .sort-wrap + .sec { margin-top: 8px; }
 .note-area { display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; min-height: 0; font: inherit; font-size: 15px; line-height: 1.4; padding: 10px 12px; }
 .detail-head .dh-text textarea.title-in.title-wrap, #main .dh-text textarea.title-in.title-wrap { height: 2.4em !important; line-height: 1.2 !important; white-space: normal !important; overflow: hidden !important; overflow-wrap: anywhere; word-break: break-word; resize: none; font-weight: 700 !important; margin: 0 0 6px !important; padding: 0 !important; }
 .recent-pick .quick-chip { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 10px; font-size: 13px; }
@@ -1049,7 +1056,11 @@ body.dark .sort-bar .seg-btn:not(.on) { border-color: #48484a; background: #1c1c
 }
 
 /* Zeit in der Start-Leiste statt im Formular; Titel bekommt beide Spalten */
-#draftHost .row-top > .field:first-child { display: none !important; }
+#draftHost .row-top > .field:first-child:not([data-f="dur"]) { display: none !important; }
+#draftHost .row-top { flex-wrap: wrap; }
+#draftHost .row-top > .field[data-f="dur"] { flex: 0 0 100%; width: 100%; order: -1; margin: 0 0 10px; }
+#draftHost .row-top > .field[data-f="dur"] input { width: 100%; box-sizing: border-box; }
+body.manual-time #bottombar .navwrap { display: none !important; }
 #actions:has(.act-col) { border-radius: 28px !important; padding: 6px !important; }
 #actions .act-col { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 #actions .act-row { display: flex; gap: 6px; width: 100%; }
@@ -1223,7 +1234,7 @@ body.dark .seg-btn.on, body.dark .qchip.on, body.dark .quick-chip.on, body.dark 
     </div>
     <div class="m-body">
       <div class="row-top">
-      <div class="field"><label for="durationInput">Dauer</label><input type="time" step="1" id="durationInput" /></div>
+      <div class="field" data-f="dur"><label for="durationInput">Zeit</label><input type="text" step="1" id="durationInput" placeholder="00:00:00" /></div>
       <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><textarea id="nameInput" class="title-area" rows="1" placeholder="Titel eingeben" autocomplete="off"></textarea><div id="kwSuggest" class="kw-suggest" hidden></div></div>
       <button class="plus-btn plus-in-title" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="16" rx="2.5" fill="#FFFFFF" /><rect x="3" y="7" width="13" height="14" rx="2.5" fill="#2A78D6" stroke="#FFFFFF" stroke-width="2" /></svg></button>
       </div>
@@ -1693,10 +1704,10 @@ function appStart() {
   });
   var K_CUST = "zeit_customers";   // Parameter-Keywords   // Ordner „Ohne Baugruppe“ im Projekt   // Vollbild des Titelbilds je Datei
   var prefs = load(K_PREFS, {});   // Anzeige-Schalter, Standard: alles an
-  function pref(k) { return (k === "info" || k === "kohle" || k === "verb") ? prefs[k] === true : prefs[k] !== false; }
+  function pref(k) { return (k === "info" || k === "kohle" || k === "verb" || k === "dur") ? prefs[k] === true : prefs[k] !== false; }
   var PREF_ROWS = {
     consumables: [["kohle", "Kohle/Koks-Verbrauch"]],
-    time: [["name", "Name"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"], ["verb", "Verbrauchsgegenstände"]],
+    time: [["name", "Name"], ["dur", "Zeit"], ["qty", "Stückzahl"], ["project", "Projekt"], ["group", "Baugruppe"], ["images", "Bilder"], ["dims", "Bauteilabmessung (H × B × L)"], ["info", "Infofeld"], ["verb", "Verbrauchsgegenstände"]],
     files: [["search", "Suche (Lupe)"], ["sort", "Sortierung"], ["pjKunde", "Kunde in der Projektübersicht"], ["pjMat", "Materialliste"], ["pjVerb", "Verbrauchsmaterial"], ["pjStatus", "Status und Liefertermin"]]
   };
 
@@ -1897,7 +1908,7 @@ function appStart() {
   function psecVisible(k) { return k === "folders" || pref(PSEC_PREF[k]); }
   function sortMode(scope) {
     var v = sortMap()[scope];
-    if (v === "time" || v === "created" || v === "createdasc" || v === "custom" || v === "alpha" || v === "alphaDesc" || v === "process") return v;
+    if (v === "time" || v === "created" || v === "createdasc" || v === "custom" || v === "alpha" || v === "alphaDesc" || v === "process" || v === "tat") return v;
     return (canCustom(scope) || scope === "calcs") ? "created" : "alpha";
   }
   var K_ORDER = "zeit_order";
@@ -1905,7 +1916,7 @@ function appStart() {
   // Sortierchips sind hinter einem Knopf versteckt; Tippen klappt die Chips auf
   function sortBarHtml(scope, addHtml) {
     var cur = sortMode(scope);
-    var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : scope === "params" ? KW_SORT_MODES : SORT_MODES;
+    var modes = canCustom(scope) ? PROJ_SORT_MODES.concat([["custom", "Eigene Reihenfolge"]]) : scope === "calcs" ? PROJ_SORT_MODES : scope === "params" ? KW_SORT_MODES : scope === "loose" ? SORT_MODES.concat([["tat", "Tätigkeit"]]) : SORT_MODES;
     var curLabel = modes.filter(function (m) { return m[0] === cur; })[0];
     var open = st.sortOpen === scope;
     var head = '<button class="sort-toggle' + (open ? " open" : "") + '" data-act="sort-toggle" data-id="' + scope + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="Sortieren: ' + esc(curLabel ? curLabel[1] : "") + '" title="Sortieren: ' + esc(curLabel ? curLabel[1] : "") + '">' +
@@ -2094,14 +2105,45 @@ function appStart() {
       hms(sum.total) + " · " + countLabel(list.length, "Arbeitsschritt", "Arbeitsschritte") + "</div></div>" +
       '<span class="chev">' + ICO_R + "</span></button>";
   }
+  // Arbeitsprozess eines Arbeitsschritts: erstes Keyword im Titel, dessen Verfahren hinterlegt ist
+  function looseProcess(name) {
+    var toks = nrm(name || "").split(/[^a-z0-9]+/).filter(Boolean);
+    var hit = null;
+    st.keywords.some(function (k) {
+      if (!k.process) return false;
+      var w = nrm(k.word || "");
+      if (!w) return false;
+      var ok = toks.some(function (t) { return t === w || (w.length >= 4 && t.indexOf(w) === 0); });
+      if (ok) hit = k.process;
+      return ok;
+    });
+    return hit || "Ohne Verfahren";
+  }
   function looseHtml() {
-    var entries = st.entries.filter(looseEntry), sum = statsOf(entries), c = colorFor(LOOSE_TITLE);
+    var entries = st.entries.filter(looseEntry), c = colorFor(LOOSE_TITLE);
+    var mode = sortMode("loose");
+    var body;
+    var item = function (e) { return { name: e.name || "", time: e.duration || 0, created: new Date(e.start).getTime() || 0, obj: e }; };
+    if (mode === "tat") {
+      var groups = {};
+      entries.forEach(function (e) { var p = looseProcess(e.name); (groups[p] = groups[p] || []).push(e); });
+      var names = Object.keys(groups).sort(function (a, b) {
+        if (a === "Ohne Verfahren") return 1; if (b === "Ohne Verfahren") return -1;
+        return a.localeCompare(b, "de", { sensitivity: "base" });
+      });
+      body = names.map(function (g) {
+        var list = sortItems(groups[g].map(item), "alpha").map(function (v) { return v.obj; });
+        return '<div class="pick-head">' + esc(g) + "</div>" + fileList(list);
+      }).join("");
+    } else {
+      body = fileList(sortItems(entries.map(item), "loose").map(function (v) { return v.obj; }));
+    }
     return '<button class="back" data-act="back">' + ICO_L + " Projekte und Arbeitszeiten</button>" +
       '<div class="loose-head"><div class="proj-icon big" style="background:' + c.bg + '">' + folderIco(c.dot, 30) + "</div>" +
-      '<div class="dh-text"><h1>' + LOOSE_TITLE + '</h1><p class="sub mono">Gesamtzeit ' + hms(sum.total) + "</p></div></div>" +
-      sortBarHtml("entries") + '<div class="sec"><h2>Arbeitsschritte</h2><span>' + entries.length + "</span></div>" +
-      fileList(sortItems(entries.map(function (e) { return { name: e.name || "", time: e.duration || 0, created: new Date(e.start).getTime() || 0, obj: e }; }), "entries").map(function (v) { return v.obj; })) +
-      '<button class="add-row" data-act="new-entry-for" data-id="">+ Arbeitsschritt hinzufügen</button>';
+      '<div class="dh-text"><h1>' + LOOSE_TITLE + "</h1></div></div>" +
+      sortBarHtml("loose") + '<div class="sec"><h2>Arbeitsschritte</h2><span>' + entries.length + "</span></div>" +
+      (body || '<div class="empty">Keine Arbeitsschritte in diesem Ordner.</div>') +
+      '<button class="add-row" data-act="new-entry-for" data-id="">Einzelarbeitsschritt hinzufügen</button>';
   }
   function projRows() {
     var list = sortedProjects();
@@ -3105,6 +3147,15 @@ function appStart() {
     var r = st.running;
     var elapsed = r ? elapsedOf(r) : (st.draft ? (st.draft.dur || 0) : 0);
     bar.innerHTML = "";
+    // Zeit-Feld an: Zeit nachtragen statt Stoppuhr, unten nur Abbrechen und Speichern
+    var manualOn = !r && !!st.draft && !st.draft.start && pref("dur");
+    document.body.classList.toggle("manual-time", manualOn);
+    if (manualOn) {
+      act.innerHTML = '<div class="act-col"><div class="act-row">' +
+        '<button class="ctl cancel" data-act="manual-cancel" aria-label="Abbrechen">Abbrechen</button>' +
+        '<button class="ctl save" data-act="save" aria-label="Speichern"' + (elapsed > 0 ? "" : " disabled") + ">" + SAVE_ICO + " Speichern</button></div></div>";
+      return;
+    }
     var showTime = !!r || !!(st.draft && st.draft.start && st.draft.dur > 0);
     var btns;
     if (!r && st.draft && st.draft.start && st.draft.dur > 0) {
@@ -3315,6 +3366,11 @@ function appStart() {
   function saveEntry() {
     var m = st.modal;
     if (!m) return;
+    if (m.isNew && !m.start && m.dur > 0) {
+      var nowMs = Date.now();
+      m.end = new Date(nowMs).toISOString();
+      m.start = new Date(nowMs - m.dur * 1000).toISOString();
+    }
     var btn = $("saveBtn");
     btn.disabled = true;
     btn.textContent = "Speichert …";
@@ -4509,6 +4565,11 @@ function appStart() {
     "entry-rename": function (t, id) { closeSheet(); openRename("entry", id); },
     "modal-close": function () { closeModal(); },
     "save": function () { saveEntry(); },
+    "manual-cancel": function () {
+      if (st.modal) { st.modal.dur = 0; st.modal.start = null; st.modal.end = null; }
+      prefs.dur = false; save(K_PREFS, prefs);
+      renderMain();
+    },
     "delete": function (t, id) { delEntry(id); },
     "upload": function () { $("fileInput").click(); },
     "img-remove": function (t) {
@@ -4694,6 +4755,13 @@ function appStart() {
       if (t.value === "__new_g__") openNewGroupSheet();
       else st.modal.groupId = t.value || null;
     } else if (t.id === "durationInput") {
+      if (st.modal && st.modal.isNew && !st.modal.start) {
+        var pn = t.value.split(":").map(function (x) { return parseInt(x, 10) || 0; });
+        var secN = (pn[0] || 0) * 3600 + (pn[1] || 0) * 60 + (pn[2] || 0);
+        st.modal.dur = secN; t.value = hms(secN);
+        renderCtrl();
+        return;
+      }
       if (!st.modal || st.modal.isNew) return;
       var p = t.value.split(":").map(Number);
       var sec = (p[0] || 0) * 3600 + (p[1] || 0) * 60 + (p[2] || 0);
@@ -5057,6 +5125,11 @@ function appStart() {
     M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
       el.style.display = pref(el.getAttribute("data-f")) ? "" : "none";
     });
+    var du = $("durationInput");
+    if (du && st.modal && st.modal.isNew) {
+      du.readOnly = !(pref("dur") && !st.modal.start);
+      du.type = "text";
+    }
 
     var tord = tsecOrder();
     M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
@@ -5629,11 +5702,14 @@ function appStart() {
     { id: "projects-cards", area: "Projekte und Keywords", title: "Projekte", kw: "projekt karte liste titelbild anlegen öffnen",
       body: ["Jedes Projekt ist eine Karte. Tippe sie an, um Baugruppen, Arbeitsschritte, Material und Kontakt zu sehen. „Neues Projekt“ legt eins an."],
       see: ["sort", "swipe", "loose-folder", "project-note"], open: "projects" },
+    { id: "manual-time", area: "Zeiterfassung", title: "Zeit nachtragen", kw: "zeit nachtragen manuell speichern eingeben feld chip",
+      body: ["Tippe im Felder-Knopf den Chip Zeit an. Dann trägst du die Dauer selbst ein und speicherst den Arbeitsschritt. Die Stoppuhr ist dabei ausgeblendet. Abbrechen nimmt die Zeit wieder weg."],
+      see: ["fields", "time-form"], open: "timer" },
     { id: "project-note", area: "Projekte und Keywords", title: "Notiz zum Projekt", kw: "notiz notizen projekt text hinweis",
       body: ["Über den Ordnern steht ein Notizfeld. Es wächst mit dem Text. Die Notiz wird gespeichert, sobald du tippst. Sie gehört zum Projekt und geht mit der Cloud-Synchronisation auf die anderen Geräte, wenn sie eingerichtet ist."],
       see: ["projects-cards"], open: "projects" },
     { id: "loose-folder", area: "Projekte und Keywords", title: "Einzelarbeitsschritte ohne Projekt", kw: "einzelarbeitsschritt ohne projekt ordner fest sammeln",
-      body: ["Arbeitsschritte ohne Projekt landen im festen Ordner Einzelarbeitsschritte ganz oben auf der Seite Projekte und Arbeitszeiten."],
+      body: ["Arbeitsschritte ohne Projekt landen im festen Ordner Einzelarbeitsschritte ganz oben auf der Seite Projekte und Arbeitszeiten. Der Chip Tätigkeit ordnet sie nach Arbeitsprozess, erkannt am Keyword im Titel."],
       see: ["projects-cards"], open: "projects" },
     { id: "sort", area: "Projekte und Keywords", title: "Sortieren", kw: "sortieren reihenfolge a-z z-a fertigung eigene reihenfolge chips",
       body: ["Der runde Pfeil-Knopf öffnet die Sortierchips: A–Z, Z–A, Fertigung oder Eigene Reihenfolge. Der Knopf wird blau, solange die Chips offen sind."],
