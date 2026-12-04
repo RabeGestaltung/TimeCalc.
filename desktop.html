@@ -934,8 +934,7 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 body.dark .sheet-text-add { color: #5A93DE; }
 .sheet-recent { flex-wrap: wrap; overflow: visible; margin: 4px 0 10px; }
 .recent-pick { display: flex; gap: 6px; margin: 0 0 12px; }
-.ctl.cancel, .act-row .ctl.cancel { background: #fff !important; color: #E10600 !important; border: 1px solid #C7C7CC; box-shadow: none; }
-body.dark .ctl.cancel { background: #2c2c2e; border-color: #48484a; }
+.ctl.cancel, .act-row .ctl.cancel { background: #E10600 !important; color: #fff !important; border: none; }
 .loose-head { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; }
 .loose-head > .proj-icon { flex: 0 0 auto; }
 .loose-head .dh-text { min-width: 0; flex: 1 1 auto; }
@@ -1058,9 +1057,9 @@ body.dark .sort-bar .seg-btn:not(.on) { border-color: #48484a; background: #1c1c
 /* Zeit in der Start-Leiste statt im Formular; Titel bekommt beide Spalten */
 #draftHost .row-top > .field:first-child:not([data-f="dur"]) { display: none !important; }
 #draftHost .row-top { flex-wrap: wrap; }
-#draftHost .row-top > .field[data-f="dur"] { flex: 0 0 100%; width: 100%; order: -1; margin: 0 0 10px; }
+#draftHost .row-top > .field[data-f="dur"] { flex: 0 0 calc(50% - 5px); width: calc(50% - 5px); order: -1; margin: 0 0 10px; }
+#draftHost .row-top > .field[data-f="dur"]:not([style*="none"]) + .field[data-f="name"] { flex: 0 0 100%; order: 0; }
 #draftHost .row-top > .field[data-f="dur"] input { width: 100%; box-sizing: border-box; }
-body.manual-time #bottombar .navwrap { display: none !important; }
 #actions:has(.act-col) { border-radius: 28px !important; padding: 6px !important; }
 #actions .act-col { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 #actions .act-row { display: flex; gap: 6px; width: 100%; }
@@ -3147,12 +3146,12 @@ function appStart() {
     var r = st.running;
     var elapsed = r ? elapsedOf(r) : (st.draft ? (st.draft.dur || 0) : 0);
     bar.innerHTML = "";
-    // Zeit-Feld an: Zeit nachtragen statt Stoppuhr, unten nur Abbrechen und Speichern
+    // Zeit-Feld an: Zeit nachtragen statt Start; unten rechts Abbrechen (rot) und Speichern (blau)
     var manualOn = !r && !!st.draft && !st.draft.start && pref("dur");
     document.body.classList.toggle("manual-time", manualOn);
     if (manualOn) {
       act.innerHTML = '<div class="act-col"><div class="act-row">' +
-        '<button class="ctl cancel" data-act="manual-cancel" aria-label="Abbrechen">Abbrechen</button>' +
+        '<button class="ctl cancel" data-act="manual-cancel" aria-label="Abbrechen">' + TRASH_ICO + " Abbrechen</button>" +
         '<button class="ctl save" data-act="save" aria-label="Speichern"' + (elapsed > 0 ? "" : " disabled") + ">" + SAVE_ICO + " Speichern</button></div></div>";
       return;
     }
