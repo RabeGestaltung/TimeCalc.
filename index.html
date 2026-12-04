@@ -2042,7 +2042,7 @@ function appStart() {
     paintQuick();
   }, true);
   function timerHtml() {
-    var head = '<div class="time-head"><h1>Zeiterfassung</h1></div><p class="sub">Arbeitszeit mit Bildern erfassen</p>';
+    var head = '<h1>Zeiterfassung</h1><p class="sub">Arbeitszeit mit Bildern erfassen</p>';
     var elapsed = st.running ? elapsedOf(st.running) : (st.draft ? (st.draft.dur || 0) : 0);
     var clock = '<div class="time-bar top-time" id="timerDisplay">' + hms(elapsed) + "</div>";
     if (!st.draft) return head;
@@ -3166,14 +3166,10 @@ function appStart() {
     return out || '<div class="empty">Kein Projekt und kein Kunde gefunden.</div>';
   }
   function openProjPick() {
-    var rec = projRecent(3);
     $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Projekt wählen</div>' +
       '<input type="search" id="projSearch" class="text-input full" placeholder="Projekt oder Kunde suchen" autocomplete="off">' +
       '<div id="projSugg">' + projPickListHtml("") + "</div>" +
       '<button class="sheet-text-add" data-act="npm-open">+ Neues Projekt</button>' +
-      (rec.length ? '<div class="recent-chips sheet-recent">' + rec.map(function (pn) {
-        return '<button class="quick-chip" data-act="proj-set" data-val="' + esc(pn) + '">' + esc(pn) + "</button>";
-      }).join("") + "</div>" : "") +
       '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
     $("sheetOverlay").classList.add("open");
     $("sheet").classList.add("open");
