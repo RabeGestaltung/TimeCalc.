@@ -1055,11 +1055,16 @@ body.dark .sort-bar .seg-btn:not(.on) { border-color: #48484a; background: #1c1c
 }
 
 /* Zeit in der Start-Leiste statt im Formular; Titel bekommt beide Spalten */
-#draftHost .row-top > .field:first-child:not([data-f="dur"]) { display: none !important; }
-#draftHost .row-top { flex-wrap: wrap; }
-#draftHost .row-top > .field[data-f="dur"] { flex: 0 0 calc(50% - 5px); width: calc(50% - 5px); order: -1; margin: 0 0 10px; }
-#draftHost .row-top > .field[data-f="dur"]:not([style*="none"]) + .field[data-f="name"] { flex: 0 0 100%; order: 0; }
-#draftHost .row-top > .field[data-f="dur"] input { width: 100%; box-sizing: border-box; }
+#draftHost .m-body > .field[data-f="dur"] { order: 20 !important; width: calc(50% - 6px); flex: 0 0 calc(50% - 6px); margin: 0 0 0 auto !important; justify-self: end !important; grid-column: 2 !important; min-width: 0; }
+#draftHost .m-body > .field[data-f="dur"] input { width: 100%; box-sizing: border-box; cursor: pointer; }
+.tw-wrap { position: relative; display: flex; justify-content: center; gap: 28px; height: 200px; margin: 8px 0 4px; }
+.tw-band { position: absolute; left: 12px; right: 12px; top: 80px; height: 40px; border-radius: 10px; background: rgba(120,120,128,.14); pointer-events: none; }
+.tw-col { width: 110px; height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 80px 0; text-align: center; position: relative; }
+.tw-col::-webkit-scrollbar { display: none; }
+.tw-item { height: 40px; line-height: 40px; scroll-snap-align: center; font-size: 22px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tw-item.on { color: var(--ink); font-weight: 600; }
+.tw-lbl { display: flex; justify-content: center; gap: 28px; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+.tw-lbl span { width: 110px; text-align: center; }
 #actions:has(.act-col) { border-radius: 28px !important; padding: 6px !important; }
 #actions .act-col { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 #actions .act-row { display: flex; gap: 6px; width: 100%; }
@@ -1233,10 +1238,10 @@ body.dark .seg-btn.on, body.dark .qchip.on, body.dark .quick-chip.on, body.dark 
     </div>
     <div class="m-body">
       <div class="row-top">
-      <div class="field" data-f="dur"><label for="durationInput">Zeit</label><input type="text" step="1" id="durationInput" placeholder="00:00:00" /></div>
       <div class="field" data-f="name"><label for="nameInput">Titel/Beschreibung des Arbeitsschrittes</label><textarea id="nameInput" class="title-area" rows="1" placeholder="Titel eingeben" autocomplete="off"></textarea><div id="kwSuggest" class="kw-suggest" hidden></div></div>
       <button class="plus-btn plus-in-title" data-act="quick-toggle" aria-label="Felder auf der Seite ein- und ausblenden" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="16" rx="2.5" fill="#FFFFFF" /><rect x="3" y="7" width="13" height="14" rx="2.5" fill="#2A78D6" stroke="#FFFFFF" stroke-width="2" /></svg></button>
       </div>
+      <div class="field" data-f="dur"><label for="durationInput">Zeit</label><input type="text" id="durationInput" placeholder="00:00" readonly data-act="dur-pick" /></div>
       <div id="quickSlot"></div>
       <div id="paramArea"></div>
       <div class="row-pg">
@@ -4564,6 +4569,15 @@ function appStart() {
     "entry-rename": function (t, id) { closeSheet(); openRename("entry", id); },
     "modal-close": function () { closeModal(); },
     "save": function () { saveEntry(); },
+    "dur-pick": function () { if (st.modal && st.modal.isNew && !st.modal.start) openDurSheet(); },
+    "dur-ok": function () {
+      if (!st.modal) return;
+      var h = +($("twH") ? $("twH").dataset.v : 0) || 0, m = +($("twM") ? $("twM").dataset.v : 0) || 0;
+      st.modal.dur = h * 3600 + m * 60;
+      $("durationInput").value = hms(st.modal.dur);
+      closeSheet();
+      renderCtrl();
+    },
     "manual-cancel": function () {
       if (st.modal) { st.modal.dur = 0; st.modal.start = null; st.modal.end = null; }
       prefs.dur = false; save(K_PREFS, prefs);
@@ -5125,10 +5139,7 @@ function appStart() {
       el.style.display = pref(el.getAttribute("data-f")) ? "" : "none";
     });
     var du = $("durationInput");
-    if (du && st.modal && st.modal.isNew) {
-      du.readOnly = !(pref("dur") && !st.modal.start);
-      du.type = "text";
-    }
+    if (du) du.readOnly = true;
 
     var tord = tsecOrder();
     M_BODY.querySelectorAll("[data-f]").forEach(function (el) {
@@ -5137,6 +5148,36 @@ function appStart() {
     // Stückzahl liegt immer direkt neben der Bauteilabmessung
     var dEl = M_BODY.querySelector('[data-f="dims"]'), qEl = M_BODY.querySelector('[data-f="qty"]');
     if (dEl && qEl) qEl.style.order = dEl.style.order;
+  }
+  function openDurSheet() {
+    var cur = (st.modal && st.modal.dur) || 0;
+    var h = Math.floor(cur / 3600), m = Math.floor((cur % 3600) / 60);
+    var hs = "", ms = "", i;
+    for (i = 0; i <= 200; i++) hs += '<div class="tw-item" data-n="' + i + '">' + (i < 10 ? "0" : "") + i + "</div>";
+    for (i = 0; i <= 59; i++) ms += '<div class="tw-item" data-n="' + i + '">' + (i < 10 ? "0" : "") + i + "</div>";
+    $("sheet").innerHTML = '<div class="grab"></div><div class="sheet-title">Zeit</div>' +
+      '<div class="tw-lbl"><span>Stunden</span><span>Minuten</span></div>' +
+      '<div class="tw-wrap"><div class="tw-band"></div>' +
+      '<div class="tw-col" id="twH" data-v="' + h + '">' + hs + "</div>" +
+      '<div class="tw-col" id="twM" data-v="' + m + '">' + ms + "</div></div>" +
+      '<button class="sheet-btn ok" data-act="dur-ok">Übernehmen</button>' +
+      '<button class="sheet-btn cancel-red" data-act="sheet-close">Abbrechen</button>';
+    $("sheetOverlay").classList.add("open");
+    $("sheet").classList.add("open");
+    [["twH", h], ["twM", m]].forEach(function (c) {
+      var col = $(c[0]);
+      if (!col) return;
+      var mark = function (n) {
+        col.dataset.v = String(n);
+        Array.prototype.forEach.call(col.children, function (it) { it.classList.toggle("on", +it.getAttribute("data-n") === n); });
+      };
+      mark(c[1]);
+      col.scrollTop = c[1] * 40;
+      col.addEventListener("scroll", function () {
+        var n = Math.max(0, Math.min(col.children.length - 1, Math.round(col.scrollTop / 40)));
+        mark(n);
+      }, { passive: true });
+    });
   }
   function fmtMB(b) {
     return (b / 1048576).toFixed(b < 10485760 ? 2 : 1).replace(".", ",") + " MB";
