@@ -934,6 +934,8 @@ body.dark .navwrap { background: #1c1c1e; border-color: #3a3a3c; }
 body.dark .sheet-text-add { color: #5A93DE; }
 .sheet-recent { flex-wrap: wrap; overflow: visible; margin: 4px 0 10px; }
 .recent-pick { display: flex; gap: 6px; margin: 0 0 12px; }
+.note-area { display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; min-height: 0; font: inherit; font-size: 15px; line-height: 1.4; padding: 10px 12px; }
+.detail-head .dh-text textarea.title-in.title-wrap, #main .dh-text textarea.title-in.title-wrap { height: 2.4em !important; line-height: 1.2 !important; white-space: normal !important; overflow: hidden !important; overflow-wrap: anywhere; word-break: break-word; resize: none; font-weight: 700 !important; margin: 0 0 6px !important; padding: 0 !important; }
 .recent-pick .quick-chip { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 10px; font-size: 13px; }
 .sheet-recent .quick-chip { padding: 8px 12px; font-size: 14px; }
 .help-hit { cursor: pointer; }
@@ -1883,13 +1885,13 @@ function appStart() {
   function canCustom(scope) { return scope === "projects" || String(scope).indexOf("folders:") === 0; }
   // Abschnitte der Projektseite: Reihenfolge und Sichtbarkeit
   var K_PSEC = "zeit_projsecs";
-  var PSEC_DEF = ["folders", "kunde", "status", "mat", "verb"];
-  var PSEC_PREF = { kunde: "pjKunde", status: "pjStatus", mat: "pjMat", verb: "pjVerb" };
-  var PSEC_LABEL = { folders: "Ordner", kunde: "Kunde", status: "Status und Liefertermin", mat: "Materialliste", verb: "Verbrauchsmaterial" };
+  var PSEC_DEF = ["notiz", "folders", "kunde", "status", "mat", "verb"];
+  var PSEC_PREF = { notiz: "pjNotiz", kunde: "pjKunde", status: "pjStatus", mat: "pjMat", verb: "pjVerb" };
+  var PSEC_LABEL = { notiz: "Notiz", folders: "Ordner", kunde: "Kunde", status: "Status und Liefertermin", mat: "Materialliste", verb: "Verbrauchsmaterial" };
   function psecOrder() {
     var v = load(K_PSEC, null), out = [];
     if (Array.isArray(v)) v.forEach(function (k) { if (PSEC_DEF.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
-    PSEC_DEF.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
+    PSEC_DEF.forEach(function (k) { if (out.indexOf(k) < 0) { if (k === "notiz") out.unshift(k); else out.push(k); } });
     return out;
   }
   function psecVisible(k) { return k === "folders" || pref(PSEC_PREF[k]); }
@@ -2214,7 +2216,8 @@ function appStart() {
         (cu.email ? '<div class="kv"><span>E-Mail</span><b>' + esc(cu.email) + "</b></div>" : "") +
         custQuick(cu) + '<button class="add-row" data-act="proj-cust-open" data-id="' + esc(cu.id) + '">Kundenkontakt öffnen</button></div>'
       : '<div class="card pref-card"><p class="sub">Noch kein Kunde verknüpft. Im Projektmenü über „Zu Kundenprofil hinzufügen“ verknüpfen.</p></div>';
-    var blk = { kunde: '<div class="sec"><h2>Kunde</h2></div>' + custCard, status: projStatusHtml(name), mat: matHtml(name), verb: verbHtml(name) };
+    var blk = { notiz: '<div class="sec"><h2>Notiz</h2></div><div class="card pref-card"><textarea id="pmNote" class="text-input note-area" rows="2" data-name="' + esc(name) + '" placeholder="Notiz zum Projekt …">' + esc((PMETA[name] || {}).note || "") + "</textarea></div>",
+      kunde: '<div class="sec"><h2>Kunde</h2></div>' + custCard, status: projStatusHtml(name), mat: matHtml(name), verb: verbHtml(name) };
     blk.folders = '<div class="sec"><h2>Ordner</h2></div>' +
       '<div class="list">' +
         folderCard(name, "Baugruppen", "open-folders", name, groups.reduce(function (a, g) { return a + g.total; }, 0), groups.length, ["Baugruppe", "Baugruppen"]) +
@@ -2222,7 +2225,7 @@ function appStart() {
       "</div>";
     return '<button class="back" data-act="back">' + ICO_L + " Projekte</button>" +
       '<div class="detail-head">' + iconBox("p", name, c.bg, c.dot, 30, true) +
-      '<div class="dh-text">' + '<input id="ptitle" class="text-input title-in" value="' + esc(name) + '" autocomplete="off">' + '<p class="total-big mono">Gesamtzeit ' + hms(p.total) + "</p></div>" +
+      '<div class="dh-text">' + '<textarea id="ptitle" class="text-input title-in title-wrap" rows="2" autocomplete="off">' + esc(name) + '</textarea>' + '<p class="total-big mono">Gesamtzeit ' + hms(p.total) + "</p></div>" +
       '<button class="dots-btn dots-inline" data-act="p-menu" data-id="' + esc(name) + '" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
       "</div>" +
       psecOrder().filter(psecVisible).map(function (k) { return blk[k]; }).join("");
@@ -2589,6 +2592,7 @@ function appStart() {
     var canvas = fitTitles.c || (fitTitles.c = document.createElement("canvas"));
     var ctx = canvas.getContext("2d");
     document.querySelectorAll("#main .proj-name, #main .dh-text h1, #main .dh-text .title-in").forEach(function (el) {
+      if (el.id === "ptitle") return;
       var cs0 = getComputedStyle(el);
       el.style.fontSize = "";
       var size = parseFloat(getComputedStyle(el).fontSize) || 16;
@@ -2603,6 +2607,12 @@ function appStart() {
       }
       if (size < parseFloat(cs0.fontSize)) el.style.fontSize = size + "px";
     });
+  }
+  function autosizeNote(el) {
+    var t = el || $("pmNote");
+    if (!t) return;
+    t.style.height = "auto";
+    t.style.height = (t.scrollHeight + (t.offsetHeight - t.clientHeight)) + "px";
   }
   function renderMain() {
     ensureDraft();
@@ -2632,6 +2642,7 @@ function appStart() {
     document.body.classList.toggle("set-view", setView);
     initEntryWheel();
     fitTitles();
+    autosizeNote();
     if (inlineActive()) {
       var host = $("draftHost");
       if (host) {
@@ -4640,6 +4651,8 @@ function appStart() {
   document.addEventListener("input", function (ev) {
     var t = ev.target;
     if (!t || !t.id) return;
+    if (t.id === "ptitle") { t.value = t.value.replace(/\n/g, ""); }
+    if (t.id === "pmNote") { autosizeNote(t); pmSet(t.getAttribute("data-name"), { note: t.value }); return; }
     if (t.id === "ptitle") fitTitles();
     if (t.id.indexOf("firma") === 0 && t.id !== "firmaPreview") { var pv = $("firmaPreview"); if (pv) pv.innerHTML = firmaPreviewHtml(firmaRead()); }
   });
@@ -4946,7 +4959,7 @@ function appStart() {
     var id = ev.target.id;
     if (id === "npmIn") { if (ev.key === "Enter") H["npm-ok"](); else if (ev.key === "Escape") H["npm-cancel"](); return; }
     if (id === "ngInline") { if (ev.key === "Enter") H["ng-inline-ok"](); return; }
-    if (id === "ptitle") { if (ev.key === "Enter") ev.target.blur(); return; }
+    if (id === "ptitle") { if (ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } return; }
     if (id === "qtyInput") { if (ev.key === "Enter") ev.target.blur(); return; }
     if (id === "kwWord") { return; }
     if (id === "gSearch") { if (ev.key === "Escape") H["search-close"](); return; }
@@ -5615,7 +5628,10 @@ function appStart() {
       see: ["fields"], open: null },
     { id: "projects-cards", area: "Projekte und Keywords", title: "Projekte", kw: "projekt karte liste titelbild anlegen öffnen",
       body: ["Jedes Projekt ist eine Karte. Tippe sie an, um Baugruppen, Arbeitsschritte, Material und Kontakt zu sehen. „Neues Projekt“ legt eins an."],
-      see: ["sort", "swipe", "loose-folder"], open: "projects" },
+      see: ["sort", "swipe", "loose-folder", "project-note"], open: "projects" },
+    { id: "project-note", area: "Projekte und Keywords", title: "Notiz zum Projekt", kw: "notiz notizen projekt text hinweis",
+      body: ["Über den Ordnern steht ein Notizfeld. Es wächst mit dem Text. Die Notiz wird gespeichert, sobald du tippst. Sie gehört zum Projekt und geht mit der Cloud-Synchronisation auf die anderen Geräte, wenn sie eingerichtet ist."],
+      see: ["projects-cards"], open: "projects" },
     { id: "loose-folder", area: "Projekte und Keywords", title: "Einzelarbeitsschritte ohne Projekt", kw: "einzelarbeitsschritt ohne projekt ordner fest sammeln",
       body: ["Arbeitsschritte ohne Projekt landen im festen Ordner Einzelarbeitsschritte ganz oben auf der Seite Projekte und Arbeitszeiten."],
       see: ["projects-cards"], open: "projects" },
